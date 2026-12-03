@@ -22,3 +22,11 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Data
+
+Every number comes from `src/data/fixtures.json` (182 receipts, each with the sha256 of its source file), `src/data/playground.json` and `src/data/results.json`. Regenerate them from the measured artifacts with:
+
+```sh
+python3 -I scripts/build_data.py PATH_TO_TOURNAMENT_DIR
+```
