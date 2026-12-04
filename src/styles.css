@@ -188,6 +188,31 @@
   animation: cloud-drift 26s var(--ease-drift) infinite alternate;
 }
 
+/* Atmosphere plate. The frame holds still and dissolves at its edges while the picture drifts
+   inside it, so the fade never travels with the scroll and never shows a cut edge. The picture
+   overhangs the frame by its drift, which --parallax (-1 to 1, set in use-parallax) can never exceed. */
+@utility liminal-art {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  mask-image:
+    linear-gradient(to right, transparent, #000 58%),
+    linear-gradient(to bottom, transparent, #000 30%, #000 62%, transparent);
+  mask-composite: intersect;
+  & > img {
+    position: absolute;
+    top: calc(-1 * var(--drift));
+    left: 0;
+    width: 100%;
+    height: calc(100% + var(--drift) + var(--drift-below, var(--drift)));
+    object-fit: cover;
+    object-position: 70% 50%;
+    transform: translate3d(0, calc(var(--parallax, 0) * var(--drift)), 0);
+    will-change: transform;
+  }
+}
+
 @utility film-grain {
   position: fixed;
   inset: 0;

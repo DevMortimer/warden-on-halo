@@ -35,3 +35,11 @@ Every number comes from `src/data/fixtures.json` (184 receipts, each with the sh
 ```sh
 python3 -I scripts/build_data.py PATH_TO_TOURNAMENT_DIR
 ```
+
+## Art
+
+The sky plates behind the hero and the five notes live in `public/art`. Regenerate them from raw PNGs (one per plate, named like the output) with the script below, which maps each onto the page colours with an ordered Bayer dither. It needs Pillow and NumPy.
+
+```sh
+python3 scripts/process_liminal_art.py PATH_TO_RAW_PNGS
+```

@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FieldNote } from "@/components/FieldNote";
+import { LiminalArt } from "@/components/LiminalArt";
 import { FIELD_NOTES, WRITINGS_URL } from "@/data/field-notes";
+import { useParallax } from "@/hooks/use-parallax";
 
 const TITLE = "Field Notes on Halo - Ryan Joshua Z. Gapac";
 const DESCRIPTION =
@@ -19,10 +21,18 @@ export const Route = createFileRoute("/")({
 });
 
 function FieldNotesPage() {
+  useParallax();
+
   return (
     <div className="min-h-screen">
       <section className="sky relative flex min-h-[90vh] flex-col overflow-hidden">
         <div className="sky-glow" aria-hidden="true" />
+        {/* 17vh of drift over the hero's passage is about 0.18x the scroll speed. The hero starts
+            above the viewport's centre, so its picture only drifts down. */}
+        <LiminalArt
+          name="hero-horizon"
+          className="inset-x-0 top-0 h-[60%] opacity-70 [--drift-below:3vh] [--drift:17vh] md:inset-y-0 md:left-auto md:h-auto md:w-[62%] md:opacity-100"
+        />
         <header className="relative mx-auto flex w-full max-w-6xl flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-5 py-6 sm:px-10">
           <Link to="/" className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
             Field Notes on Halo
