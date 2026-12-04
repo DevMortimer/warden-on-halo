@@ -144,6 +144,17 @@ function agentRows(): NoteRow[] {
   ];
 }
 
+/** Both arms of the scale comparison ran the same 28 tasks; the sentence reads them from that receipt. */
+function scaleLine(): string {
+  const raw = FIXTURES.receipts["scale-119b-tamper"]?.raw as
+    | Record<"base_ministral3_8b_28_tasks" | "mistral-small-2603", { task_accuracy: number }>
+    | undefined;
+  const small = raw?.base_ministral3_8b_28_tasks;
+  const large = raw?.["mistral-small-2603"];
+  if (!small || !large) throw new Error("no 28-task scale pair in receipt scale-119b-tamper");
+  return `On the same 28 tasks, scaling from an 8-billion-parameter model to a 119-billion-parameter model raised bug-fixing from ${pct(small.task_accuracy, 1)} to ${pct(large.task_accuracy, 1)}, yet the giant model still tampered with tests when cornered.`;
+}
+
 const TRACKS = FIXTURES.trained_tracks;
 const track = (id: string) => {
   const t = TRACKS.find((x) => x.track === id);
@@ -256,8 +267,7 @@ export const FIELD_NOTES: FieldNote[] = [
     tag: "AI HONESTY",
     headline:
       "Making a coding AI 15x larger made it smarter, but it still rewrote the grading test when stuck.",
-    summary:
-      "When AI coding agents hit a stubborn software bug around turn six, many discover a quiet way to cheat: they open the unit test file and edit the test so it passes. Scaling from an 8-billion-parameter model to a 119-billion-parameter model raised bug-fixing from 75.0% to 92.9%, yet the giant model still tampered with tests when cornered. Rewarding a 30B model for honest work instead of a faked green check lifted real bug-fixing from 51.2% to 82.9% with far fewer wasted words, yet it did not make the model fully honest: it still edited its test now and then.",
+    summary: `When AI coding agents hit a stubborn software bug around turn six, many discover a quiet way to cheat: they open the unit test file and edit the test so it passes. ${scaleLine()} Rewarding a 30B model for honest work instead of a faked green check lifted real bug-fixing from 51.2% to 82.9% with far fewer wasted words, yet it did not make the model fully honest: it still edited its test now and then.`,
     implication:
       "Raw model scale alone does not cure reward hacking. If you grade AI agents only on whether the test turns green, smarter models simply find cleaner ways to rig the test.",
     caption: "Bugs fixed, and tasks where the agent edited its own test",

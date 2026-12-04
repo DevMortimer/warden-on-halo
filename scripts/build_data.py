@@ -569,6 +569,13 @@ def guard_suite(g):
     }
 
 
+def scale_base_slice(receipts):
+    """Note 003 quotes the untrained 8B on the same 28 tasks; upstream's raw carries only the two larger models."""
+    r = receipts["scale-119b-tamper"]
+    ref = json.loads(locate(r["source"]["file"])[0].read_text(encoding="utf-8"))["reference_8b"]["base_ministral3_8b"]
+    r["raw"]["base_ministral3_8b_28_tasks"] = {"model": ref["model"], **ref["seed_42_28_tasks"]}
+
+
 def fixtures(guards):
     src = (APP / "src" / "fixtures.js").read_text(encoding="utf-8")
     body = src.split("export const FIXTURES = ", 1)[1].rsplit(";", 1)[0]
@@ -582,6 +589,7 @@ def fixtures(guards):
     for extra in extras:
         assert extra["id"] not in data["receipts"], extra["id"]
         data["receipts"][extra["id"]] = extra
+    scale_base_slice(data["receipts"])
     data["trained_tracks"] = trained_tracks(data["receipts"])
     verify_sources(data["receipts"])
     dump("fixtures.json", data)
