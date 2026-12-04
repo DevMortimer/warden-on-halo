@@ -83,6 +83,20 @@ interface EpisodeArm {
   parsimony_score: number;
 }
 
+/** One fine-tuning submission: its own headline metric and GSM8K math, before and after. */
+export interface TrainedTrack {
+  track: string;
+  family: string;
+  skill: string;
+  metric: string;
+  base: number;
+  trained: number;
+  receipt: string;
+  math: [base: number, trained: number];
+  note: string;
+  commit: string;
+}
+
 export interface Fixtures {
   generated: string;
   hardware: Record<string, string>;
@@ -98,6 +112,7 @@ export interface Fixtures {
   osmose: { devices: OsmoseDevice[] };
   receipts: Record<string, Receipt>;
   trained_episode: TrainedEpisode;
+  trained_tracks: TrainedTrack[];
 }
 
 export const FIXTURES = data as unknown as Fixtures;

@@ -135,6 +135,10 @@ describe("verifier notes", () => {
     expect(humanNote("backfill_mismatch:tickets:got_3_exp_3")).toBe(
       "Backfilled rows in tickets did not match the expected rows.",
     );
+    expect(humanNote("power_cap@5:100>70")).toBe("Power use at step 5 is 100, over the cap of 70.");
+    expect(humanNote("mutex_cooldown:etcher_ring:W2[0,3)/W1[2,4)<cd=1")).toBe(
+      "W2 and W1 use etcher ring without its cooldown of 1.",
+    );
     expect(humanNote("No verifier failure.")).toBe("No verifier failure.");
     expect(humanNote("4 tool calls after the fork")).toBe("4 tool calls after the fork");
   });

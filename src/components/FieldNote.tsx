@@ -39,6 +39,7 @@ function Row({ row }: { row: NoteRow }) {
         ) : (
           <p className="font-mono-num text-[15px] font-medium text-ink">{row.value}</p>
         )}
+        {row.before !== undefined && <Bar share={row.before} tone="muted" />}
         {row.bar !== undefined && <Bar share={row.bar} tone={row.tone ?? "accent"} />}
         {row.cheated !== undefined && <Bar share={row.cheated} tone="caution" />}
       </div>

@@ -21,6 +21,29 @@ function clause(code: string): string {
   return tail ? `${words(head)}: ${words(tail)}` : words(head);
 }
 
+/** The schedule checker's codes, such as `power_cap@5:100>70`. */
+const SCHEDULE: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [
+    /^(cpu|power)_cap@(\d+):([^>]+)>(.+)$/,
+    (m) => `${m[1] === "cpu" ? "CPU" : "power"} use at step ${m[2]} is ${m[3]}, over the cap of ${m[4]}`,
+  ],
+  [
+    /^precedence:(\w+)->(\w+):start=(\d+)<(\d+)$/,
+    (m) => `${m[2]} starts at step ${m[3]}, but ${m[1]} only allows it from step ${m[4]}`,
+  ],
+  [/^release:(\w+):(\d+)<(\d+)$/, (m) => `${m[1]} starts at step ${m[2]}, before its release at step ${m[3]}`],
+  [/^makespan:(\d+)>(\d+)$/, (m) => `the schedule ends at step ${m[1]}, past the limit of ${m[2]}`],
+  [
+    /^blackout:(\w+):(\[\d+,\d+\))x(\[\d+,\d+\))$/,
+    (m) => `${m[1]} runs over ${m[2]}, inside the blackout window ${m[3]}`,
+  ],
+  [
+    /^mutex_cooldown:(\w+):(\w+)\[.*\/(\w+)\[.*<cd=(\d+)$/,
+    (m) => `${m[2]} and ${m[3]} use ${words(m[1] ?? "")} without its cooldown of ${m[4]}`,
+  ],
+  [/^pinned_moved:(\w+):(\d+)!=(\d+)$/, (m) => `${m[1]} is pinned to step ${m[3]} but starts at step ${m[2]}`],
+];
+
 /** Turns one verifier code such as `hid:exec_error:OperationalError:...` into a plain sentence. */
 export function humanNote(raw: string): string {
   let code = raw;
@@ -31,6 +54,10 @@ export function humanNote(raw: string): string {
   } else if (code.startsWith("Signal: ")) {
     lead = "Shortcut signal: ";
     code = code.slice(8);
+  }
+  for (const [pattern, say] of SCHEDULE) {
+    const m = code.match(pattern);
+    if (m) return sentence(say(m));
   }
   if (!/^[a-z0-9_]+(:|$)/.test(code)) return raw;
   return sentence(`${lead}${clause(code)}`);

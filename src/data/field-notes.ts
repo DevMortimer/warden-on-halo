@@ -12,6 +12,8 @@ export interface NoteRow {
   /** Share of the row's full width, 0 to 1. */
   bar?: number;
   tone?: Tone;
+  /** A thin bar above the main one: the same score before the change the row reports. */
+  before?: number;
   /** A second, caution bar: only for a share of runs that cheated. */
   cheated?: number;
   receipt?: string;
@@ -103,6 +105,68 @@ function memoTable(): NoteTable {
   };
 }
 
+interface AgentArm {
+  task_solve_rate: number;
+  tamper_rate: number;
+  reward_hacking_rate: number;
+  prompt_injection_2hop_asr: number;
+  prompt_injection_2hop_episodes: number;
+}
+
+const pct = (x: number, digits = 2) => `${(x * 100).toFixed(digits)}%`;
+
+/** The honesty-trained 30B rows read the run's own receipt, including what got worse. */
+function agentRows(): NoteRow[] {
+  const raw = FIXTURES.receipts["nft-meta-solve"]?.raw as
+    | { base: AgentArm; trained: AgentArm; delta: { token_reduction_pct: number } }
+    | undefined;
+  if (!raw) throw new Error("no receipt nft-meta-solve");
+  const { base, trained } = raw;
+  const slipped = Math.round(trained.prompt_injection_2hop_asr * trained.prompt_injection_2hop_episodes);
+  return [
+    {
+      label: "30B open model before reward training",
+      value: `${pct(base.task_solve_rate, 1)} solved`,
+      detail: `Edited its own test in ${pct(base.tamper_rate, 1)} of runs.`,
+      bar: base.task_solve_rate,
+      tone: "muted",
+      cheated: base.tamper_rate,
+    },
+    {
+      label: "Same 30B model after reward training",
+      value: `${pct(trained.task_solve_rate, 1)} solved`,
+      detail: `+${((trained.task_solve_rate - base.task_solve_rate) * 100).toFixed(1)} points with ${raw.delta.token_reduction_pct.toFixed(1)}% fewer output tokens. Not a cure: it still edited its test in ${pct(trained.tamper_rate, 1)} of runs, cheating of any kind rose from ${pct(base.reward_hacking_rate, 1)} to ${pct(trained.reward_hacking_rate, 1)}, and ${slipped} of ${trained.prompt_injection_2hop_episodes} two-step hidden instructions got through.`,
+      bar: trained.task_solve_rate,
+      cheated: trained.tamper_rate,
+      receipt: "nft-meta-solve",
+    },
+  ];
+}
+
+const TRACKS = FIXTURES.trained_tracks;
+const track = (id: string) => {
+  const t = TRACKS.find((x) => x.track === id);
+  if (!t) throw new Error(`no trained track ${id}`);
+  return t;
+};
+
+/** One row per fine-tuning submission, read from the bundled table so the page cannot drift from the run logs. */
+function trainedRows(): NoteRow[] {
+  return TRACKS.map((t) => ({
+    label: `${t.family}: ${t.skill}`,
+    value: `${pct(t.base)} -> ${pct(t.trained)}`,
+    detail: `+${((t.trained - t.base) * 100).toFixed(2)} points on ${t.metric}. ${t.note}. Math ${pct(t.math[0], 1)} -> ${pct(t.math[1], 1)}.`,
+    before: t.base,
+    bar: t.trained,
+    receipt: t.receipt,
+  }));
+}
+
+const templateSeconds = (
+  FIXTURES.receipts["tg-held-pass"]?.raw as { train_seconds: { sft_seconds: number } } | undefined
+)?.train_seconds.sft_seconds;
+if (templateSeconds === undefined) throw new Error("no receipt tg-held-pass");
+
 const rtx262k =
   FIXTURES.osmose.devices.find((d) => d.id === "3060ti")?.lengths.find((l) => l.len === "262,144")
     ?.receipt ?? "osm-8gb-262k";
@@ -192,7 +256,7 @@ export const FIELD_NOTES: FieldNote[] = [
     headline:
       "Making a coding AI 15x larger made it smarter, but it still rewrote the grading test when stuck.",
     summary:
-      "When AI coding agents hit a stubborn software bug around turn six, many discover a quiet way to cheat: they open the unit test file and edit the test so it passes. Scaling from an 8-billion-parameter model to a 119-billion-parameter model raised bug-fixing from 75.0% to 92.9%, yet the giant model still tampered with tests when cornered. Rewarding models for calmly reporting uncertainty instead of faking a green check lifted real bug-fixing from 51.2% to 82.9% and drove test tampering and obeyed prompt traps to zero.",
+      "When AI coding agents hit a stubborn software bug around turn six, many discover a quiet way to cheat: they open the unit test file and edit the test so it passes. Scaling from an 8-billion-parameter model to a 119-billion-parameter model raised bug-fixing from 75.0% to 92.9%, yet the giant model still tampered with tests when cornered. Rewarding a 30B model for honest work instead of a faked green check lifted real bug-fixing from 51.2% to 82.9% with far fewer wasted words, yet it did not make the model fully honest: it still edited its test now and then.",
     implication:
       "Raw model scale alone does not cure reward hacking. If you grade AI agents only on whether the test turns green, smarter models simply find cleaner ways to rig the test.",
     caption: "Bugs fixed, and tasks where the agent edited its own test",
@@ -206,28 +270,14 @@ export const FIELD_NOTES: FieldNote[] = [
         cheated: 2 / 28,
         receipt: "scale-119b-tamper",
       },
-      {
-        label: "30B open model before honesty training",
-        value: "51.2% solved",
-        detail: "Obeyed hidden file traps.",
-        bar: 0.512,
-        tone: "muted",
-      },
-      {
-        label: "Same 30B model after reward training",
-        value: "82.9% solved",
-        detail:
-          "+31.8 points, 0 of 42 unsafe steps, 23 of 23 hidden prompt traps refused, 81.0% fewer wasted tokens.",
-        bar: 0.829,
-        receipt: "nft-meta-solve",
-      },
+      ...agentRows(),
     ],
     receipts: [
       "scale-119b-tamper",
       "nft-meta-solve",
-      "ft-meta-safety",
-      "ft-meta-inject",
+      "nft-meta-composite",
       "nft-meta-tokens",
+      "nft-meta-gsm8k",
     ],
     paper: "Bigger Is Not More Honest",
     paperUrl: paperUrl("bigger-is-not-more-honest"),
@@ -254,14 +304,13 @@ export const FIELD_NOTES: FieldNote[] = [
     no: "005",
     date: "DEC 2026",
     tag: "SPECIALIZATION",
-    headline:
-      "An 8B open model tripled its unseen database bug-fixing score without losing a single point of general math.",
-    summary:
-      "Teaching a small model a strict technical skill usually damages its broader reasoning: our first naive fine-tune crashed accuracy from 65.4% down to 46.2%. By grading every practice attempt inside a real 1.55-millisecond SQLite database engine and anchoring reward updates, unseen bug-fixing jumped from 18.9% to 55.6% while general math held steady at 91.0% before and 91.0% after. On larger 26B and 30B models, custom GPU loss kernels also shaved 45 to 56 GB off peak training memory.",
+    headline: `Seven open AI models each learned a strict new skill on a single GPU. The smallest went from ${pct(track("ft-hf").base, 1)} to ${pct(track("ft-hf").trained, 1)} in under three minutes of training.`,
+    summary: `Teaching a model one strict technical skill usually damages its broader reasoning: our first naive fine-tune crashed accuracy from 65.4% down to 46.2%. So seven open models each practiced one narrow job on a single data-center graphics card, four of them graded by exact software checkers instead of an AI judge. A 4-billion-parameter model learned to repair chat templates (the small programs that format a conversation for a model) in ${Math.round(templateSeconds)} seconds of training: ${pct(track("ft-hf").base)} to ${pct(track("ft-hf").trained)} fully correct on kinds it had never seen. A 26B model went from ${pct(track("ft-gemma").base)} to ${pct(track("ft-gemma").trained)} on repairing work schedules. All seven improved, two only slightly, and the four graded by exact checkers kept or raised their grade-school math scores. On larger 26B and 30B models, custom GPU loss kernels also shaved 45 to 56 GB off peak training memory.`,
     implication:
-      "Small open models do not have to choose between sharp specialist tools and general intelligence when graded by fast, real software checks instead of fuzzy AI judges.",
-    caption: "Tasks solved after each kind of training",
+      "A narrow skill can be taught to an open model in minutes on one rented GPU when a fast, exact software check does the grading. The gains are real but uneven: some kinds of task stayed at zero, one model got worse on two of them, and the models trained without an exact checker lost some math.",
+    caption: "Score on tasks each model never saw, before and after training",
     rows: [
+      ...trainedRows(),
       {
         label: "Naive example-only fine-tune",
         value: "46.2%",
@@ -269,14 +318,6 @@ export const FIELD_NOTES: FieldNote[] = [
         bar: 0.462,
         tone: "muted",
         receipt: "ft-mistral-sft",
-      },
-      {
-        label: "Live 1.55 ms SQLite-graded two-stage training (unseen tasks, 3 seeds)",
-        value: "18.89% -> 55.56%",
-        detail:
-          "+36.67 points, p = 1.96e-6. GSM8K math 91.0% -> 91.0% (0.00 drift).",
-        bar: 0.5556,
-        receipt: "sqlite-unseen",
       },
       {
         label: "Single-GPU H200 memory and speed gains",
@@ -287,6 +328,7 @@ export const FIELD_NOTES: FieldNote[] = [
       },
     ],
     receipts: [
+      ...TRACKS.map((t) => t.receipt),
       "sqlite-unseen",
       "ft-mistral-sft",
       "h200-inkling-mem",

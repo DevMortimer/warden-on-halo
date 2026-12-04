@@ -30,7 +30,7 @@ npm run dev
 
 ## Data
 
-Every number comes from `src/data/fixtures.json` (184 receipts, each with the sha256 of its source file), `src/data/playground.json` and `src/data/results.json`. Regenerate them from the measured artifacts with the script below. It recomputes the sha256 of every source file a receipt names and stops if one does not match.
+Every number comes from `src/data/fixtures.json` (193 receipts, each with the sha256 of its source file), `src/data/playground.json` and `src/data/results.json`. Regenerate them from the measured artifacts with the script below. It recomputes the sha256 of every source file a receipt names and stops if one does not match. The seven fine-tuning results are read from their submission branches in the Halo fork next to this checkout, without switching its branch; a source named `BRANCH:PATH` is a file on that branch.
 
 ```sh
 python3 -I scripts/build_data.py PATH_TO_TOURNAMENT_DIR
