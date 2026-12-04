@@ -6,6 +6,8 @@ export interface Dims {
   layers: number;
   hidden: number;
   source: string;
+  /** Layer boundaries a recorded Osmose run kept in host RAM, where it kept fewer than all. */
+  hostBoundaries?: number;
 }
 
 export interface Family {
@@ -18,11 +20,16 @@ export interface Family {
   chatTemplate?: string;
   /** Present only where the Halo example trains an adapter. */
   lora?: { r: number; targets: string[] | string };
-  dims?: Dims;
+  /** False where Liger has no applier for the model class and the Halo example turns it off. */
+  liger?: false;
+  /** From the text tower of each release's config.json, so no family asks for typed sizes. */
+  dims: Dims;
 }
 
 const ATTENTION_MLP = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"];
+const config = (repo: string) => `config.json of ${repo}`;
 
+/** The seven model families of the Halo competition. */
 export const FAMILIES: Family[] = [
   {
     id: "qwen3",
@@ -31,6 +38,29 @@ export const FAMILIES: Family[] = [
     example: "examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml",
     assistantTemplate: "<|im_start|>assistant\n",
     lora: { r: 64, targets: ATTENTION_MLP },
+    dims: { layers: 36, hidden: 2560, source: config("Qwen/Qwen3-4B-Instruct-2507") },
+  },
+  {
+    id: "ministral3",
+    label: "Ministral 3 8B",
+    modelId: "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+    example: "examples/sft/ministral3/ministral3-8b-ultrachat-full.yaml",
+    assistantTemplate: "[/INST]",
+    liger: false,
+    dims: {
+      layers: 34,
+      hidden: 4096,
+      source: config("mistralai/Ministral-3-8B-Instruct-2512-BF16"),
+    },
+  },
+  {
+    id: "gptoss",
+    label: "gpt-oss 20B",
+    modelId: "openai/gpt-oss-20b",
+    example: "examples/sft/gptoss/gptoss-20b-multinode-ep.yaml",
+    assistantTemplate: "<|start|>assistant<|channel|>final<|message|>",
+    chatTemplate: "jinja-templates/gpt-oss/gpt-oss-multiturn.jinja",
+    dims: { layers: 24, hidden: 2880, source: config("openai/gpt-oss-20b") },
   },
   {
     id: "gemma4",
@@ -38,22 +68,16 @@ export const FAMILIES: Family[] = [
     modelId: "google/gemma-4-26B-A4B-it",
     example: "examples/sft/gemma4/gemma4-26b-a4b-ultrachat-ep.yaml",
     assistantTemplate: "<|turn>model\n",
-  },
-  {
-    id: "mistral",
-    label: "Mistral Small 4 119B",
-    modelId: "/mnt/models/Mistral-Small-4-119B-BF16",
-    example: "examples/sft/mistral4/mistral-small-4-119b-ultrachat-ep.yaml",
-    assistantTemplate: "[/INST]",
-    chatTemplate: "jinja-templates/mistral4/mistral4-multiturn.jinja",
+    dims: { layers: 30, hidden: 2816, source: config("google/gemma-4-26B-A4B-it") },
   },
   {
     id: "muse",
-    label: "Muse Glimmer 30B",
+    label: "Muse Glimmer 30B-A3B",
     modelId: "meta-models/Muse-Glimmer-30B",
     example: "examples/sft/muse_glimmer/muse-glimmer-30b-ultrachat-lora.yaml",
     assistantTemplate: "<|start|>assistant",
     chatTemplate: "jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja",
+    liger: false,
     lora: {
       r: 64,
       targets:
@@ -61,13 +85,15 @@ export const FAMILIES: Family[] = [
     },
     dims: {
       layers: 52,
-      hidden: 1664,
-      source: "Osmose receipt: 42.25 GiB of pinned host RAM at 262,144 tokens",
+      hidden: 6656,
+      source: config("meta-models/Muse-Glimmer-30B"),
+      // 42.25 GiB of pinned host RAM at 262,144 tokens and 84.50 GiB at 524,288 are 13 boundaries.
+      hostBoundaries: 13,
     },
   },
   {
     id: "nemotron",
-    label: "Nemotron 3.5 Lightning 30B",
+    label: "Nemotron 3.5 Lightning 30B-A3B",
     modelId: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
     example: "examples/sft/nemotron_h/nemotron-3.5-lightning-ep8-lora.yaml",
     assistantTemplate: "<|im_start|>assistant\n",
@@ -84,15 +110,11 @@ export const FAMILIES: Family[] = [
         "down_proj",
       ],
     },
-    dims: { layers: 52, hidden: 2688, source: "Halo model notes for Nemotron 3.5" },
-  },
-  {
-    id: "gptoss",
-    label: "gpt-oss 20B",
-    modelId: "openai/gpt-oss-20b",
-    example: "examples/sft/gptoss/gptoss-20b-multinode-ep.yaml",
-    assistantTemplate: "<|start|>assistant<|channel|>final<|message|>",
-    chatTemplate: "jinja-templates/gpt-oss/gpt-oss-multiturn.jinja",
+    dims: {
+      layers: 52,
+      hidden: 2688,
+      source: config("nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"),
+    },
   },
   {
     id: "inkling2",
@@ -105,7 +127,7 @@ export const FAMILIES: Family[] = [
       targets:
         ".*language_model\\.layers\\.\\d+\\.self_attn\\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\\.linear",
     },
-    dims: { layers: 24, hidden: 2304, source: "Halo model notes for Inkling 2 Mini" },
+    dims: { layers: 24, hidden: 2304, source: config("thinkingmachines/Inkling-2-Mini") },
   },
 ];
 
@@ -134,21 +156,28 @@ export function checkpointGib(dims: Pick<Dims, "layers" | "hidden">, tokens: num
   return (dims.layers * tokens * dims.hidden * 2) / GIB;
 }
 
+/** What Osmose moves to host RAM: every boundary, unless a recorded run shows it kept fewer. */
+export function hostGib(dims: Dims, tokens: number): number {
+  return checkpointGib({ ...dims, layers: dims.hostBoundaries ?? dims.layers }, tokens);
+}
+
 export interface Plan {
-  checkpointGib: number | null;
-  stockFits: boolean | null;
-  headroomGib: number | null;
+  checkpointGib: number;
+  hostGib: number;
+  stockFits: boolean;
+  headroomGib: number;
   measured: { device: string; model: string; row: OsmoseLength } | null;
 }
 
-export function plan(gpu: Gpu, dims: Pick<Dims, "layers" | "hidden"> | null, tokens: number): Plan {
-  const gib = dims ? checkpointGib(dims, tokens) : null;
+export function plan(gpu: Gpu, dims: Dims, tokens: number): Plan {
+  const gib = checkpointGib(dims, tokens);
   const device = FIXTURES.osmose.devices.find((d) => d.id === gpu.measured);
   const row = device?.lengths.find((l) => Number(l.len.replace(/,/g, "")) === tokens);
   return {
     checkpointGib: gib,
-    stockFits: gib === null ? null : gib < gpu.gibEach,
-    headroomGib: gib === null ? null : gpu.gibEach - gib,
+    hostGib: hostGib(dims, tokens),
+    stockFits: gib < gpu.gibEach,
+    headroomGib: gpu.gibEach - gib,
     measured: device && row ? { device: device.label, model: device.model, row } : null,
   };
 }
@@ -171,7 +200,7 @@ export function buildRecipe(
   );
   add(`# Follows ${family.example} in the Halo repository.`, "", "# --- Model ---");
   add(`model_name_or_path: ${family.modelId}`);
-  if (family.id === "muse") add("use_liger_kernel: false");
+  if (family.liger === false) add("use_liger_kernel: false");
   if (family.id === "gemma4") add("attn_implementation: sdpa");
 
   add("", "# --- Dataset ---");

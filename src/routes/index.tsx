@@ -1,181 +1,89 @@
-import { useEffect, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { AgentSafetyBoard } from "@/components/AgentSafetyBoard";
-import { CloudResultsSection } from "@/components/CloudResultsSection";
-import { LedgerSection, PlatformsSection } from "@/components/LedgerAndPlatforms";
-import { Playground } from "@/components/Playground";
-import { ReceiptProvider } from "@/components/ReceiptProvider";
-import { ToolsSection } from "@/components/ToolsSection";
-import { TrainingSpeedBoard } from "@/components/TrainingSpeedBoard";
-import { Writeup } from "@/components/Writeup";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { FieldNote } from "@/components/FieldNote";
+import { FIELD_NOTES, WRITINGS_URL } from "@/data/field-notes";
 
-const HEADLINE =
-  "Train the same model faster in far less memory, and train coding agents that refuse prompt injections without hacking tests";
+const TITLE = "Field Notes on Halo - Ryan Joshua Z. Gapac";
+const DESCRIPTION =
+  "Five empirical discoveries on AI memory, reading speed, and honesty under pressure.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Warden on Halo" },
-      { name: "description", content: HEADLINE },
-      { property: "og:title", content: "Warden on Halo" },
-      { property: "og:description", content: HEADLINE },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
     ],
   }),
-  component: WardenOnHaloPage,
+  component: FieldNotesPage,
 });
 
-type LampStage = "idle" | "stage1" | "stage2" | "go";
-
-const NAV = [
-  ["#playground", "Base vs trained"],
-  ["#tools", "Tools"],
-  ["#cloud-h", "Cloud results"],
-  ["#ledger-h", "Receipts"],
-  ["#platforms", "Platforms"],
-] as const;
-
-function WardenOnHaloPage() {
-  const [runToken, setRunToken] = useState(0);
-  const [lampStage, setLampStage] = useState<LampStage>("idle");
-  const timersRef = useRef<number[]>([]);
-
-  useEffect(() => {
-    return () => {
-      for (const id of timersRef.current) window.clearTimeout(id);
-    };
-  }, []);
-
-  const handleRunSideBySide = () => {
-    for (const id of timersRef.current) window.clearTimeout(id);
-    setLampStage("stage1");
-    timersRef.current = [
-      window.setTimeout(() => setLampStage("stage2"), 220),
-      window.setTimeout(() => {
-        setLampStage("go");
-        setRunToken((n) => n + 1);
-      }, 460),
-    ];
-  };
-
+function FieldNotesPage() {
   return (
-    <ReceiptProvider>
-      <div className="min-h-screen bg-background text-foreground">
-        <header className="border-b border-border/80 bg-asphalt/85 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-            <div className="flex items-center gap-2.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-patched" />
-              <span className="font-display text-2xl font-extrabold uppercase tracking-wider text-foreground">
-                Warden on Halo
-              </span>
-            </div>
-            <nav
-              aria-label="Sections"
-              className="flex flex-wrap gap-x-4 gap-y-1 font-mono-num text-xs text-muted-foreground"
-            >
-              {NAV.map(([href, label]) => (
-                <a key={href} href={href} className="hover:text-patched">
-                  {label}
-                </a>
-              ))}
-            </nav>
-          </div>
+    <div className="min-h-screen">
+      <section className="sky relative flex min-h-[90vh] flex-col overflow-hidden">
+        <div className="sky-glow" aria-hidden="true" />
+        <header className="relative mx-auto flex w-full max-w-6xl flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-5 py-6 sm:px-10">
+          <Link to="/" className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
+            Field Notes on Halo
+          </Link>
+          <nav aria-label="Primary" className="flex gap-5 font-mono text-xs text-ink">
+            <a href="#notes" className="py-1 hover:text-cerulean">
+              Notes
+            </a>
+            <Link to="/workbench" className="py-1 hover:text-cerulean">
+              Workbench
+            </Link>
+            <a href={WRITINGS_URL} className="py-1 hover:text-cerulean">
+              Writings
+            </a>
+          </nav>
         </header>
 
-        <main className="mx-auto max-w-6xl space-y-14 px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
-          <section className="flex flex-col items-start gap-6 py-2 sm:py-6">
-            <p className="font-mono-num text-xs text-muted-foreground">
-              Halo competition entry, Lovable track. Team lead: @DevMortimer. Built on{" "}
-              <a
-                href="https://github.com/whitecircle/halo"
-                className="underline decoration-patched/60 underline-offset-2 hover:text-patched"
-              >
-                whitecircle/halo
-              </a>
-              .
+        <div className="rise relative mx-auto mt-auto w-full max-w-6xl px-5 pb-16 sm:px-10 sm:pb-20">
+          <p className="label-mono">FIELD OBSERVATORY LOG / RYAN JOSHUA Z. GAPAC</p>
+          <h1 className="mt-5 text-[clamp(2.5rem,5.2vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-ink">
+            Field Notes on Halo
+          </h1>
+          <p className="mt-6 max-w-[54ch] text-lg leading-[1.6] text-quiet sm:text-xl">
+            Five surprising things we measured while pushing open AI models past their usual limits
+            of memory, speed, and honesty.
+          </p>
+        </div>
+      </section>
+
+      <main id="notes" className="scroll-mt-0">
+        {FIELD_NOTES.map((note) => (
+          <FieldNote key={note.no} note={note} />
+        ))}
+      </main>
+
+      <footer className="horizon mt-[120px]">
+        <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-8 px-5 py-16 text-[13px] leading-relaxed text-quiet sm:px-10 md:grid-cols-2">
+          <p>
+            <span className="text-ink">Field Notes on Halo</span> by Ryan Joshua Z. Gapac (
+            <span className="font-mono text-xs">@DevMortimer</span>). Built on{" "}
+            <a href="https://github.com/whitecircle/halo" className="quiet-link">
+              whitecircle/halo
+            </a>{" "}
+            (v1.3.0). Every figure on this page is tied to a SHA-256-verified run log; open the{" "}
+            <Link to="/workbench" className="quiet-link">
+              Interactive Workbench
+            </Link>{" "}
+            to inspect raw runs, test prompts side by side, or generate Halo training configs.
+          </p>
+          <div>
+            <h2 className="label-mono">Platforms used</h2>
+            <p className="mt-2">
+              Team lead: @DevMortimer. Platforms used across these experiments: Modal and Hugging
+              Face (GPU training, evaluation, and artifact hosting), White Circle (live policy and
+              reward-hack scoring), Baseten, Nebius Token Factory, and OpenRouter (cross-family
+              model baselines and rollouts), Firecrawl (specification corpus extraction), and
+              Lovable (interactive web archive synced via DevMortimer/warden-on-halo).
             </p>
-            <h1 className="max-w-4xl font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-foreground sm:text-6xl">
-              {HEADLINE}
-            </h1>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <button
-                type="button"
-                id="run"
-                onClick={handleRunSideBySide}
-                className="launch-glow inline-flex items-center gap-4 rounded-md bg-patched px-6 py-4 font-display text-2xl font-extrabold uppercase tracking-wider text-primary-foreground transition-transform active:scale-[0.98]"
-              >
-                <StartTreeLights stage={lampStage} />
-                <span>{runToken === 0 ? "Run Side-by-Side" : "Run again"}</span>
-              </button>
-              <p className="text-sm text-muted-foreground">
-                No sign-in. Replays recorded runs. Tap any number for its receipt.
-              </p>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Platforms used: Lovable, White Circle, Modal, Baseten, Nebius Token Factory,
-              OpenRouter, Firecrawl, Hugging Face.{" "}
-              <a
-                href="#platforms"
-                className="underline decoration-patched/60 underline-offset-2 hover:text-patched"
-              >
-                What each did
-              </a>
-              .
-            </p>
-          </section>
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <TrainingSpeedBoard runToken={runToken} />
-            <AgentSafetyBoard runToken={runToken} />
           </div>
-
-          <div className="strip-divider pt-10">
-            <Playground />
-          </div>
-          <div className="strip-divider pt-10">
-            <ToolsSection />
-          </div>
-          <div className="strip-divider pt-10">
-            <CloudResultsSection />
-          </div>
-          <div className="strip-divider pt-10">
-            <LedgerSection />
-          </div>
-          <div className="strip-divider pt-10">
-            <PlatformsSection />
-          </div>
-          <div className="strip-divider pt-10">
-            <Writeup />
-          </div>
-        </main>
-
-        <footer className="mx-auto max-w-6xl px-4 pb-10 text-xs text-muted-foreground sm:px-6">
-          No tracking, no sign-in. Built on Halo 1.3.0.
-        </footer>
-      </div>
-    </ReceiptProvider>
-  );
-}
-
-function StartTreeLights({ stage }: { stage: LampStage }) {
-  const topLit = stage === "stage1" || stage === "stage2" || stage === "go";
-  const midLit = stage === "stage2" || stage === "go";
-  const botLit = stage === "go" || stage === "idle";
-  const lamp = (lit: boolean, color: "stock" | "patched") => {
-    const on = color === "stock" ? "bg-stock opacity-100" : "bg-patched opacity-100";
-    const off = color === "stock" ? "bg-stock/25 opacity-40" : "bg-patched/25 opacity-40";
-    return `h-2 w-2 rounded-full transition-opacity ${lit ? on : off}`;
-  };
-
-  return (
-    <span
-      aria-hidden="true"
-      className="flex flex-col items-center gap-1 rounded-sm bg-asphalt px-1.5 py-1.5"
-    >
-      <span className={lamp(topLit, "stock")} />
-      <span className={lamp(midLit, "stock")} />
-      <span className={lamp(botLit, "patched")} />
-    </span>
+        </div>
+      </footer>
+    </div>
   );
 }

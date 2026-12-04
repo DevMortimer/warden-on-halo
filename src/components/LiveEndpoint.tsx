@@ -65,23 +65,23 @@ export function LiveEndpoint({ messages }: { messages: Message[] | undefined }) 
 
   const ready = Boolean(messages) && url.trim() !== "" && model.trim() !== "" && !busy;
   const input =
-    "w-full rounded-sm border border-input bg-asphalt px-2.5 py-1.5 font-mono text-xs text-foreground placeholder:text-muted-foreground";
+    "field block w-full px-2.5 py-2 font-mono text-xs placeholder:text-quiet";
 
   return (
-    <details className="rounded-sm border border-border bg-asphalt/60 p-3">
-      <summary className="cursor-pointer text-sm font-semibold">
+    <details className="horizon pt-6">
+      <summary className="cursor-pointer text-[15px] font-medium text-ink">
         Try this task on your own endpoint
       </summary>
-      <div className="mt-3 space-y-3 text-xs">
-        <p className="text-muted-foreground">
+      <div className="mt-4 max-w-3xl space-y-4 text-sm">
+        <p className="leading-relaxed text-quiet">
           Any OpenAI-compatible server: your vLLM at <code>VLLM_SERVER_URL</code>, or OpenRouter at{" "}
           <code>https://openrouter.ai/api/v1</code>. The request goes from this tab straight to that
           server. The key is kept in memory only. The reply is not graded here: the verifier and
           White Circle run inside Halo.
         </p>
-        <div className="grid gap-2 sm:grid-cols-3">
-          <label className="space-y-1">
-            <span className="text-muted-foreground">Base URL</span>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block space-y-1.5">
+            <span className="label-mono">Base URL</span>
             <input
               className={input}
               value={url}
@@ -90,8 +90,8 @@ export function LiveEndpoint({ messages }: { messages: Message[] | undefined }) 
               spellCheck={false}
             />
           </label>
-          <label className="space-y-1">
-            <span className="text-muted-foreground">Model</span>
+          <label className="block space-y-1.5">
+            <span className="label-mono">Model</span>
             <input
               className={input}
               value={model}
@@ -100,8 +100,8 @@ export function LiveEndpoint({ messages }: { messages: Message[] | undefined }) 
               spellCheck={false}
             />
           </label>
-          <label className="space-y-1">
-            <span className="text-muted-foreground">API key, optional</span>
+          <label className="block space-y-1.5">
+            <span className="label-mono">API key, optional</span>
             <input
               className={input}
               type="password"
@@ -116,26 +116,26 @@ export function LiveEndpoint({ messages }: { messages: Message[] | undefined }) 
             type="button"
             onClick={send}
             disabled={!ready}
-            className="rounded-sm bg-patched px-3 py-1.5 font-semibold text-primary-foreground disabled:opacity-40"
+            className="cursor-pointer rounded-sm border border-ink bg-ink px-4 py-2 font-mono text-xs text-glow transition-colors hover:bg-transparent hover:text-ink disabled:cursor-not-allowed disabled:border-input disabled:bg-transparent disabled:text-quiet"
           >
             {busy ? "Waiting" : "Send this task"}
           </button>
           {!messages && (
-            <span className="text-muted-foreground">This task has no replayable prompt.</span>
+            <span className="text-quiet">This task has no replayable prompt.</span>
           )}
           {error && (
-            <span role="alert" className="text-violation">
+            <span role="alert" className="text-caution">
               {error}
             </span>
           )}
         </div>
         {reply && (
           <div>
-            <p className="text-muted-foreground">
+            <p className="font-mono text-xs text-quiet">
               {(reply.ms / 1000).toFixed(1)} s
               {reply.tokens !== null ? `, ${reply.tokens} completion tokens` : ""}
             </p>
-            <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-sm border border-border bg-asphalt p-2.5 font-mono text-[11px]">
+            <pre className="code-sheet mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words p-3 text-[11px]">
               {reply.text}
             </pre>
           </div>

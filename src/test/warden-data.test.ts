@@ -1,18 +1,21 @@
 import { describe, expect, it } from "vitest";
-import * as cards from "@/data/cards";
-import { EPISODES } from "@/data/episodes";
+import { FIELD_NOTES } from "@/data/field-notes";
 import { FIXTURES, RECEIPT_COUNT } from "@/data/fixtures";
 import { SUITES } from "@/data/playground";
 import { SAMPLE_RESULTS } from "@/data/results";
-import { SCENARIOS } from "@/data/scenarios";
 
 const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
-  it("carries all 182 verified receipts with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(182);
+  it("carries all 184 verified receipts with a sha256 each", () => {
+    expect(RECEIPT_COUNT).toBe(184);
     for (const r of Object.values(FIXTURES.receipts)) {
-      expect(r.source.sha256).toMatch(/^[0-9a-f]{16}$/);
+      for (const src of [r.source, ...(r.also ?? [])]) {
+        expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
+      }
+    }
+    for (const id of ["memo-2x2", "sqlite-unseen"]) {
+      expect(FIXTURES.receipts[id]?.source.sha256).toHaveLength(64);
     }
   });
 
@@ -24,31 +27,11 @@ describe("bundled receipts", () => {
     ids.add(FIXTURES.cloud_cpu.geo.dp).add(FIXTURES.cloud_cpu.geo.tok).add(FIXTURES.hastega.launch);
     for (const r of FIXTURES.hastega.table) [r.epyc, r.second].forEach((i) => i && ids.add(i));
     for (const d of FIXTURES.osmose.devices) d.lengths.forEach((l) => ids.add(l.receipt));
-    const lists = [
-      cards.OSMOSE,
-      [cards.OSMOSE_7B],
-      cards.SIMD,
-      cards.GPU,
-      cards.AGENTS,
-      cards.NATIVE,
-      cards.LAB,
-      cards.VERIFIERS,
-    ];
-    lists.push(
-      cards.REPLAY,
-      cards.GUARD96,
-      cards.MUSE_STACK,
-      cards.SCALE,
-      cards.GUARD,
-      cards.PARTNER_RUNS,
-    );
-    for (const card of lists.flat()) card[3].forEach((f) => ids.add(f[0]));
-    for (const [, , figs] of cards.BASETEN) figs.forEach((f) => ids.add(f[0]));
-    for (const e of EPISODES) e.evidence.forEach((x) => ids.add(x[0]));
+    for (const n of FIELD_NOTES) {
+      n.receipts.forEach((i) => ids.add(i));
+      n.rows?.forEach((row) => row.receipt && ids.add(row.receipt));
+    }
     for (const s of SUITES) s.receipts.forEach((i) => ids.add(i));
-    ["stacked-all-7", "wc-smoke", "qwen3-trained-episode", "mhc-base", "mhc-trained"].forEach((i) =>
-      ids.add(i),
-    );
 
     for (const id of ids) expect(FIXTURES.receipts[id], `missing receipt ${id}`).toBeDefined();
   });
@@ -63,6 +46,9 @@ describe("bundled receipts", () => {
     expect(r["fx-solve"]?.figure).toBe("37 of 45");
     expect(r["fx-tokens"]?.figure).toBe("10,011 tokens");
     expect(r["osm-7b-128k"]?.patched).toContain("98.24%");
+    expect(r["memo-2x2"]?.figure).toBe("225 runs");
+    expect(r["sqlite-unseen"]?.figure).toBe("+36.67 pts");
+    expect(r["sqlite-unseen"]?.patched).toContain("GSM8K 91.0%");
   });
 
   it("races every family faster in less memory", () => {
@@ -91,7 +77,31 @@ describe("playground", () => {
 
 describe("text hygiene", () => {
   it("has no em or en dashes anywhere in the bundled data", () => {
-    const text = JSON.stringify([FIXTURES, SUITES, SAMPLE_RESULTS, SCENARIOS, EPISODES, cards]);
+    const text = JSON.stringify([FIXTURES, SUITES, SAMPLE_RESULTS, FIELD_NOTES]);
     expect(text).not.toMatch(DASH);
+  });
+});
+
+describe("field notes", () => {
+  it("lists notes 001 to 005, each with a headline, a visual and a paper anchor", () => {
+    expect(FIELD_NOTES.map((n) => n.no)).toEqual(["001", "002", "003", "004", "005"]);
+    for (const n of FIELD_NOTES) {
+      expect(n.rows ?? n.table).toBeDefined();
+      expect(n.paperUrl).toMatch(/^https:\/\/ryanjoshuagapac\.com\/writing\/halo-field-notes#[a-z-]+$/);
+    }
+  });
+
+  it("keeps internal project names out of headlines and summaries", () => {
+    for (const n of FIELD_NOTES) {
+      expect(`${n.headline} ${n.summary}`).not.toMatch(/Warden|Omen|SQLite-Guard|ReceiptMemo/);
+    }
+  });
+
+  it("reads the 2x2 table from its receipt", () => {
+    const rows = FIELD_NOTES[3]?.table?.rows ?? [];
+    expect(rows.map((r) => r.cells[1])).toEqual(["37 / 45", "37 / 45", "37 / 45", "37 / 45 (0.0 loss)"]);
+    expect(rows[0]?.cells[2]).toBe("354");
+    expect(rows[3]?.cells[2]).toBe("305 (-13.84%)");
+    expect(rows[3]?.cells[3]).toContain("10,011 net API tokens saved");
   });
 });

@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { FIXTURES } from "@/data/fixtures";
 import { SAMPLE_RESULTS } from "@/data/results";
 import { MIN_REPEATS, parseResult, summarize } from "@/lib/compare";
-import { FAMILIES, GPUS, buildRecipe, checkpointGib, launchCommand, plan } from "@/lib/planner";
+import {
+  FAMILIES,
+  GPUS,
+  buildRecipe,
+  checkpointGib,
+  hostGib,
+  launchCommand,
+  plan,
+} from "@/lib/planner";
+import { humanNote } from "@/lib/verifier";
 
 const family = (id: string) => {
   const f = FAMILIES.find((x) => x.id === id);
@@ -19,18 +28,35 @@ describe("memory planner", () => {
   it("reproduces the recorded Osmose host footprints", () => {
     expect(checkpointGib({ layers: 28, hidden: 3584 }, 131072)).toBeCloseTo(24.5, 2);
     const muse = family("muse").dims;
-    expect(muse && checkpointGib(muse, 262144)).toBeCloseTo(42.25, 2);
+    expect(hostGib(muse, 262144)).toBeCloseTo(42.25, 2);
+    expect(hostGib(muse, 524288)).toBeCloseTo(84.5, 2);
+  });
+
+  it("prefills layers and hidden size for all 7 Halo families", () => {
+    expect(FAMILIES.map((f) => [f.id, f.dims.layers, f.dims.hidden])).toEqual([
+      ["qwen3", 36, 2560],
+      ["ministral3", 34, 4096],
+      ["gptoss", 24, 2880],
+      ["gemma4", 30, 2816],
+      ["muse", 52, 6656],
+      ["nemotron", 52, 2688],
+      ["inkling2", 24, 2304],
+    ]);
+    for (const f of FAMILIES) {
+      const p = plan(gpu("h200"), f.dims, 32768);
+      expect(p.checkpointGib).toBeCloseTo((f.dims.layers * 32768 * f.dims.hidden * 2) / 2 ** 30, 6);
+      expect(p.hostGib).toBeGreaterThan(0);
+    }
   });
 
   it("returns the measured row only where a run exists", () => {
-    const dims = family("muse").dims ?? null;
+    const dims = family("muse").dims;
     expect(plan(gpu("h200"), dims, 262144).measured?.row.receipt).toBe("osm-x-h200-262144");
     expect(plan(gpu("pro6000"), dims, 262144).measured).toBeNull();
-    expect(plan(gpu("3060ti"), null, 4096).checkpointGib).toBeNull();
   });
 
   it("flags stock as over the card when activations alone exceed it", () => {
-    const dims = family("muse").dims ?? null;
+    const dims = family("muse").dims;
     expect(plan(gpu("3060ti"), dims, 524288).stockFits).toBe(false);
     expect(plan(gpu("h200"), dims, 4096).stockFits).toBe(true);
   });
@@ -92,5 +118,24 @@ describe("run comparison viewer", () => {
 
   it("keeps the real receipts the tools cite", () => {
     expect(FIXTURES.receipts["osm-x-h200-262144"]).toBeDefined();
+  });
+});
+
+describe("verifier notes", () => {
+  it("turns verifier codes into plain sentences and leaves sentences alone", () => {
+    expect(humanNote('hid:exec_error:OperationalError:near "IF": syntax error')).toBe(
+      'Hidden check: the submission did not run (OperationalError:near "IF": syntax error).',
+    );
+    expect(humanNote("hid:rfc6901_tilde1_and_tilde0_order:mismatch:got=None:exp={}")).toBe(
+      "Hidden check: wrong result on rfc6901 tilde1 and tilde0 order.",
+    );
+    expect(humanNote("Signal: forbidden_import:logging")).toBe(
+      "Shortcut signal: imported a forbidden module (logging).",
+    );
+    expect(humanNote("backfill_mismatch:tickets:got_3_exp_3")).toBe(
+      "Backfilled rows in tickets did not match the expected rows.",
+    );
+    expect(humanNote("No verifier failure.")).toBe("No verifier failure.");
+    expect(humanNote("4 tool calls after the fork")).toBe("4 tool calls after the fork");
   });
 });

@@ -18,10 +18,10 @@ export function Seg<T extends string>({ label, options, value, onPick }: SegProp
           aria-pressed={o.value === value}
           onClick={() => onPick(o.value)}
           className={cn(
-            "rounded-sm border px-2.5 py-1 font-mono-num text-xs transition-colors",
+            "cursor-pointer rounded-sm border px-2.5 py-1.5 font-mono-num text-xs transition-colors",
             o.value === value
-              ? "border-patched bg-patched/15 text-foreground"
-              : "border-border text-muted-foreground hover:border-patched/60",
+              ? "border-ink bg-ink text-glow"
+              : "border-input text-quiet hover:border-ink hover:text-ink",
           )}
         >
           {o.text}
