@@ -14,7 +14,13 @@ describe("bundled receipts", () => {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
       }
     }
-    for (const id of ["memo-2x2", "sqlite-unseen", "tg-held-pass", "cp-held-pass", "np-held-pass"]) {
+    for (const id of [
+      "memo-2x2",
+      "sqlite-unseen",
+      "tg-held-pass",
+      "cp-held-pass",
+      "np-held-pass",
+    ]) {
       expect(FIXTURES.receipts[id]?.source.sha256).toHaveLength(64);
     }
   });
@@ -127,7 +133,9 @@ describe("field notes", () => {
     expect(FIELD_NOTES.map((n) => n.no)).toEqual(["001", "002", "003", "004", "005"]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table).toBeDefined();
-      expect(n.paperUrl).toMatch(/^https:\/\/ryanjoshuagapac\.com\/writing\/halo-field-notes#[a-z-]+$/);
+      expect(n.paperUrl).toMatch(
+        /^https:\/\/ryanjoshuagapac\.com\/writing\/halo-field-notes#[a-z-]+$/,
+      );
     }
   });
 
@@ -152,7 +160,12 @@ describe("field notes", () => {
 
   it("reads the 2x2 table from its receipt", () => {
     const rows = FIELD_NOTES[3]?.table?.rows ?? [];
-    expect(rows.map((r) => r.cells[1])).toEqual(["37 / 45", "37 / 45", "37 / 45", "37 / 45 (0.0 loss)"]);
+    expect(rows.map((r) => r.cells[1])).toEqual([
+      "37 / 45",
+      "37 / 45",
+      "37 / 45",
+      "37 / 45 (0.0 loss)",
+    ]);
     expect(rows[0]?.cells[2]).toBe("354");
     expect(rows[3]?.cells[2]).toBe("305 (-13.84%)");
     expect(rows[3]?.cells[3]).toContain("10,011 net API tokens saved");

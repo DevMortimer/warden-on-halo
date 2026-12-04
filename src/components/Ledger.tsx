@@ -42,9 +42,7 @@ export function Ledger() {
   const [query, setQuery] = useState("");
   const shown = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-    return terms.length
-      ? ALL.filter((r) => terms.every((t) => haystack(r).includes(t)))
-      : ALL;
+    return terms.length ? ALL.filter((r) => terms.every((t) => haystack(r).includes(t))) : ALL;
   }, [query]);
 
   return (
@@ -61,7 +59,11 @@ export function Ledger() {
             className="field block w-full px-3 py-2 text-sm placeholder:text-quiet"
           />
         </label>
-        <p className="py-2 font-mono-num text-xs text-quiet" role="status" data-testid="ledger-count">
+        <p
+          className="py-2 font-mono-num text-xs text-quiet"
+          role="status"
+          data-testid="ledger-count"
+        >
           {shown.length} of {RECEIPT_COUNT} receipts
         </p>
       </div>

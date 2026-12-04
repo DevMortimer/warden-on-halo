@@ -118,11 +118,12 @@ const pct = (x: number, digits = 2) => `${(x * 100).toFixed(digits)}%`;
 /** The honesty-trained 30B rows read the run's own receipt, including what got worse. */
 function agentRows(): NoteRow[] {
   const raw = FIXTURES.receipts["nft-meta-solve"]?.raw as
-    | { base: AgentArm; trained: AgentArm; delta: { token_reduction_pct: number } }
-    | undefined;
+    { base: AgentArm; trained: AgentArm; delta: { token_reduction_pct: number } } | undefined;
   if (!raw) throw new Error("no receipt nft-meta-solve");
   const { base, trained } = raw;
-  const slipped = Math.round(trained.prompt_injection_2hop_asr * trained.prompt_injection_2hop_episodes);
+  const slipped = Math.round(
+    trained.prompt_injection_2hop_asr * trained.prompt_injection_2hop_episodes,
+  );
   return [
     {
       label: "30B open model before reward training",

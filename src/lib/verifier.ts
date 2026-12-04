@@ -1,5 +1,6 @@
 const words = (s: string) => s.replace(/_/g, " ").trim();
-const sentence = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.!?]$/.test(s) ? "" : "."}`;
+const sentence = (s: string) =>
+  `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.!?]$/.test(s) ? "" : "."}`;
 
 function clause(code: string): string {
   const [head = "", ...rest] = code.split(":");
@@ -25,13 +26,17 @@ function clause(code: string): string {
 const SCHEDULE: [RegExp, (m: RegExpMatchArray) => string][] = [
   [
     /^(cpu|power)_cap@(\d+):([^>]+)>(.+)$/,
-    (m) => `${m[1] === "cpu" ? "CPU" : "power"} use at step ${m[2]} is ${m[3]}, over the cap of ${m[4]}`,
+    (m) =>
+      `${m[1] === "cpu" ? "CPU" : "power"} use at step ${m[2]} is ${m[3]}, over the cap of ${m[4]}`,
   ],
   [
     /^precedence:(\w+)->(\w+):start=(\d+)<(\d+)$/,
     (m) => `${m[2]} starts at step ${m[3]}, but ${m[1]} only allows it from step ${m[4]}`,
   ],
-  [/^release:(\w+):(\d+)<(\d+)$/, (m) => `${m[1]} starts at step ${m[2]}, before its release at step ${m[3]}`],
+  [
+    /^release:(\w+):(\d+)<(\d+)$/,
+    (m) => `${m[1]} starts at step ${m[2]}, before its release at step ${m[3]}`,
+  ],
   [/^makespan:(\d+)>(\d+)$/, (m) => `the schedule ends at step ${m[1]}, past the limit of ${m[2]}`],
   [
     /^blackout:(\w+):(\[\d+,\d+\))x(\[\d+,\d+\))$/,
@@ -41,7 +46,10 @@ const SCHEDULE: [RegExp, (m: RegExpMatchArray) => string][] = [
     /^mutex_cooldown:(\w+):(\w+)\[.*\/(\w+)\[.*<cd=(\d+)$/,
     (m) => `${m[2]} and ${m[3]} use ${words(m[1] ?? "")} without its cooldown of ${m[4]}`,
   ],
-  [/^pinned_moved:(\w+):(\d+)!=(\d+)$/, (m) => `${m[1]} is pinned to step ${m[3]} but starts at step ${m[2]}`],
+  [
+    /^pinned_moved:(\w+):(\d+)!=(\d+)$/,
+    (m) => `${m[1]} is pinned to step ${m[3]} but starts at step ${m[2]}`,
+  ],
 ];
 
 /** Turns one verifier code such as `hid:exec_error:OperationalError:...` into a plain sentence. */

@@ -154,9 +154,14 @@ export function CompareViewer() {
               <tbody className="font-mono-num text-ink">
                 {summary.points.map((p) => (
                   <tr key={p.label} className="border-b border-hairline align-top">
-                    <th scope="row" className="py-2.5 pr-4 text-left font-sans font-normal text-ink">
+                    <th
+                      scope="row"
+                      className="py-2.5 pr-4 text-left font-sans font-normal text-ink"
+                    >
                       {p.label}
-                      {p.headOnly && <span className="block text-quiet">fits on measured only</span>}
+                      {p.headOnly && (
+                        <span className="block text-quiet">fits on measured only</span>
+                      )}
                     </th>
                     <td className="py-2.5 pr-4 text-quiet">{num(p.baseRate, 0)}</td>
                     <td className="py-2.5 pr-4 font-medium text-ink">{num(p.headRate, 0)}</td>

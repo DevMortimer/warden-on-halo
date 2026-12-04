@@ -186,10 +186,7 @@ export function Planner() {
           {recipe}
         </pre>
         <div className="flex flex-wrap items-center gap-3">
-          <code
-            className="code-sheet px-2.5 py-1.5 text-xs"
-            data-testid="launch"
-          >
+          <code className="code-sheet px-2.5 py-1.5 text-xs" data-testid="launch">
             {launch}
           </code>
           <CopyButton text={launch} label="Copy command" />

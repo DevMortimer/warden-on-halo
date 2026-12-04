@@ -64,8 +64,7 @@ export function LiveEndpoint({ messages }: { messages: Message[] | undefined }) 
   };
 
   const ready = Boolean(messages) && url.trim() !== "" && model.trim() !== "" && !busy;
-  const input =
-    "field block w-full px-2.5 py-2 font-mono text-xs placeholder:text-quiet";
+  const input = "field block w-full px-2.5 py-2 font-mono text-xs placeholder:text-quiet";
 
   return (
     <details className="horizon pt-6">
@@ -120,9 +119,7 @@ export function LiveEndpoint({ messages }: { messages: Message[] | undefined }) 
           >
             {busy ? "Waiting" : "Send this task"}
           </button>
-          {!messages && (
-            <span className="text-quiet">This task has no replayable prompt.</span>
-          )}
+          {!messages && <span className="text-quiet">This task has no replayable prompt.</span>}
           {error && (
             <span role="alert" className="text-caution">
               {error}
