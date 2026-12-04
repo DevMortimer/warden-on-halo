@@ -83,7 +83,7 @@ function WorkbenchPage() {
           </h1>
           <p className="mt-5 max-w-[58ch] text-lg leading-[1.6] text-quiet">
             The tools behind the notes, for Halo engineers. Everything runs in your browser from
-            recorded runs and sends nothing anywhere.
+            recorded runs. Nothing leaves the page unless you send it.
           </p>
         </div>
       </div>

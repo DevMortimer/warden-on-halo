@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { Message } from "@/data/playground";
+import { ActionButton } from "./ActionButton";
 
 const TIMEOUT_MS = 90000;
 
@@ -111,14 +112,9 @@ export function LiveEndpoint({ messages }: { messages: Message[] | undefined }) 
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={send}
-            disabled={!ready}
-            className="cursor-pointer rounded-sm border border-ink bg-ink px-4 py-2 font-mono text-xs text-glow transition-colors hover:bg-transparent hover:text-ink disabled:cursor-not-allowed disabled:border-input disabled:bg-transparent disabled:text-quiet"
-          >
+          <ActionButton onClick={send} disabled={!ready}>
             {busy ? "Waiting" : "Send this task"}
-          </button>
+          </ActionButton>
           {!messages && <span className="text-quiet">This task has no replayable prompt.</span>}
           {error && (
             <span role="alert" className="text-caution">

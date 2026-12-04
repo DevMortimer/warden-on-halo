@@ -28,6 +28,14 @@ npm i
 npm run dev
 ```
 
+## Live check
+
+The explorer can grade a task on a live server: it replays the task's broken input and its reference repair through the checker, and grades an answer you paste. Name the server at build time. Without it, or when the server does not answer, the page shows the recorded verdicts only.
+
+```sh
+VITE_HALO_PLAYGROUND_URL=https://playground.example npm run build
+```
+
 ## Data
 
 Every number comes from `src/data/fixtures.json` (193 receipts, each with the sha256 of its source file), `src/data/playground.json` and `src/data/results.json`. Regenerate them from the measured artifacts with the script below. It recomputes the sha256 of every source file a receipt names and stops if one does not match. The seven fine-tuning results are read from their submission branches in the Halo fork next to this checkout, without switching its branch; a source named `BRANCH:PATH` is a file on that branch.
