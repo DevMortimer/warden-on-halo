@@ -30,8 +30,8 @@ const JUDGED_SPEED: Record<string, string> = {
 const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
-  it("carries all 207 verified receipts with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(207);
+  it("carries all 208 verified receipts with a sha256 each", () => {
+    expect(RECEIPT_COUNT).toBe(208);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -193,7 +193,7 @@ describe("playground", () => {
 
   it("shows the held-out gain the receipts report", () => {
     const omen = SUITES.find((s) => s.id === "omen");
-    expect(omen?.summary.find((x) => x.name === "Solve delta")?.trained).toBe("+31.76 pp");
+    expect(omen?.summary.find((x) => x.name === "Solve delta")?.trained).toBe("+31.76 points");
     const strict = (id: string) =>
       SUITES.find((s) => s.id === id)?.summary.find((x) => x.name === "Strict pass");
     expect(strict("contract")).toMatchObject({ base: "23.33%", trained: "44.44%" });
@@ -208,6 +208,7 @@ describe("text hygiene", () => {
     const text = JSON.stringify([FIXTURES, SUITES, SAMPLE_RESULTS, FIELD_NOTES]);
     expect(text).not.toMatch(DASH);
     expect(text).not.toMatch(LOCAL_PATH);
+    expect(text).not.toMatch(/\bpp\b/);
   });
 
   it("has none in the page source or the readme either", () => {

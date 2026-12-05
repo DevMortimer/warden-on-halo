@@ -3,6 +3,7 @@ import { FieldNote } from "@/components/FieldNote";
 import { LiminalArt } from "@/components/LiminalArt";
 import { PolicyGuard } from "@/components/PolicyGuard";
 import { AuditBar } from "@/components/Sha256Check";
+import { StockVsOurs } from "@/components/StockVsOurs";
 import { TrackBoard } from "@/components/TrackBoard";
 import { FIELD_NOTES, WRITINGS_URL } from "@/data/field-notes";
 import { useParallax } from "@/hooks/use-parallax";
@@ -44,6 +45,9 @@ function FieldNotesPage() {
             aria-label="Primary"
             className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-ink"
           >
+            <a href="#results" className="py-1 hover:text-cerulean">
+              Results
+            </a>
             <a href="#notes" className="py-1 hover:text-cerulean">
               Notes
             </a>
@@ -76,6 +80,7 @@ function FieldNotesPage() {
       </section>
 
       <main>
+        <StockVsOurs />
         <div id="notes">
           {FIELD_NOTES.map((note) => (
             <FieldNote key={note.no} note={note} />

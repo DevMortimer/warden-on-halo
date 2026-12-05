@@ -296,6 +296,33 @@
   }
 }
 
+/* Comparison tracks. A bar grows from the start line only inside a list marked live, so the
+   resting page, and a reader without script, shows the measured end state. */
+@utility race-bar {
+  transform-origin: left center;
+  [data-live] & {
+    animation: race-grow var(--race-ms) var(--race-ease) var(--race-delay) backwards;
+  }
+}
+
+@utility race-mark {
+  [data-live] & {
+    animation: race-show 320ms var(--ease-drift) calc(var(--race-delay) + var(--race-ms)) backwards;
+  }
+}
+
+@keyframes race-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes race-show {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;
@@ -323,5 +350,11 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  /* A shortened animation still waits out its delay with the bar at zero, so these do not run. */
+  .race-bar,
+  .race-mark {
+    animation: none !important;
   }
 }

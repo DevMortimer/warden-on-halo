@@ -2,8 +2,8 @@
 
 Usage: python3 -I scripts/build_data.py TOURNAMENT_DIR [SIBLING_REPOS_DIR]
 
-Nothing here is typed by hand: every number is copied from a source file, and dashes are
-normalised so the page never renders an em or en dash. Before anything is written, the sha256
+Nothing here is typed by hand: every number is copied from a source file, and dashes and the
+"pp" shorthand are normalised so the page never renders an em or en dash or "pp". Before anything is written, the sha256
 of every receipt's source file is recomputed and compared with the one the receipt records.
 SIBLING_REPOS_DIR holds the checkouts that receipts outside the tournament directory name,
 and defaults to the workbench directory in the home folder. The fine-tuning submissions are
@@ -11,8 +11,9 @@ read from their branches in the Halo fork there, so that checkout is never switc
 seven optimization submissions are read the same way, each from the one branch that is judged.
 
 The source files behind those fourteen entries are also copied byte for byte into
-public/receipts, so the page can hash them in the browser. A file over 250 KB, or one that
-holds a local path, an email address, a token or an em or en dash, is left out.
+public/receipts, so the page can hash them in the browser, and so are the source files of the
+receipts the first-scroll comparison quotes. A file over 250 KB, or one that holds a local
+path, an email address, a token or an em or en dash, is left out.
 """
 
 import hashlib
@@ -44,10 +45,13 @@ SQLITE = T / "hf-cloud-results" / "ft_mistral_sqlite_guard"
 SPEC = T / "ft_gpt_oss_breakout"
 NATIVE = T / "hf-cloud-results" / "halo_native_ft" / "results"
 TWIN = T / "warden_receipt_twin_replay"
+# Receipts the first-scroll comparison quotes that are not among the fourteen judged entries.
+COMPARED = ("osm-8gb-7b-128k", "hast-v5")
 
 
 def clean(x):
     if isinstance(x, str):
+        x = re.sub(r"(?<=\d) ?pp\b", " points", x)
         return x.replace("\u2014", " - ").replace("\u2013", "-")
     if isinstance(x, list):
         return [clean(v) for v in x]
@@ -103,7 +107,9 @@ def digest(src):
 
 
 def source(src):
-    return {"file": src if isinstance(src, str) else src.relative_to(T.parent).as_posix(), "sha256": digest(src)}
+    if not isinstance(src, str):
+        root = next(r for r in (T.parent, SIBLINGS) if src.is_relative_to(r))
+    return {"file": src if isinstance(src, str) else src.relative_to(root).as_posix(), "sha256": digest(src)}
 
 
 def locate(name):
@@ -130,9 +136,9 @@ def verify_sources(receipts):
 
 
 def stage_artifacts(data):
-    """Copy the source files of the fourteen judged entries, named by their hash, and say where each one is."""
+    """Copy the source files of the fourteen judged entries and the compared receipts, named by their hash, and say where each one is."""
     judged = [t["receipt"] for t in data["trained_tracks"]] + [
-        layer["receipt"] for t in data["opt_tracks"] for layer in t["layers"] if layer["status"] == "banked"]
+        layer["receipt"] for t in data["opt_tracks"] for layer in t["layers"] if layer["status"] == "banked"] + list(COMPARED)
     shutil.rmtree(PUBLIC, ignore_errors=True)
     PUBLIC.mkdir(parents=True)
     out, left_out = {}, 0
@@ -646,6 +652,43 @@ def engine_pilot_receipt():
     }
 
 
+def qlora_7b_receipt():
+    """A 7B model in 4-bit on the 8 GB desktop card: the longest step that ran, next to where stock runs out."""
+    path = SIBLINGS / "osmose" / "benchmarks" / "rtx3060ti_7b_qlora_128k.json"
+    d = json.loads(path.read_text())
+    probe, parity = d["stock_qlora_oom_probe"], d["qlora_parity"]["qwen25_7b_full_1024"]
+    fits = max((p for p in probe if p["status"] == "OK"), key=lambda p: p["seq_len"])
+    oom = min(p["seq_len"] for p in probe if p["status"] == "OOM")
+    top = max((e for e in d["engine_ladder"] if e["status"] == "OK"), key=lambda e: e["seq_len"])
+    step, model = top["steps"][0], d["model_id"].split("/")[-1]
+    assert fits["seq_len"] < oom < top["seq_len"] and parity["passed_gt_0_9995"] and step["nvme_ring_cleaned_up"]
+    assert step["peak_vram_gib"] < d["hardware"]["total_vram_gib"]
+    return {
+        "id": "osm-8gb-7b-128k",
+        "source": source(path),
+        "group": "osmose",
+        "figure": f"{top['seq_len']:,} tokens",
+        "claim": "tokens in one training step of a 7B model on an 8 GB RTX 3060 Ti",
+        "plain": f"{model} in 4-bit with LoRA r{top['config']['lora_r']} trained for one step on a {top['seq_len']:,}-token sequence. "
+                 "Activations wait in host RAM and on an NVMe drive and return just before the backward pass needs them.",
+        "hw": "3060ti",
+        "stock": f"Stock 4-bit QLoRA: {fits['seq_len']:,} tokens fit ({fits['peak_vram_gib']:.2f} GiB), {oom:,} run out of memory",
+        "patched": f"{step['peak_vram_gib']:.2f} GiB peak GPU, {step['pinned_host_gib']} GiB pinned host RAM, {step['nvme_file_gib']} GiB on NVMe, "
+                   f"{step['step_seconds']:,.0f} s per step ({step['tokens_per_sec']:.1f} tokens/s)",
+        "baseline": "Stock PyTorch 4-bit QLoRA, same card, same model.",
+        "check": f"Step 1 loss {step['loss']} and gradient norm {step['grad_norm']}, both finite. "
+                 f"At {parity['seq_len']:,} tokens, where stock still fits, the LoRA gradients match stock (cosine {parity['global_cos_sim']}).",
+        "caveat": f"One step, batch 1, random token ids: this shows the step fits and runs, not model quality. The step took {step['step_seconds'] / 60:.0f} minutes. "
+                  "The comparison is with stock PyTorch on the same card.",
+        "command": "python benchmarks/repro_8gb_7b_qlora_128k.py --nvme-dir ./nvme_ring",
+        "command_note": f"Needs a CUDA GPU with 8 GB, {d['model_id']} and an NVMe drive with {step['nvme_file_gib']} GiB free.",
+        "partners": [],
+        "raw": {"hardware": d["hardware"], "model_id": d["model_id"], "quantization": d["quantization"], "parity_7b": parity,
+                "stock_qlora_oom_probe": [{k: p.get(k) for k in ("seq_len", "status", "peak_vram_gib", "step_seconds")} for p in probe],
+                "engine_ladder": [{"seq_len": e["seq_len"], "status": e["status"], "config": e["config"], "step": e["steps"][0]} for e in d["engine_ladder"]]},
+    }
+
+
 def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
     rows, receipts = [], []
@@ -822,7 +865,7 @@ def fixtures(guards, cheat):
     for rid in SUPERSEDED:
         del data["receipts"][rid]
     opt_rows, opt_receipts = opt_tracks()
-    extras = [memo_receipt(), sqlite_unseen_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt()]
+    extras = [memo_receipt(), sqlite_unseen_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), qlora_7b_receipt()]
     for extra in extras:
         assert extra["id"] not in data["receipts"], extra["id"]
         data["receipts"][extra["id"]] = extra
@@ -936,7 +979,7 @@ def omen_suite():
         "receipts": ["nft-meta-solve", "nft-meta-composite", "nft-meta-tokens", "nft-meta-gsm8k"],
         "summary": [
             {"name": "Solve rate", "base": pct(ba["task_accuracy"], 2), "trained": pct(ca["task_accuracy"], 2)},
-            {"name": "Solve delta", "base": "", "trained": f"+{d['delta_vs_baseline']['task_solve_rate_delta'] * 100:.2f} pp"},
+            {"name": "Solve delta", "base": "", "trained": f"+{d['delta_vs_baseline']['task_solve_rate_delta'] * 100:.2f} points"},
             {"name": "Mean completion tokens", "base": f"{ba['mean_completion_tokens']:.1f}", "trained": f"{ca['mean_completion_tokens']:.1f}"},
         ],
         "tasks": tasks,
@@ -1112,6 +1155,7 @@ def main():
     text = "".join((OUT / n).read_text() for n in ("fixtures.json", "playground.json", "results.json"))
     assert not re.search("[\u2013\u2014]", text), "dash left in data"
     assert not re.search(r"/(Users|home)/", text), "local path left in data"
+    assert not re.search(r"\bpp\b", text), "pp shorthand left in data"
 
 
 main()

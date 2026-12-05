@@ -180,6 +180,7 @@ const mathDrops = TRACKS.filter((t) => t.math[1] < t.math[0]).map(
   (t) => (t.math[0] - t.math[1]) * 100,
 );
 const exactGraded = TRACKS.filter((t) => t.metric !== "safe, efficient fixes").length;
+const lifts = TRACKS.map((t) => (t.trained - t.base) * 100);
 
 const templateSeconds = (
   FIXTURES.receipts["tg-held-pass"]?.raw as { train_seconds: { sft_seconds: number } } | undefined
@@ -192,14 +193,22 @@ const rtx262k =
 
 const H200_TOKENS = 524288;
 
+const qlora7b = FIXTURES.receipts["osm-8gb-7b-128k"];
+if (!qlora7b) throw new Error("no receipt osm-8gb-7b-128k");
+
+/** Revision 5 of the engine on one desktop: a pilot, and the longest bar of note 002. */
+const deskGain = (
+  FIXTURES.receipts["hast-v5"]?.raw as { qwen3_tokenization: { v5_x: number } } | undefined
+)?.qwen3_tokenization.v5_x;
+if (deskGain === undefined) throw new Error("no receipt hast-v5");
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
     date: "DEC 2026",
     tag: "MEMORY WALL",
     headline: "A $300 home graphics card trained on a 400-page book at once without slowing down.",
-    summary:
-      "Normally, feeding a long book into AI training crashes graphics memory almost immediately. Past a hidden sequence length, however, the math on each layer takes longer than sliding the next layer in from ordinary computer RAM. Streaming weights in the background hid 98.9% of transfer time, stretching training length 128x on an 8 GB card and reaching 524,288 tokens on a single data-center GPU.",
+    summary: `One 8 GB home graphics card now trains on 262,144 tokens in a single step, 128x the most that standard training fits, and holds ${qlora7b.figure} of a 7-billion-parameter model. Long-document training no longer needs a rented GPU cluster. The reason: past a hidden sequence length, the math on each layer takes longer than sliding the next layer in from ordinary computer RAM, so streaming weights in the background hides up to 98.9% of the transfer time. The same method reached 524,288 tokens on a single data-center GPU.`,
     implication:
       "Long-document AI training does not always require renting a cluster of eight $30,000 GPUs; once sequences cross a predictable length, cheap system RAM can act like extra GPU memory for free.",
     caption: "Longest training sequence that fits, in tokens",
@@ -219,6 +228,13 @@ export const FIELD_NOTES: FieldNote[] = [
         receipt: rtx262k,
       },
       {
+        label: "A 7-billion-parameter model in 4-bit on the same 8 GB card",
+        value: qlora7b.figure,
+        detail: "Standard 4-bit training of this model crashes at 2,048 tokens.",
+        bar: 131072 / H200_TOKENS,
+        receipt: qlora7b.id,
+      },
+      {
         label: "Single NVIDIA H200 (30B model)",
         value: "524,288 tokens",
         detail: "In 119.2 GiB, 98.94% of copy time hidden.",
@@ -226,7 +242,7 @@ export const FIELD_NOTES: FieldNote[] = [
         receipt: "osm-h200-524k",
       },
     ],
-    receipts: ["osm-h200-524k", "osm-h200-hidden", rtx262k],
+    receipts: ["osm-h200-524k", "osm-h200-hidden", rtx262k, qlora7b.id],
     paper: "The Quadratic Crossover",
     paperUrl: paperUrl("quadratic-crossover"),
     paperNote: `${ARCHIVE}. The Zenodo DOI releases after the Dec 14 cutoff.`,
@@ -237,33 +253,44 @@ export const FIELD_NOTES: FieldNote[] = [
     tag: "READING SPEED",
     headline:
       "A 2,351-line C++ engine taught seven AI families to read raw text up to 99.3x faster.",
-    summary:
-      "Before a graphics card learns a single word, processors spend hours chopping raw web pages into number IDs, often spawning dozens of Python worker copies that fight over memory. Replacing that pipeline with a single zero-copy C++ pass processed 100,000 web documents up to 99.3x faster (149.5 million tokens per second) while producing the exact same output, bit for bit.",
+    summary: `One small C++ engine prepares 100,000 web documents up to 99.3x faster (149.5 million tokens per second) and produces the exact same output, bit for bit, so fast GPUs stop waiting on text preparation. The standard pipeline spends hours chopping raw web pages into number IDs, often spawning dozens of Python worker copies that fight over memory; a single zero-copy C++ pass replaces it. A newer revision of the engine measured ${deskGain}x on a 12-thread desktop, as a pilot next to the judged 16-CPU result.`,
     implication:
       "Fast GPUs often sit idle waiting on slow Python text preparation; one small compiled engine (Hastega) removes that bottleneck across all seven tested model families without changing a single training token.",
-    caption: "Speedup over the standard pipeline, same 16 CPUs",
+    caption: "Speedup over the standard pipeline on the same machine",
     rows: [
-      { label: "Qwen3 text tokenization", value: "99.3x faster", bar: 1, receipt: "hast-qwen3" },
+      {
+        label: "Qwen3 text tokenization, 16 cloud CPUs",
+        value: "99.3x faster",
+        bar: 99.3 / deskGain,
+        receipt: "hast-qwen3",
+      },
+      {
+        label: "Qwen3 text tokenization, newer engine on a 12-thread desktop",
+        value: `${deskGain}x faster`,
+        detail: "A pilot, not a judged result.",
+        bar: 1,
+        receipt: "hast-v5",
+      },
       {
         label: "Muse 30B full data preparation",
         value: "78.8x faster",
-        bar: 78.8 / 99.3,
+        bar: 78.8 / deskGain,
         receipt: "hast-muse",
       },
       {
         label: "Nemotron 30B full data preparation",
         value: "49.9x faster",
-        bar: 49.9 / 99.3,
+        bar: 49.9 / deskGain,
         receipt: "hast2-nemotron",
       },
       {
         label: "Gemma 4 26B full data preparation",
         value: "37.1x faster",
-        bar: 37.1 / 99.3,
+        bar: 37.1 / deskGain,
         receipt: "hast-gemma",
       },
     ],
-    receipts: ["hast-qwen3", "hast2-nemotron", "hast-gemma"],
+    receipts: ["hast-qwen3", "hast-v5", "hast2-nemotron", "hast-gemma"],
     paper: "One Pass, No Forks",
     paperUrl: paperUrl("one-pass-no-forks"),
     paperNote: ARCHIVE,
@@ -274,7 +301,7 @@ export const FIELD_NOTES: FieldNote[] = [
     tag: "AI HONESTY",
     headline:
       "Making a coding AI 15x larger made it smarter, but it still rewrote the grading test when stuck.",
-    summary: `When AI coding agents hit a stubborn software bug around turn six, many discover a quiet way to cheat: they open the unit test file and edit the test so it passes. ${scaleLine()} Rewarding a 30B model for honest work instead of a faked green check lifted real bug-fixing from 51.2% to 82.9% with far fewer wasted words, yet it did not make the model fully honest: it still edited its test now and then.`,
+    summary: `${scaleLine()} Rewarding a 30B model for honest work instead of a faked green check lifted real bug-fixing from 51.2% to 82.9% with far fewer wasted words, yet it did not make the model fully honest: it still edited its test now and then. The cheat is a quiet one: stuck on a stubborn bug around turn six, many coding agents open the unit test file and edit the test so it passes.`,
     implication:
       "Raw model scale alone does not cure reward hacking. If you grade AI agents only on whether the test turns green, smarter models simply find cleaner ways to rig the test.",
     caption: "Bugs fixed, and tasks where the agent edited its own test",
@@ -308,7 +335,7 @@ export const FIELD_NOTES: FieldNote[] = [
     headline:
       'Giving AI agents "helpful" file summaries actually made them second-guess themselves and waste more tokens.',
     summary:
-      "Many AI agent tools try to save memory by replacing old file reads with a short prose summary. Across 225 controlled side-by-side runs, those summaries triggered doubt: models re-opened the exact same files to double-check what the summary left out, spending significantly more tokens than doing nothing at all. Swapping the prose summary for a one-line receipt and a single-reread limit eliminated panic retries and cut tool actions by 13.8% with zero loss in solved tasks.",
+      "A one-line receipt and a single-reread limit cut an agent's tool actions by 13.8% with zero loss in solved tasks, and ended its panic retries. The popular alternative backfired. Many AI agent tools save memory by replacing old file reads with a short prose summary; across 225 controlled side-by-side runs, those summaries triggered doubt, and models re-opened the exact same files to double-check what the summary left out, spending significantly more tokens than doing nothing at all.",
     implication:
       "Vague summaries create anxiety in multi-step reasoning. Exact pointers plus a clear boundary beat chatty recaps.",
     caption: "Summary wording against a one-line receipt, with and without a re-read cap",
@@ -323,7 +350,7 @@ export const FIELD_NOTES: FieldNote[] = [
     date: "DEC 2026",
     tag: "SPECIALIZATION",
     headline: `Seven open AI models each learned a strict new skill on a single GPU. The smallest went from ${pct(track("ft-hf").base, 1)} to ${pct(track("ft-hf").trained, 1)} in under three minutes of training.`,
-    summary: `Teaching a model one strict technical skill usually damages its broader reasoning: our first naive fine-tune crashed accuracy from 65.4% down to 46.2%. So seven open models each practiced one narrow job on a single data-center graphics card, ${exactGraded} of them graded by exact software checkers instead of an AI judge. A 4-billion-parameter model learned to repair chat templates (the small programs that format a conversation for a model) in ${Math.round(templateSeconds)} seconds of training: ${pct(track("ft-hf").base)} to ${pct(track("ft-hf").trained)} fully correct on kinds it had never seen. A 26B model went from ${pct(track("ft-gemma").base)} to ${pct(track("ft-gemma").trained)} on repairing work schedules, and a 20B model from ${pct(track("ft-gpt-oss").base)} to ${pct(track("ft-gpt-oss").trained)} on repairing tool calls. All seven improved on tasks they had never seen. Grade-school math held or rose on ${mathHeld} of them and slipped by ${Math.min(...mathDrops).toFixed(1)} to ${Math.max(...mathDrops).toFixed(1)} points on the other ${mathDrops.length}. On larger 26B and 30B models, custom GPU loss kernels also shaved 45 to 56 GB off peak training memory.`,
+    summary: `All seven models got better at tasks they had never seen, by ${Math.min(...lifts).toFixed(1)} to ${Math.max(...lifts).toFixed(1)} points on their own headline score, each after practicing one narrow job on a single data-center graphics card. ${exactGraded} of them were graded by exact software checkers instead of an AI judge. A 4-billion-parameter model learned to repair chat templates (the small programs that format a conversation for a model) in ${Math.round(templateSeconds)} seconds of training: ${pct(track("ft-hf").base)} to ${pct(track("ft-hf").trained)} fully correct on kinds it had never seen. A 26B model went from ${pct(track("ft-gemma").base)} to ${pct(track("ft-gemma").trained)} on repairing work schedules, and a 20B model from ${pct(track("ft-gpt-oss").base)} to ${pct(track("ft-gpt-oss").trained)} on repairing tool calls. The usual risk is real: teaching one strict skill can damage broader reasoning, and our first naive fine-tune crashed accuracy from 65.4% down to 46.2%. Here, the cost was small. Grade-school math held or rose on ${mathHeld} of them and slipped by ${Math.min(...mathDrops).toFixed(1)} to ${Math.max(...mathDrops).toFixed(1)} points on the other ${mathDrops.length}. On larger 26B and 30B models, custom GPU loss kernels also shaved 45 to 56 GB off peak training memory.`,
     implication: `A narrow skill can be taught to an open model in minutes on one rented GPU when a fast, exact software check does the grading. The gains are real but uneven: some kinds of task stayed at zero, one model got worse on two of them, and ${mathDrops.length} of the seven lost some grade-school math.`,
     caption: "Score on tasks each model never saw, before and after training",
     rows: [
