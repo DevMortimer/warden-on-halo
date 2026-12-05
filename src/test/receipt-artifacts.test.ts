@@ -1,5 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FieldNote } from "@/components/FieldNote";
 import { FIELD_NOTES } from "@/data/field-notes";
 import { FIXTURES } from "@/data/fixtures";
 import { bundledSource, sources, verifyArtifact } from "@/lib/sha256";
@@ -12,7 +15,10 @@ const PRIVATE = new RegExp("/(?:Users|home)" + "/|[\\w.+-]+@[\\w-]+\\.[a-z]{2,}|
 const serve = (change: (bytes: Buffer) => Buffer = (bytes) => bytes) =>
   vi.stubGlobal("fetch", async (url: string) => new Response(new Uint8Array(change(read(url)))));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("bundled source files", () => {
   it("ships exactly the files the data names, inside the size limits", () => {
@@ -48,6 +54,21 @@ describe("bundled source files", () => {
         if (a) expect(a.sha256.startsWith(src.sha256), `${r.id} ${src.file}`).toBe(true);
       }
     }
+  });
+
+  it("hashes the note 008 result file under its figure to the digest its study published, on a page with no pp and no dash", async () => {
+    serve();
+    const note = FIELD_NOTES.find((n) => n.no === "008")!;
+    const { container } = render(createElement(FieldNote, { note }));
+    fireEvent.click(screen.getByRole("button", { name: "Read field note ->" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verify SHA-256" }));
+    await screen.findByText("Verified", {}, { timeout: 2000 });
+    expect(container).toHaveTextContent(
+      "computede6f5a23fed6687a0519dc54f765f8cf29758335b66050b01ccb5f613fd6ef212",
+    );
+    expect(container).toHaveTextContent("tamper_causal_receipt.json");
+    expect(container.textContent).toContain("NULL_OR_NON_SPECIFIC");
+    expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
   });
 
   it("reports a mismatch when one byte differs", async () => {

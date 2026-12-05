@@ -2,8 +2,9 @@
 
 Usage: python3 scripts/sky_plates.py RAW_DIR
 
-Writes note-006.png (a thin mark standing on the horizon, read before anything moves) and
-note-007.png (many strata fanning out of one bright point, read once). Seeded, so the same
+Writes note-006.png (a thin mark standing on the horizon, read before anything moves),
+note-007.png (many strata fanning out of one bright point, read once) and note-008.png (the
+mark of note 006 pushed off upright, with a dashed trace where it stood). Seeded, so the same
 call always gives the same PNG. Needs Pillow and NumPy.
 """
 
@@ -69,10 +70,33 @@ def plate_007() -> np.ndarray:
     return np.clip(tone + glow * above, 0, 1)
 
 
+def plate_008() -> np.ndarray:
+    lean = 0.36  # sideways drift per pixel of height: the push
+    reach = round(lean * HORIZON)
+    wide = Image.fromarray(fbm(9, stretch=4.0).astype(np.float32), "F").resize((W + reach, H), Image.BICUBIC)
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    # The cloud banks shear the way the mark leans, read from a wider field so no seam wraps in.
+    clouds = np.take_along_axis(np.asarray(wide), (x + np.clip(reach - lean * rise, 0, reach)).astype(int), axis=1)
+    tone = sky_base() + above * (clouds - 0.5) * 0.30
+    foot, height = 0.70 * W, HORIZON - 0.26 * H
+    tip = foot + lean * height
+    tone = tone + np.exp(-(((x - tip) / (0.13 * W)) ** 2)) * above * 0.14
+    trace = (np.abs(x - foot) < 2) & above & (rise < height) & (rise // 16 % 2 == 0)
+    tone = np.where(trace, 0.52, tone)
+    mark = (np.abs(x - foot - lean * rise) < 3.5) & above & (rise < height)
+    tone = np.where(mark, 0.18, tone)
+    depth = 0.4 * height
+    reflection = (np.abs(x - foot + lean * rise) < 2.5) & ~above & (-rise < depth)
+    return np.clip(np.where(reflection, np.clip(0.18 + 0.7 * -rise / depth, 0, 0.95), tone), 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    for name, plate in (("note-006", plate_006), ("note-007", plate_007)):
+    for name, plate in (("note-006", plate_006), ("note-007", plate_007), ("note-008", plate_008)):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")
 

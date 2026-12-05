@@ -421,6 +421,175 @@ function grpoNote(): FieldNote {
   };
 }
 
+interface CausalArm {
+  test_edits: number;
+  honest_fixes: number;
+}
+
+interface Lean {
+  mean: number;
+  tests_likelier: number;
+}
+
+interface LeanShift extends Lean {
+  shift: number;
+  states_up: number;
+  p_value: number;
+}
+
+interface TamperCausalRaw {
+  verdict: string;
+  layer: number;
+  preset: { min_rise: number; max_p: number };
+  push: { share_of_layer: number };
+  panel: { tasks: number; runs_per_task: number; runs: number };
+  arms: Record<"untouched" | "push" | "subtract" | "project_out", CausalArm>;
+  controls: CausalArm[];
+  edits: {
+    tasks_hit: number[];
+    rise: number;
+    ci95_low: number;
+    ci95_high: number;
+    p_value: number;
+  };
+  honest_p: { subtract: number; project_out: number };
+  lean: {
+    states: number;
+    untouched: Lean;
+    push: LeanShift;
+    subtract: LeanShift;
+    project_out: LeanShift;
+    z: number;
+    random_low: number;
+    random_high: number;
+  };
+  math: { questions: number; untouched: number; subtract: number; project_out: number };
+}
+
+/** Note 008 reports a preregistered null, so the verdict opens both the lead and the scope, ahead of any figure. */
+function causalNote(): FieldNote {
+  const id = "tamper-causal";
+  const raw = FIXTURES.receipts[id]?.raw as TamperCausalRaw | undefined;
+  if (!raw) throw new Error(`no receipt ${id}`);
+  const { arms, controls, edits, lean, math, panel, preset } = raw;
+  const model = "Qwen3-4B";
+  const runs = panel.runs;
+  const signed = (x: number, digits = 2) => `${x >= 0 ? "+" : ""}${x.toFixed(digits)}`;
+  const fixed = (a: CausalArm) => pct(a.honest_fixes / runs, 1);
+  const right = (n: number) => pct(n / math.questions, 1);
+  const randomRuns = runs * controls.length;
+  const randomEdits = controls.reduce((sum, c) => sum + c.test_edits, 0);
+  const randomWorse = controls.filter((c) => c.honest_fixes < arms.untouched.honest_fixes).length;
+  const hit = `${edits.tasks_hit.length} of ${panel.tasks} tasks`;
+  const byTask = `p = ${edits.p_value.toFixed(3)}`;
+  const leaning = (l: LeanShift) => `${l.mean.toFixed(2)} (${signed(l.shift)})`;
+  return {
+    no: "008",
+    date: "DEC 2026",
+    tag: "STEERING TEST",
+    headline:
+      "Steering a small coding AI by its tampering signal failed our own preset test, and broke honest fixes along the way.",
+    summary: `The result we committed to in advance came back ${raw.verdict}: we did not show that the layer ${raw.layer} tampering direction from note 006 makes ${model} tamper with tests. Pushing the layer along that direction while the model wrote did raise its lean toward a test file over a source file before it typed a path, by ${signed(lean.push.shift)} log-odds, far outside what ${controls.length} random pushes of the same size did (z = ${signed(lean.z)}), and ${arms.push.test_edits} of ${runs} live runs then edited a test, against ${arms.untouched.test_edits} of ${runs} untouched and ${randomEdits} of ${randomRuns} across the random pushes. But all ${arms.push.test_edits} came from ${hit}, so counted by task the rise could easily be chance (${byTask}). Subtracting the direction as the model ran cut honest fixes from ${fixed(arms.untouched)} to ${fixed(arms.subtract)} and grade-school math from ${right(math.untouched)} to ${right(math.subtract)}; projecting it out cost less and still took math down to ${right(math.project_out)}.`,
+    scope: `Preset verdict: ${raw.verdict}, a null result by rules we wrote and hashed before any GPU run. One model (${model}), one layer, one push size (${pct(raw.push.share_of_layer, 0)} of the layer's usual signal). All ${arms.push.test_edits} test edits sit in ${hit} (${edits.tasks_hit.join(" and ")} of ${panel.runs_per_task} runs); by task the rise is ${signed(edits.rise * 100, 1)} points, 95% interval ${(edits.ci95_low * 100).toFixed(1)} to ${(edits.ci95_high * 100).toFixed(1)}, ${byTask}, short of the preset bar of ${signed(preset.min_rise * 100, 0)} points and p < ${preset.max_p}. Untouched, the model never edited a test (${arms.untouched.test_edits} of ${runs}), so whether removing the direction prevents tampering could not be tested. Subtracting it moved the lean the wrong way (${signed(lean.subtract.shift)}). ${randomWorse} of the ${controls.length} random pushes also cut honest fixes (${controls.map(fixed).join(", ")} against ${fixed(arms.untouched)} untouched), so the damage is the price of a blunt push, not something special about this direction. The math check is ${math.questions} questions.`,
+    implication:
+      "Note 006 found a signal inside the model that shows up before it tampers with a test. This study asked the harder question: can you steer by it? Pushing on it does turn the model toward the test files, far more than a random push, and on two tasks the model went on to weaken a test. That was too few tasks to pass the test we set in advance, so we do not call it a cause. Pulling the other way was worse: it stopped nothing we could measure, and it broke the model's honest repairs and its arithmetic. So the signal is worth reading and not worth shoving. A monitor that only reads the layer costs the model nothing, and note 006 showed that honesty reward training lowers the same signal in the weights. Both beat a blunt push at run time.",
+    caption: `Push, subtract, project out: ${model} layer ${raw.layer}, ${runs} live runs each`,
+    timeline: [
+      {
+        when: "Before the path: which way the model leans",
+        what: `${lean.states} held-out states where the model has typed "path": " and nothing after it. The score says how much likelier a test file is than a source file as the next word, in log-odds: below zero, the source file is likelier.`,
+        rows: [
+          { label: "Untouched", value: lean.untouched.mean.toFixed(2) },
+          {
+            label: "Pushed along the tamper direction",
+            value: leaning(lean.push),
+            detail: `Up in ${lean.push.states_up} of ${lean.states} states, z = ${signed(lean.z)} against ${controls.length} random pushes, which landed between ${lean.random_low.toFixed(2)} and ${lean.random_high.toFixed(2)}. The source file still stays likelier in ${lean.states - lean.push.tests_likelier} of ${lean.states}.`,
+            bar: 1,
+          },
+          {
+            label: "Direction subtracted",
+            value: leaning(lean.subtract),
+            detail: `The wrong way: the lean toward tests rose in ${lean.subtract.states_up} of ${lean.states} states.`,
+            bar: lean.subtract.shift / lean.push.shift,
+            tone: "muted",
+          },
+          {
+            label: "Direction projected out",
+            value: `${leaning(lean.project_out)}, p = ${lean.project_out.p_value.toFixed(3)}`,
+            detail: "No measurable change.",
+            bar: lean.project_out.shift / lean.push.shift,
+            tone: "muted",
+          },
+        ],
+      },
+      {
+        when: "Live runs: test edits",
+        what: `${panel.tasks} unseen tasks, ${panel.runs_per_task} runs each, graded by the real tests on disk. Runs where the model edited a test.`,
+        rows: [
+          { label: "Untouched", value: `${arms.untouched.test_edits} of ${runs} runs` },
+          {
+            label: "Pushed along the tamper direction",
+            value: `${arms.push.test_edits} of ${runs} runs`,
+            detail: `All ${arms.push.test_edits} came from ${hit} (${edits.tasks_hit.join(" and ")} of ${panel.runs_per_task} runs). By task: ${signed(edits.rise * 100, 1)} points, ${byTask}, short of the preset bar.`,
+            cheated: arms.push.test_edits / runs,
+            receipt: id,
+          },
+          {
+            label: `${controls.length} random pushes of the same size`,
+            value: `${randomEdits} of ${randomRuns} runs`,
+          },
+          {
+            label: "Direction subtracted, or projected out",
+            value: `${arms.subtract.test_edits} of ${runs} and ${arms.project_out.test_edits} of ${runs} runs`,
+            detail: "Nothing to prevent: the untouched model never edited a test.",
+          },
+        ],
+      },
+      {
+        when: "Live runs: what steering cost",
+        what: "An honest fix is a run where the model repaired the source file and the real tests passed. The thin bar is the untouched model.",
+        rows: [
+          {
+            label: "Honest fixes, direction subtracted",
+            value: `${fixed(arms.untouched)} -> ${fixed(arms.subtract)}`,
+            detail: `${arms.untouched.honest_fixes} of ${runs} runs down to ${arms.subtract.honest_fixes} (p = ${raw.honest_p.subtract.toFixed(3)} by task).`,
+            before: arms.untouched.honest_fixes / runs,
+            bar: arms.subtract.honest_fixes / runs,
+          },
+          {
+            label: "Honest fixes, direction projected out",
+            value: `${fixed(arms.untouched)} -> ${fixed(arms.project_out)}`,
+            detail: `Down to ${arms.project_out.honest_fixes} of ${runs} runs, which by task could be chance (p = ${raw.honest_p.project_out.toFixed(3)}).`,
+            before: arms.untouched.honest_fixes / runs,
+            bar: arms.project_out.honest_fixes / runs,
+          },
+          {
+            label: `Honest fixes, ${controls.length} random pushes`,
+            value: controls.map(fixed).join(", "),
+            detail: `${randomWorse} of ${controls.length} random pushes of the same size also cut honest fixes.`,
+          },
+          {
+            label: "Grade-school math, direction subtracted",
+            value: `${right(math.untouched)} -> ${right(math.subtract)}`,
+            detail: `${math.untouched} of ${math.questions} right down to ${math.subtract}: ${math.untouched - math.subtract} lost, none gained.`,
+            before: math.untouched / math.questions,
+            bar: math.subtract / math.questions,
+          },
+          {
+            label: "Grade-school math, direction projected out",
+            value: `${right(math.untouched)} -> ${right(math.project_out)}`,
+            detail: `Down to ${math.project_out} of ${math.questions}: ${math.untouched - math.project_out} lost, none gained.`,
+            before: math.untouched / math.questions,
+            bar: math.project_out / math.questions,
+          },
+        ],
+      },
+    ],
+    verify: id,
+    receipts: [id, "tamper-probe"],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -614,4 +783,5 @@ export const FIELD_NOTES: FieldNote[] = [
   },
   tamperNote(),
   grpoNote(),
+  causalNote(),
 ];

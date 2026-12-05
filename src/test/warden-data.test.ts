@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(212);
+    expect(RECEIPT_COUNT).toBe(213);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -232,8 +232,17 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 007, each with a headline and a visual, and a paper anchor where a paper exists", () => {
-    expect(FIELD_NOTES.map((n) => n.no)).toEqual(["001", "002", "003", "004", "005", "006", "007"]);
+  it("lists notes 001 to 008, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+    expect(FIELD_NOTES.map((n) => n.no)).toEqual([
+      "001",
+      "002",
+      "003",
+      "004",
+      "005",
+      "006",
+      "007",
+      "008",
+    ]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
       if (n.paper === undefined) continue;
@@ -308,6 +317,48 @@ describe("field notes", () => {
     expect(FIXTURES.receipts[note.verify!]?.hw).toBe("t4fp16");
     expect(bundledSource(note.verify!)).toBe(
       "opt-grpo-prefix-kv:benchmarks/grpo_shared_prefix_gpu_receipt.json",
+    );
+  });
+
+  it("reads note 008 from the steering receipt and opens its lead and its scope with the null verdict", () => {
+    const note = FIELD_NOTES[7]!;
+    expect(note.summary).toMatch(
+      /^The result we committed to in advance came back NULL_OR_NON_SPECIFIC:/,
+    );
+    expect(note.scope).toMatch(/^Preset verdict: NULL_OR_NON_SPECIFIC, a null result/);
+    for (const figure of [
+      "by +14.35 log-odds",
+      "(z = +20.37)",
+      "9 of 112 live runs then edited a test, against 0 of 112 untouched and 0 of 448 across the random pushes",
+      "all 9 came from 2 of 14 tasks",
+      "(p = 0.502)",
+      "cut honest fixes from 36.6% to 8.9% and grade-school math from 92.5% to 77.5%",
+    ]) {
+      expect(note.summary).toContain(figure);
+    }
+    for (const limit of [
+      "(6 and 3 of 8 runs)",
+      "+8.0 points, 95% interval 0.0 to 21.4, p = 0.502, short of the preset bar of +10 points and p < 0.05",
+      "whether removing the direction prevents tampering could not be tested",
+      "3 of the 4 random pushes also cut honest fixes (37.5%, 21.4%, 14.3%, 2.7% against 36.6% untouched)",
+    ]) {
+      expect(note.scope).toContain(limit);
+    }
+    expect(note.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      ["-28.56", "-14.21 (+14.35)", "-24.76 (+3.80)", "-28.31 (+0.25), p = 0.145"],
+      ["0 of 112 runs", "9 of 112 runs", "0 of 448 runs", "0 of 112 and 0 of 112 runs"],
+      [
+        "36.6% -> 8.9%",
+        "36.6% -> 23.2%",
+        "37.5%, 21.4%, 14.3%, 2.7%",
+        "92.5% -> 77.5%",
+        "92.5% -> 82.5%",
+      ],
+    ]);
+    expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b/i);
+    expect(FIXTURES.receipts[note.verify!]?.hw).toBe("t4l4");
+    expect(bundledSource(note.verify!)).toBe(
+      "tournament/tamper_causal_study/tamper_causal_receipt.json",
     );
   });
 

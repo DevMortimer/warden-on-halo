@@ -204,4 +204,5 @@ export const HW_CHIP: Record<string, string> = {
   modal: "Modal",
   t4run: "Tesla T4",
   t4fp16: "Tesla T4",
+  t4l4: "Tesla T4 + L4",
 };

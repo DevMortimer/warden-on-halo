@@ -22,6 +22,7 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
   ["Scale audit and submission check", (r) => r.group === "scale"],
   ["Colab: test tampering read inside the model", (r) => r.group === "probe"],
   ["Colab: offline GRPO with the shared prompt run once", (r) => r.group === "grpo-prefix"],
+  ["Colab: steering by the tampering direction", (r) => r.group === "causal"],
   [
     "Training speed and memory, desktop GPU",
     (r) =>
