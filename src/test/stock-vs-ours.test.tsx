@@ -65,6 +65,24 @@ describe("stock against ours", () => {
     }
   });
 
+  it("keeps the T4 pilot apart from the official H200 sweeps of the speed row", () => {
+    const speed = MATCHUPS[2]!;
+    expect(speed.alsoLabel).toBe("Official compare.py sweeps on H200");
+    for (const id of [speed.receipt, ...speed.also.map((a) => a.receipt)]) {
+      expect(FIXTURES.receipts[id]?.hw, id).toMatch(/^h200/);
+    }
+    expect(speed.checks).toEqual({
+      label: "Pilot on one Tesla T4, not an official sweep",
+      items: [
+        {
+          receipt: "grpo-prefix",
+          text: "2.5x to 3.7x a step on Qwen3-4B, offline GRPO with each prompt's answers kept in one batch",
+        },
+      ],
+    });
+    expect(FIXTURES.receipts["grpo-prefix"]?.claim).toContain("a pilot, not a judged result");
+  });
+
   it("hashes a row's bundled file in place and keeps the verdict through a replay", async () => {
     vi.stubGlobal(
       "fetch",

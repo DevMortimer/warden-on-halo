@@ -31,8 +31,8 @@ const JUDGED_SPEED: Record<string, string> = {
 const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
-  it("carries all 208 verified receipts with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(211);
+  it("carries every verified receipt with a sha256 each", () => {
+    expect(RECEIPT_COUNT).toBe(212);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -232,8 +232,8 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 006, each with a headline and a visual, and a paper anchor where a paper exists", () => {
-    expect(FIELD_NOTES.map((n) => n.no)).toEqual(["001", "002", "003", "004", "005", "006"]);
+  it("lists notes 001 to 007, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+    expect(FIELD_NOTES.map((n) => n.no)).toEqual(["001", "002", "003", "004", "005", "006", "007"]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
       if (n.paper === undefined) continue;
@@ -275,6 +275,39 @@ describe("field notes", () => {
     expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b/i);
     expect(bundledSource(note.verify!)).toBe(
       "tournament/tamper_probe_study/tamper_probe_receipt.json",
+    );
+  });
+
+  it("reads note 007 from the shared-prompt receipt, names its card and its batching, and gives it a file to hash", () => {
+    const note = FIELD_NOTES[6]!;
+    for (const figure of [
+      "scores 4 to 8 candidate answers",
+      "cuts Qwen3-4B step time 2.5x to 3.7x (2.3x to 4.1x on Qwen3-1.7B)",
+      "(24 rows against 8 on Qwen3-4B)",
+      "fits 8 answers on a 1,536-token prompt where both stock and unpadded packing run out of memory",
+      "flips 0 of 486,368 MoE router choices in fp64",
+    ]) {
+      expect(note.summary).toContain(figure);
+    }
+    expect(note.scope).toMatch(/^A pilot on one Tesla T4, not an official benchmark run\./);
+    for (const limit of [
+      "over 50 training steps the loss stays within 3.7e-4",
+      "The gain needs keep_groups_together=True",
+      "the official compare.py reference sweeps shuffle single rows and do not get it",
+      "flips 723 of 486,368 router choices, against 410 in the padded-against-replicated control",
+    ]) {
+      expect(note.scope).toContain(limit);
+    }
+    expect(note.rows?.slice(0, 5).map((r) => r.value)).toEqual([
+      "11.6 s -> 4.6 s (2.5x)",
+      "20.0 s -> 6.2 s (3.3x)",
+      "27.9 s -> 7.5 s (3.7x)",
+      "Out of memory -> 9.3 s",
+      "8 rows -> 24 rows",
+    ]);
+    expect(FIXTURES.receipts[note.verify!]?.hw).toBe("t4fp16");
+    expect(bundledSource(note.verify!)).toBe(
+      "opt-grpo-prefix-kv:benchmarks/grpo_shared_prefix_gpu_receipt.json",
     );
   });
 

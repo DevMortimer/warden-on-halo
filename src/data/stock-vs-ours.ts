@@ -1,5 +1,6 @@
 import { FIXTURES, type Receipt } from "./fixtures";
 import { FLAT_1_5B, FLAT_7B, flatVram } from "./flat-vram";
+import { GRPO_PREFIX, gainRange } from "./grpo-prefix";
 
 export interface Lane {
   name: string;
@@ -142,7 +143,17 @@ function gpuSpeed(): Matchup {
     ours: { name: "Ours", value: `${top.gain.toFixed(2)}x faster`, share: 1 },
     note: "Official benchmark runs. Every loss check passed on every repeat.",
     receipt: top.id,
+    alsoLabel: "Official compare.py sweeps on H200",
     also: rest.map((g) => ({ receipt: g.id, text: `${g.gain.toFixed(2)}x ${g.family}` })),
+    checks: {
+      label: "Pilot on one Tesla T4, not an official sweep",
+      items: [
+        {
+          receipt: GRPO_PREFIX.id,
+          text: `${gainRange(GRPO_PREFIX.models["Qwen3-4B"])} a step on Qwen3-4B, offline GRPO with each prompt's answers kept in one batch`,
+        },
+      ],
+    },
   };
 }
 

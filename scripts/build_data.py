@@ -12,7 +12,7 @@ seven optimization submissions are read the same way, each from the one branch t
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison and field note 006 quote. A file over 250 KB, or one that
+receipts the first-scroll comparison and field notes 006 and 007 quote. A file over 250 KB, or one that
 holds a local path, an email address, a token or an em or en dash, is left out.
 """
 
@@ -46,8 +46,9 @@ SQLITE = T / "hf-cloud-results" / "ft_mistral_sqlite_guard"
 SPEC = T / "ft_gpt_oss_breakout"
 NATIVE = T / "hf-cloud-results" / "halo_native_ft" / "results"
 TWIN = T / "warden_receipt_twin_replay"
-# Receipts the first-scroll comparison and field note 006 quote that are not among the fourteen judged entries.
-COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe")
+# Receipts the first-scroll comparison and field notes 006 and 007 quote that are not among the fourteen judged entries.
+COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix")
+GRPO_PREFIX = "opt-grpo-prefix-kv:benchmarks/grpo_shared_prefix_gpu_receipt.json"
 
 
 def clean(x):
@@ -806,6 +807,82 @@ def tamper_probe_receipt():
     }
 
 
+def grpo_prefix_receipt():
+    """Offline GRPO with the prompt a group of answers shares run once, against stock padded rows, on one Tesla T4.
+
+    A pilot: the gain needs whole groups in a batch, and no official compare.py sweep builds its batches that way.
+    """
+    d = jr(GRPO_PREFIX)
+    gpu, grouping, runs = d["gpu"], d["compare_py_batch_grouping"], d["moe"]["steps_and_precisions"]
+    assert gpu["name"] == "Tesla T4" and gpu["dtype"] == "float16" and not grouping["constructs_batches"]
+
+    def model(m):
+        loss = m["parity"]["diff"]["shared_vs_padded"]["loss"]
+        assert loss["step1_abs"] == 0 and all(mode["hit_oom"] for mode in m["maxbatch"]["modes"].values())
+        return {
+            "shapes": [{"answers": t["group_size"], "prompt_tokens": t["prompt_len"],
+                        "step_ms": {k: v.get("step_ms") for k, v in t["modes"].items()},
+                        "peak_gib": {k: v["peak_gib"] for k, v in t["modes"].items()},
+                        "speedup": t.get("speedup", {}).get("shared_vs_padded")} for t in m["timing"]],
+            "max_rows": {k: v["max_rows"] for k, v in m["maxbatch"]["modes"].items()},
+            "parity": {"steps": m["parity"]["steps"], "loss_gap": loss["max_abs"]},
+        }
+
+    def span(m):
+        gains = [s["speedup"] for s in m["shapes"] if s["speedup"]]
+        return f"{min(gains):.1f}x to {max(gains):.1f}x"
+
+    def gap(m):
+        return f"{m['parity']['loss_gap']:.1e}".replace("e-0", "e-")
+
+    def shape(s):
+        return f"{s['answers']} answers on a {s['prompt_tokens']:,}-token prompt"
+
+    def seconds(ms):
+        return f"{ms / 1000:.1f} s"
+
+    big, small = (model(d["models"][f"Qwen/{name}"]) for name in ("Qwen3-4B", "Qwen3-1.7B"))
+    first, sizes = big["shapes"][0], [s["answers"] for s in big["shapes"]]
+    wall, = (s for s in big["shapes"] if s["step_ms"]["padded"] is None)
+    assert wall["step_ms"]["replicated"] is None and all(s["step_ms"]["shared"] for m in (big, small) for s in m["shapes"])
+    checks = [{"precision": r["precision"].replace("float", "fp"), "flips": r["expert_set_flips"],
+               "noise_floor_flips": r["control_padded_vs_replicated"]["expert_set_flips"]} for r in runs]
+    exact, half = (next(c for c in checks if c["precision"] == p) for p in ("fp64", "fp16"))
+    choices, = {r["router_decisions"] for r in runs}
+    assert exact["flips"] == exact["noise_floor_flips"] == 0
+    rows = big["max_rows"]
+    return {
+        "id": "grpo-prefix",
+        "source": source(GRPO_PREFIX),
+        "group": "grpo-prefix",
+        "figure": span(big),
+        "claim": "faster offline GRPO training steps on Qwen3-4B when the prompt a group of answers shares is run once, on one Tesla T4: a pilot, not a judged result",
+        "plain": f"Offline GRPO scores several candidate answers to the same prompt. Stock training pads every answer into its own row, so a prompt shared by {min(sizes)} to {max(sizes)} answers "
+                 f"is run {min(sizes)} to {max(sizes)} times. Here each prompt is packed once, ahead of its answers, inside attention. A step time is the median of 3 timed training steps "
+                 f"after 1 warm-up, with LoRA r=16 and activation checkpointing, on random token ids. On Qwen3-1.7B the gain is {span(small)}.",
+        "hw": "t4fp16",
+        "stock": f"Stock padded rows: {seconds(first['step_ms']['padded'])} a step at {shape(first)}; at most {rows['padded']} rows fit; out of memory at {shape(wall)}",
+        "patched": f"Shared prompt: {seconds(first['step_ms']['shared'])} a step at {shape(first)} ({first['speedup']:.2f}x); at most {rows['shared']} rows fit; "
+                   f"{seconds(wall['step_ms']['shared'])} a step at {shape(wall)}, inside {wall['peak_gib']['shared']:.1f} GiB",
+        "baseline": "Stock transformers padding, [rows, prompt + answer] with an attention mask, on the same card with the same LoRA setup. "
+                    f"A second baseline packs every row whole without padding and copies the prompt once per answer; it also runs out of memory at {shape(wall)}.",
+        "check": f"Over {big['parity']['steps']} training steps on Qwen3-4B, the loss stays within {gap(big)} of the stock layout scored on the same batch at the same weights ({gap(small)} on Qwen3-1.7B). "
+                 f"On a scaled-down Qwen3-MoE with random weights ({runs[0]['layers']} layers, {runs[0]['experts']} experts, top {runs[0]['top_k']}), "
+                 f"{exact['flips']} of {choices:,} router choices differ in fp64.",
+        "caveat": "Needs keep_groups_together=True, so that the answers to one prompt land in the same batch. The official compare.py reference sweeps shuffle single rows: about "
+                  f"{grouping['expected_same_prompt_row_pairs_per_batch_of_8'] * 100:.0f}% of their batches of 8 hold even two rows of one prompt, so they do not get this gain as configured. "
+                  f"In fp16, rounding at near-ties flips {half['flips']} of {choices:,} router choices, against {half['noise_floor_flips']} between the padded and the copied-prompt layouts, where no prompt is shared. "
+                  "Every number is fp16 on a T4. The Qwen3-1.7B step times were read from the printed output of a run whose result file was lost.",
+        "command": "python benchmarks/bench_shared_prompt_prefix_gpu.py --models Qwen/Qwen3-1.7B,Qwen/Qwen3-4B --out out.json",
+        "command_note": f"Run from a checkout of the source file's branch at commit {d['measured_code_commit'][:8]}. Needs a CUDA GPU with 16 GB.",
+        "partners": [],
+        "raw": {
+            "models": {"Qwen3-4B": big, "Qwen3-1.7B": small},
+            "moe": {"layers": runs[0]["layers"], "experts": runs[0]["experts"], "router_choices": choices, "checks": checks},
+        },
+    }
+
+
 def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
     rows, receipts = [], []
@@ -986,12 +1063,13 @@ def fixtures(guards, cheat):
     extras = [memo_receipt(), sqlite_unseen_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), v1_7b,
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
-              tamper_probe_receipt()]
+              tamper_probe_receipt(), grpo_prefix_receipt()]
     for extra in extras:
         assert extra["id"] not in data["receipts"], extra["id"]
         data["receipts"][extra["id"]] = extra
     scale_base_slice(data["receipts"])
     data["hardware"]["h200x8"] = "8x NVIDIA H200 on one node (cloud)"
+    data["hardware"]["t4fp16"] = "NVIDIA Tesla T4, 14.6 GiB usable (Colab), fp16"
     data["trained_tracks"] = trained_tracks(data["receipts"], guards)
     data["opt_tracks"] = opt_rows
     data["policy_guard"] = policy_guard(cheat, next(g for g in guards if g["track"] == "ft-gpt-oss"), data["receipts"])

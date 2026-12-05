@@ -1,5 +1,6 @@
 import { FIXTURES } from "./fixtures";
 import { FLAT_1_5B, FLAT_7B, flatVram } from "./flat-vram";
+import { GRPO_PREFIX, gainRange, type GrpoShape } from "./grpo-prefix";
 
 export const WRITINGS_URL = "https://ryanjoshuagapac.com/writing";
 const paperUrl = (anchor: string) => `${WRITINGS_URL}/halo-field-notes#${anchor}`;
@@ -353,6 +354,77 @@ function tamperNote(): FieldNote {
   };
 }
 
+/** Note 007 reads every figure from the shared-prompt receipt. It is a pilot on one card, and its scope says so first. */
+function grpoNote(): FieldNote {
+  const { id, models, moe } = GRPO_PREFIX;
+  const model = "Qwen3-4B";
+  const big = models[model];
+  const small = models["Qwen3-1.7B"];
+  const sizes = big.shapes.map((s) => s.answers);
+  const few = Math.min(...sizes);
+  const many = Math.max(...sizes);
+  const wall = big.shapes.find((s) => s.step_ms.padded === null);
+  const exact = moe.checks.find((c) => c.precision === "fp64");
+  const half = moe.checks.find((c) => c.precision === "fp16");
+  if (!wall || !exact || !half) throw new Error(`receipt ${id} lacks a shape or a precision`);
+  const slowest = Math.max(...big.shapes.map((s) => s.step_ms.padded ?? 0));
+  const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+  const choices = whole(moe.router_choices);
+  const gap = big.parity.loss_gap.toExponential(1);
+  const step = (s: GrpoShape, i: number): NoteRow => {
+    const { padded, shared } = s.step_ms;
+    const label = `${s.answers} answers, ${whole(s.prompt_tokens)}-token prompt`;
+    if (padded === null || s.speedup === null)
+      return {
+        label,
+        value: `Out of memory -> ${seconds(shared)}`,
+        detail: `Stock and unpadded packing both ran out of memory. The shared prompt ran inside ${s.peak_gib.shared.toFixed(1)} GiB.`,
+        bar: shared / slowest,
+      };
+    return {
+      label,
+      value: `${seconds(padded)} -> ${seconds(shared)} (${s.speedup.toFixed(1)}x)`,
+      before: padded / slowest,
+      bar: shared / slowest,
+      ...(i === 0 && { receipt: id }),
+    };
+  };
+  return {
+    no: "007",
+    date: "DEC 2026",
+    tag: "SHARED PROMPT",
+    headline: `Reading a shared prompt once, instead of once per answer, made training steps ${gainRange(big)} faster on one Tesla T4.`,
+    summary: `When offline GRPO scores ${few} to ${many} candidate answers for the same prompt, stock training runs the shared prompt ${few} to ${many} separate times; packing the prompt once inside attention cuts ${model} step time ${gainRange(big)} (${gainRange(small)} on Qwen3-1.7B), triples the largest batch that fits before running out of memory (${big.max_rows.shared} rows against ${big.max_rows.padded} on ${model}), fits ${wall.answers} answers on a ${whole(wall.prompt_tokens)}-token prompt where both stock and unpadded packing run out of memory, and flips ${exact.flips} of ${choices} MoE router choices in fp64.`,
+    scope: `A pilot on one Tesla T4, not an official benchmark run. Step times are fp16, and over ${big.parity.steps} training steps the loss stays within ${gap} of the stock layout scored on the same batch at the same weights. The fp64 router check (${exact.flips} of ${choices}) ran on a scaled-down Qwen3-MoE with ${moe.layers} layers, ${moe.experts} experts and random weights. The gain needs keep_groups_together=True, so that candidates for the same prompt land in the same batch; the official compare.py reference sweeps shuffle single rows and do not get it. In fp16, rounding at near-ties flips ${half.flips} of ${choices} router choices, against ${half.noise_floor_flips} in the padded-against-replicated control, where no prompt is shared.`,
+    implication:
+      "Reward training of this kind grades several answers to one question at a time, and most of every row is the question, repeated. Reading the question once leaves the training signal where it was and spends the time and the memory on the answers, so the same card takes each step several times faster or fits a larger batch. It only helps when the answers to one question sit in the same batch, which Halo's reference benchmark runs do not arrange.",
+    caption: `Stock, then the shared prompt: ${model} on one Tesla T4, fp16`,
+    rows: [
+      ...big.shapes.map(step),
+      {
+        label: "Largest batch that fits before running out of memory",
+        value: `${big.max_rows.padded} rows -> ${big.max_rows.shared} rows`,
+        detail: `Qwen3-1.7B: ${small.max_rows.padded} rows -> ${small.max_rows.shared} rows.`,
+        before: big.max_rows.padded / big.max_rows.shared,
+        bar: 1,
+      },
+      {
+        label: `Loss against stock at the same weights, ${big.parity.steps} training steps`,
+        value: `within ${gap}`,
+        detail: "Each layout scored the same batch before every update.",
+      },
+      {
+        label: "MoE router choices changed, fp64",
+        value: `${exact.flips} of ${choices}`,
+        detail: `Scaled-down Qwen3-MoE. In fp16, ${half.flips} flip at near-ties, against ${half.noise_floor_flips} with no shared prompt.`,
+      },
+    ],
+    verify: id,
+    plate: "note-002",
+    receipts: [id],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -545,4 +617,5 @@ export const FIELD_NOTES: FieldNote[] = [
     paperNote: ARCHIVE,
   },
   tamperNote(),
+  grpoNote(),
 ];
