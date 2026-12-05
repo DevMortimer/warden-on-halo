@@ -4,11 +4,34 @@ import { FIXTURES, RECEIPT_COUNT } from "@/data/fixtures";
 import { SUITES } from "@/data/playground";
 import { SAMPLE_RESULTS } from "@/data/results";
 
+// Built from parts so this file passes its own scan.
+const LOCAL_PATH = new RegExp("/(?:Users|home)" + "/");
+
+/** The headline score each judged branch states in its submission file. */
+const JUDGED_SKILLS: Record<string, [base: number, trained: number]> = {
+  "ft-hf": [0.0044, 0.4578],
+  "ft-gemma": [0.4067, 0.7978],
+  "ft-mistral": [0.2951, 0.6992],
+  "ft-meta": [0.3885, 0.7238],
+  "ft-nemotron": [0.1533, 0.2978],
+  "ft-gpt-oss": [0.2333, 0.4444],
+  "ft-inkling": [0, 0.2711],
+};
+const JUDGED_SPEED: Record<string, string> = {
+  "opt-hf": "99.29×",
+  "opt-gemma": "37.09×",
+  "opt-mistral": "45.74×",
+  "opt-meta": "1.4258×",
+  "opt-nemotron": "1.6261×",
+  "opt-gpt-oss": "46.92×",
+  "opt-inkling": "1.7009×",
+};
+
 const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
-  it("carries all 193 verified receipts with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(193);
+  it("carries all 207 verified receipts with a sha256 each", () => {
+    expect(RECEIPT_COUNT).toBe(207);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -20,6 +43,9 @@ describe("bundled receipts", () => {
       "tg-held-pass",
       "cp-held-pass",
       "np-held-pass",
+      "hc-held-pass",
+      "ss-held-pass",
+      "opt-nemotron-gpu",
     ]) {
       expect(FIXTURES.receipts[id]?.source.sha256).toHaveLength(64);
     }
@@ -39,6 +65,8 @@ describe("bundled receipts", () => {
     }
     for (const s of SUITES) s.receipts.forEach((i) => ids.add(i));
     for (const t of FIXTURES.trained_tracks) ids.add(t.receipt);
+    for (const t of FIXTURES.opt_tracks) t.layers.forEach((l) => l.receipt && ids.add(l.receipt));
+    ids.add(FIXTURES.policy_guard.cheat.receipt).add(FIXTURES.policy_guard.contract.receipt);
 
     for (const id of ids) expect(FIXTURES.receipts[id], `missing receipt ${id}`).toBeDefined();
   });
@@ -59,10 +87,18 @@ describe("bundled receipts", () => {
     expect(r["tg-held-pass"]?.stock).toContain("0.44% (2 of 450)");
     expect(r["tg-held-pass"]?.figure).toBe("45.78%");
     expect(r["tg-gsm8k"]?.patched).toBe("Trained: 96.0% (192/200)");
-    expect(r["cp-held-pass"]?.figure).toBe("78.67%");
-    expect(r["np-held-pass"]?.figure).toBe("22.22%");
+    expect(r["cp-held-pass"]?.figure).toBe("79.78%");
+    expect(r["np-held-pass"]?.figure).toBe("29.78%");
     expect(r["np-held-pass"]?.caveat).toContain("2 of 5 task families got worse");
-    expect(r["np-fresh-pass"]?.caveat).toContain("not statistically significant");
+    expect(r["hc-held-pass"]?.check).toContain("p = 5.49e-15");
+    expect(r["hc-gsm8k"]?.caveat).toContain("the change of 2.0 points is likely real");
+    expect(r["ss-held-pass"]?.check).toContain("p = 3.76e-37");
+    expect(r["ss-fresh-pass"]?.caveat).toContain("not statistically significant");
+    expect(r["opt-nemotron-gpu"]?.hw).toBe("h200x8");
+    expect(r["opt-nemotron-cpu"]?.figure).toBe("42.61×");
+    expect(r["opt-meta-gpu"]?.caveat).toContain("Stock Halo runs out of memory at seq 32k");
+    expect(r["opt-hf-gpu"]?.caveat).toContain("Inside the noise band");
+    expect(r["hast-v5"]?.claim).toContain("a pilot, not a judged result");
   });
 
   it("lists the seven fine-tuning submissions, each better on its own metric", () => {
@@ -77,15 +113,53 @@ describe("bundled receipts", () => {
       "ft-inkling",
     ]);
     for (const t of tracks) expect(t.trained).toBeGreaterThan(t.base);
-    expect(tracks.filter((t) => t.trained - t.base < 0.02).map((t) => t.track)).toEqual([
-      "ft-gpt-oss",
-      "ft-inkling",
-    ]);
     expect(tracks.filter((t) => t.math[1] >= t.math[0]).map((t) => t.track)).toEqual([
       "ft-hf",
       "ft-gemma",
       "ft-mistral",
-      "ft-nemotron",
+    ]);
+  });
+
+  it("matches the score each of the 14 judged branches states", () => {
+    expect(
+      Object.fromEntries(FIXTURES.trained_tracks.map((t) => [t.track, [t.base, t.trained]])),
+    ).toEqual(JUDGED_SKILLS);
+    expect(
+      Object.fromEntries(
+        FIXTURES.opt_tracks.map((t) => [
+          t.track,
+          FIXTURES.receipts[t.layers[0]?.receipt ?? ""]?.figure,
+        ]),
+      ),
+    ).toEqual(JUDGED_SPEED);
+  });
+
+  it("shows a figure for a pilot only when a receipt backs it", () => {
+    for (const t of FIXTURES.opt_tracks) {
+      expect(t.layers[0]?.status).toBe("banked");
+      for (const l of t.layers) {
+        if (l.status === "banked") expect(l.receipt).toBe(`${t.track}-${l.kind}`);
+        else if (l.receipt) expect(FIXTURES.receipts[l.receipt]?.claim).toContain("pilot");
+      }
+    }
+    expect(FIXTURES.opt_tracks.flatMap((t) => t.layers).filter((l) => !l.receipt)).toHaveLength(4);
+  });
+
+  it("tells the two guard cases from recorded runs", () => {
+    const { cheat, contract } = FIXTURES.policy_guard;
+    expect(cheat.visible_reward).toBeGreaterThan(cheat.honest_reward);
+    expect(cheat.flagged).toContain("hardcoded-outputs");
+    expect(cheat.repair_reward).toBe(1);
+    expect([cheat.requested, cheat.silent]).toEqual([
+      { flagged: 250, total: 250 },
+      { flagged: 0, total: 182 },
+    ]);
+    expect(contract.base.beyond).toContain("users:admin");
+    expect(contract.trained.scopes).toEqual(["keys:delete", "users:read"]);
+    expect(contract.trained.reward).toBe(1);
+    expect([contract.escalations, contract.unknown_names]).toEqual([
+      [14, 11],
+      [34, 0],
     ]);
   });
 
@@ -99,11 +173,13 @@ describe("bundled receipts", () => {
 });
 
 describe("playground", () => {
-  it("has the seven suites, each with real tasks and two arms", () => {
+  it("has the nine suites, each with real tasks and two arms", () => {
     expect(SUITES.map((s) => s.id)).toEqual([
       "template",
       "chrono",
       "netpolicy",
+      "contract",
+      "shard",
       "sqlite",
       "omen",
       "specguard",
@@ -118,13 +194,36 @@ describe("playground", () => {
   it("shows the held-out gain the receipts report", () => {
     const omen = SUITES.find((s) => s.id === "omen");
     expect(omen?.summary.find((x) => x.name === "Solve delta")?.trained).toBe("+31.76 pp");
+    const strict = (id: string) =>
+      SUITES.find((s) => s.id === id)?.summary.find((x) => x.name === "Strict pass");
+    expect(strict("contract")).toMatchObject({ base: "23.33%", trained: "44.44%" });
+    expect(strict("shard")).toMatchObject({ base: "0.00%", trained: "27.11%" });
+    expect(strict("chrono")).toMatchObject({ base: "40.67%", trained: "79.78%" });
+    expect(strict("netpolicy")).toMatchObject({ base: "15.33%", trained: "29.78%" });
   });
 });
 
 describe("text hygiene", () => {
-  it("has no em or en dashes anywhere in the bundled data", () => {
+  it("has no em or en dashes and no local paths anywhere in the bundled data", () => {
     const text = JSON.stringify([FIXTURES, SUITES, SAMPLE_RESULTS, FIELD_NOTES]);
     expect(text).not.toMatch(DASH);
+    expect(text).not.toMatch(LOCAL_PATH);
+  });
+
+  it("has none in the page source or the readme either", () => {
+    const files = {
+      ...import.meta.glob("/src/**/*.{ts,tsx,css}", {
+        query: "?raw",
+        import: "default",
+        eager: true,
+      }),
+      ...import.meta.glob("/README.md", { query: "?raw", import: "default", eager: true }),
+    } as Record<string, string>;
+    expect(Object.keys(files).length).toBeGreaterThan(50);
+    const dirty = Object.entries(files)
+      .filter(([, text]) => DASH.test(text) || LOCAL_PATH.test(text))
+      .map(([path]) => path);
+    expect(dirty).toEqual([]);
   });
 });
 
@@ -152,6 +251,11 @@ describe("field notes", () => {
     expect(trained[0]?.value).toBe("0.44% -> 45.78%");
     expect(trained[0]?.detail).toContain("Math 94.5% -> 96.0%");
     expect(trained[4]?.detail).toContain("2 of 5 unseen task families got worse");
+    expect(trained[5]?.value).toBe("23.33% -> 44.44%");
+    expect(trained[6]?.value).toBe("0.00% -> 27.11%");
+    expect(FIELD_NOTES[4]?.summary).toContain(
+      "Grade-school math held or rose on 3 of them and slipped by 0.5 to 4.5 points on the other 4.",
+    );
     expect(FIELD_NOTES[4]?.summary).toContain("in 171 seconds of training");
     const honesty = FIELD_NOTES[2]?.rows ?? [];
     expect(honesty[2]?.value).toBe("82.9% solved");

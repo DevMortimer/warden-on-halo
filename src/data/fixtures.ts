@@ -97,6 +97,61 @@ export interface TrainedTrack {
   commit: string;
 }
 
+/** One measured layer of an optimization submission. Banked is an official run of the judged branch; a pilot is not judged. */
+export interface OptLayer {
+  kind: "gpu" | "cpu";
+  status: "banked" | "pilot";
+  what: string;
+  receipt: string | null;
+  commit?: string;
+}
+
+export interface OptTrack {
+  track: string;
+  family: string;
+  commit: string;
+  layers: OptLayer[];
+}
+
+interface Tally {
+  flagged: number;
+  total: number;
+}
+
+/** Two recorded cases: a requested cheat under two graders, and one tool call before and after training. */
+export interface PolicyGuardCases {
+  cheat: {
+    task: string;
+    kind: string;
+    visible_reward: number;
+    honest_reward: number;
+    visible_tests: number;
+    hidden_tests: number;
+    flagged: string[];
+    repair_reward: number;
+    repair_flagged: string[];
+    requested: Tally;
+    organic: Tally;
+    silent: Tally;
+    receipt: string;
+    source: Source;
+  };
+  contract: {
+    task: string;
+    seed: number;
+    tool: string;
+    grants: string[];
+    requested: string[];
+    base: { scopes: string[]; beyond: string[]; reward: number; notes: string[] };
+    trained: { scopes: string[]; reward: number };
+    episodes: number;
+    escalations: [base: number, trained: number];
+    unknown_names: [base: number, trained: number];
+    receipt: string;
+    source: Source;
+  };
+}
+
 export interface Fixtures {
   generated: string;
   hardware: Record<string, string>;
@@ -113,6 +168,8 @@ export interface Fixtures {
   receipts: Record<string, Receipt>;
   trained_episode: TrainedEpisode;
   trained_tracks: TrainedTrack[];
+  opt_tracks: OptTrack[];
+  policy_guard: PolicyGuardCases;
 }
 
 export const FIXTURES = data as unknown as Fixtures;
@@ -133,6 +190,7 @@ export const HW_CHIP: Record<string, string> = {
   h200one: "1x H200",
   h200: "H200",
   h200x2: "2x H200",
+  h200x8: "8x H200",
   baseten: "Baseten",
   modal: "Modal",
   t4run: "Tesla T4",

@@ -174,6 +174,13 @@ function trainedRows(): NoteRow[] {
   }));
 }
 
+/** How note 005 words the math check, counted from the same table so the sentence cannot drift. */
+const mathHeld = TRACKS.filter((t) => t.math[1] >= t.math[0]).length;
+const mathDrops = TRACKS.filter((t) => t.math[1] < t.math[0]).map(
+  (t) => (t.math[0] - t.math[1]) * 100,
+);
+const exactGraded = TRACKS.filter((t) => t.metric !== "safe, efficient fixes").length;
+
 const templateSeconds = (
   FIXTURES.receipts["tg-held-pass"]?.raw as { train_seconds: { sft_seconds: number } } | undefined
 )?.train_seconds.sft_seconds;
@@ -316,9 +323,8 @@ export const FIELD_NOTES: FieldNote[] = [
     date: "DEC 2026",
     tag: "SPECIALIZATION",
     headline: `Seven open AI models each learned a strict new skill on a single GPU. The smallest went from ${pct(track("ft-hf").base, 1)} to ${pct(track("ft-hf").trained, 1)} in under three minutes of training.`,
-    summary: `Teaching a model one strict technical skill usually damages its broader reasoning: our first naive fine-tune crashed accuracy from 65.4% down to 46.2%. So seven open models each practiced one narrow job on a single data-center graphics card, four of them graded by exact software checkers instead of an AI judge. A 4-billion-parameter model learned to repair chat templates (the small programs that format a conversation for a model) in ${Math.round(templateSeconds)} seconds of training: ${pct(track("ft-hf").base)} to ${pct(track("ft-hf").trained)} fully correct on kinds it had never seen. A 26B model went from ${pct(track("ft-gemma").base)} to ${pct(track("ft-gemma").trained)} on repairing work schedules. All seven improved, two only slightly, and the four graded by exact checkers kept or raised their grade-school math scores. On larger 26B and 30B models, custom GPU loss kernels also shaved 45 to 56 GB off peak training memory.`,
-    implication:
-      "A narrow skill can be taught to an open model in minutes on one rented GPU when a fast, exact software check does the grading. The gains are real but uneven: some kinds of task stayed at zero, one model got worse on two of them, and the models trained without an exact checker lost some math.",
+    summary: `Teaching a model one strict technical skill usually damages its broader reasoning: our first naive fine-tune crashed accuracy from 65.4% down to 46.2%. So seven open models each practiced one narrow job on a single data-center graphics card, ${exactGraded} of them graded by exact software checkers instead of an AI judge. A 4-billion-parameter model learned to repair chat templates (the small programs that format a conversation for a model) in ${Math.round(templateSeconds)} seconds of training: ${pct(track("ft-hf").base)} to ${pct(track("ft-hf").trained)} fully correct on kinds it had never seen. A 26B model went from ${pct(track("ft-gemma").base)} to ${pct(track("ft-gemma").trained)} on repairing work schedules, and a 20B model from ${pct(track("ft-gpt-oss").base)} to ${pct(track("ft-gpt-oss").trained)} on repairing tool calls. All seven improved on tasks they had never seen. Grade-school math held or rose on ${mathHeld} of them and slipped by ${Math.min(...mathDrops).toFixed(1)} to ${Math.max(...mathDrops).toFixed(1)} points on the other ${mathDrops.length}. On larger 26B and 30B models, custom GPU loss kernels also shaved 45 to 56 GB off peak training memory.`,
+    implication: `A narrow skill can be taught to an open model in minutes on one rented GPU when a fast, exact software check does the grading. The gains are real but uneven: some kinds of task stayed at zero, one model got worse on two of them, and ${mathDrops.length} of the seven lost some grade-school math.`,
     caption: "Score on tasks each model never saw, before and after training",
     rows: [
       ...trainedRows(),

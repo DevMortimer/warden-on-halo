@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FieldNote } from "@/components/FieldNote";
 import { LiminalArt } from "@/components/LiminalArt";
+import { PolicyGuard } from "@/components/PolicyGuard";
+import { TrackBoard } from "@/components/TrackBoard";
 import { FIELD_NOTES, WRITINGS_URL } from "@/data/field-notes";
 import { useParallax } from "@/hooks/use-parallax";
 
@@ -37,9 +39,18 @@ function FieldNotesPage() {
           <Link to="/" className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
             Field Notes on Halo
           </Link>
-          <nav aria-label="Primary" className="flex gap-5 font-mono text-xs text-ink">
+          <nav
+            aria-label="Primary"
+            className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-ink"
+          >
             <a href="#notes" className="py-1 hover:text-cerulean">
               Notes
+            </a>
+            <a href="#guard" className="py-1 hover:text-cerulean">
+              Guard
+            </a>
+            <a href="#entries" className="py-1 hover:text-cerulean">
+              Entries
             </a>
             <Link to="/workbench" className="py-1 hover:text-cerulean">
               Workbench
@@ -62,13 +73,17 @@ function FieldNotesPage() {
         </div>
       </section>
 
-      <main id="notes" className="scroll-mt-0">
-        {FIELD_NOTES.map((note) => (
-          <FieldNote key={note.no} note={note} />
-        ))}
+      <main>
+        <div id="notes">
+          {FIELD_NOTES.map((note) => (
+            <FieldNote key={note.no} note={note} />
+          ))}
+        </div>
+        <PolicyGuard />
+        <TrackBoard />
       </main>
 
-      <footer className="horizon mt-[120px]">
+      <footer className="horizon">
         <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-8 px-5 py-16 text-[13px] leading-relaxed text-quiet sm:px-10 md:grid-cols-2">
           <p>
             <span className="text-ink">Field Notes on Halo</span> by Ryan Joshua Z. Gapac (

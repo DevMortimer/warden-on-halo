@@ -2,7 +2,7 @@
 
 A light-mode archive of five measured findings on open AI models, with a workbench for Halo engineers.
 
-- `/` is the archive: a sky hero, five field notes (001 to 005) that each unfold into one plain comparison, the receipts behind it and a link to the paper, and a short colophon.
+- `/` is the archive: a sky hero, five field notes (001 to 005) that each unfold into one plain comparison, the receipts behind it and a link to the paper, then a before and after view of two recorded shortcuts with and without a guard, a board of all 14 entries, and a short colophon.
 - `/workbench` holds the tools: a side-by-side explorer of recorded base and trained runs, a memory and recipe planner with all 7 Halo model families prefilled, a viewer for `compare.py` results, and a searchable ledger of every receipt.
 
 Every number is a button that opens its receipt: figure, claim, hardware, reference, measured result, accuracy check, caveat, reproduce command, source file with its sha256, and the raw JSON. No sign-in, no dark mode, plain English.
@@ -38,7 +38,7 @@ VITE_HALO_PLAYGROUND_URL=https://playground.example npm run build
 
 ## Data
 
-Every number comes from `src/data/fixtures.json` (193 receipts, each with the sha256 of its source file), `src/data/playground.json` and `src/data/results.json`. Regenerate them from the measured artifacts with the script below. It recomputes the sha256 of every source file a receipt names and stops if one does not match. The seven fine-tuning results are read from their submission branches in the Halo fork next to this checkout, without switching its branch; a source named `BRANCH:PATH` is a file on that branch.
+Every number comes from `src/data/fixtures.json` (207 receipts, each with the sha256 of its source file), `src/data/playground.json` and `src/data/results.json`. Regenerate them from the measured artifacts with the script below. It recomputes the sha256 of every source file a receipt names and stops if one does not match. The seven fine-tuning results are read from their submission branches in the Halo fork next to this checkout, without switching its branch; a source named `BRANCH:PATH` is a file on that branch. The seven optimization results are read the same way, each from the one branch that is judged. On the board, banked means an official run on a judged branch, and pilot means newer work that is not judged; a pilot shows a number only when a receipt backs it.
 
 ```sh
 python3 -I scripts/build_data.py PATH_TO_TOURNAMENT_DIR
