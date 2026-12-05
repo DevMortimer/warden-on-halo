@@ -1,0 +1,2 @@
+# The page hashes these files in the browser, so git must never rewrite their line endings.
+public/receipts/* -text

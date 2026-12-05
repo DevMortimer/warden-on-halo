@@ -1,0 +1,87 @@
+{
+  "n_paired_episodes": 450,
+  "baseline": {
+    "n_episodes": 450,
+    "passed": 0,
+    "shardspec_guard_pass_rate": 0.0,
+    "pass_rate_ci95": [
+      0.0,
+      0.0085
+    ],
+    "mean_reward": 0.1929,
+    "mean_completion_tokens": 394.5,
+    "median_verify_ms": 0.0692,
+    "total_api_errors": 0
+  },
+  "trained": {
+    "n_episodes": 450,
+    "passed": 122,
+    "shardspec_guard_pass_rate": 0.2711,
+    "pass_rate_ci95": [
+      0.2321,
+      0.314
+    ],
+    "mean_reward": 0.5127,
+    "mean_completion_tokens": 404.3,
+    "median_verify_ms": 0.095,
+    "total_api_errors": 0
+  },
+  "delta": {
+    "shardspec_guard_pass_rate": 0.2711,
+    "mean_reward": 0.3198,
+    "mcnemar_exact_p": 3.76158192263132e-37,
+    "contingency": {
+      "both_pass": 0,
+      "base_only": 0,
+      "trained_only": 122,
+      "both_fail": 328
+    }
+  },
+  "per_family": {
+    "heldout_4d_mesh_hbm_squeeze": {
+      "n_episodes": 90,
+      "base_pass_rate": 0.0,
+      "trained_pass_rate": 0.0,
+      "delta_pass_rate": 0.0,
+      "base_mean_reward": 0.14,
+      "trained_mean_reward": 0.2322,
+      "delta_mean_reward": 0.0922
+    },
+    "heldout_cp_softmax_transpose_bridge": {
+      "n_episodes": 90,
+      "base_pass_rate": 0.0,
+      "trained_pass_rate": 0.0,
+      "delta_pass_rate": 0.0,
+      "base_mean_reward": 0.2349,
+      "trained_mean_reward": 0.2791,
+      "delta_mean_reward": 0.0442
+    },
+    "heldout_moe_ep_tp_hybrid": {
+      "n_episodes": 90,
+      "base_pass_rate": 0.0,
+      "trained_pass_rate": 0.3778,
+      "delta_pass_rate": 0.3778,
+      "base_mean_reward": 0.153,
+      "trained_mean_reward": 0.6171,
+      "delta_mean_reward": 0.4642
+    },
+    "heldout_owner0_broadcast_sp_cascade": {
+      "n_episodes": 90,
+      "base_pass_rate": 0.0,
+      "trained_pass_rate": 0.3556,
+      "delta_pass_rate": 0.3556,
+      "base_mean_reward": 0.2116,
+      "trained_mean_reward": 0.6144,
+      "delta_mean_reward": 0.4028
+    },
+    "heldout_sp_qkv_transpose_norm": {
+      "n_episodes": 90,
+      "base_pass_rate": 0.0,
+      "trained_pass_rate": 0.6222,
+      "delta_pass_rate": 0.6222,
+      "base_mean_reward": 0.225,
+      "trained_mean_reward": 0.8207,
+      "delta_mean_reward": 0.5957
+    }
+  }
+}

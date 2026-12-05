@@ -40,6 +40,8 @@ VITE_HALO_PLAYGROUND_URL=https://playground.example npm run build
 
 Every number comes from `src/data/fixtures.json` (207 receipts, each with the sha256 of its source file), `src/data/playground.json` and `src/data/results.json`. Regenerate them from the measured artifacts with the script below. It recomputes the sha256 of every source file a receipt names and stops if one does not match. The seven fine-tuning results are read from their submission branches in the Halo fork next to this checkout, without switching its branch; a source named `BRANCH:PATH` is a file on that branch. The seven optimization results are read the same way, each from the one branch that is judged. On the board, banked means an official run on a judged branch, and pilot means newer work that is not judged; a pilot shows a number only when a receipt backs it.
 
+The same script copies the source files behind the 14 judged entries byte for byte into `public/receipts`, each named by the first 16 hex digits of its sha256. "Audit a random receipt" on the home page, and "Verify SHA-256" on an entry or in a receipt, fetch one of those files, hash it in the browser with WebCrypto and show the recorded and the computed digest. A file over 250 KB, or one that holds a local path, an email address, a token or an em or en dash, is left out, so its receipt has no verify button.
+
 ```sh
 python3 -I scripts/build_data.py PATH_TO_TOURNAMENT_DIR
 ```

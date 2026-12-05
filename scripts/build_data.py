@@ -9,17 +9,29 @@ SIBLING_REPOS_DIR holds the checkouts that receipts outside the tournament direc
 and defaults to the workbench directory in the home folder. The fine-tuning submissions are
 read from their branches in the Halo fork there, so that checkout is never switched. The
 seven optimization submissions are read the same way, each from the one branch that is judged.
+
+The source files behind those fourteen entries are also copied byte for byte into
+public/receipts, so the page can hash them in the browser. A file over 250 KB, or one that
+holds a local path, an email address, a token or an em or en dash, is left out.
 """
 
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src" / "data"
+PUBLIC = ROOT / "public" / "receipts"
+ARTIFACT_MAX, ARTIFACTS_MAX = 250_000, 4_000_000
+# A copied file is public and cannot be edited without changing its hash, so one that matches is left out.
+PRIVATE = re.compile(
+    rb"/(?:Users|home)/|[\w.+-]+@[\w-]+\.[a-z]{2,}|\xe2\x80[\x93\x94]|-----BEGIN|[Bb]earer [\w.-]{16,}"
+    rb"|\b(?:hf_|a[ks]-|gh[pousr]_)[A-Za-z0-9]{20,}|\b(?:sk-|github_pat_|xox[abp]-)[\w-]{20,}|\bAKIA[0-9A-Z]{16}"
+)
 T = Path(sys.argv[1]).resolve()
 APP = T / "showcase-app"
 SIBLINGS = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else Path.home() / "workbench"
@@ -78,10 +90,15 @@ def blob(ref):
     return _BLOBS[ref]
 
 
+def raw_bytes(src):
+    """A string is a BRANCH:PATH."""
+    return blob(src) if isinstance(src, str) else src.read_bytes()
+
+
 def digest(src):
-    """Each source is read once, however many receipts cite it. A string is a BRANCH:PATH."""
+    """Each source is hashed once, however many receipts cite it."""
     if src not in _DIGESTS:
-        _DIGESTS[src] = hashlib.sha256(blob(src) if isinstance(src, str) else src.read_bytes()).hexdigest()
+        _DIGESTS[src] = hashlib.sha256(raw_bytes(src)).hexdigest()
     return _DIGESTS[src]
 
 
@@ -110,6 +127,30 @@ def verify_sources(receipts):
         found = [digest(p) for p in locate(ref["file"])]
         assert any(d.startswith(ref["sha256"]) for d in found), f"sha256 mismatch: {ref['file']}"
     print(f"sha256: {len(refs)} of {len(refs)} source references match, {len(_DIGESTS)} files read, {len(_BLOBS)} of them from submission branches")
+
+
+def stage_artifacts(data):
+    """Copy the source files of the fourteen judged entries, named by their hash, and say where each one is."""
+    judged = [t["receipt"] for t in data["trained_tracks"]] + [
+        layer["receipt"] for t in data["opt_tracks"] for layer in t["layers"] if layer["status"] == "banked"]
+    shutil.rmtree(PUBLIC, ignore_errors=True)
+    PUBLIC.mkdir(parents=True)
+    out, left_out = {}, 0
+    for ref in (s for rid in judged for s in [data["receipts"][rid]["source"], *(data["receipts"][rid].get("also") or [])]):
+        if ref["file"] in out:
+            continue
+        src = next(p for p in locate(ref["file"]) if digest(p).startswith(ref["sha256"]))
+        raw = raw_bytes(src)
+        if len(raw) > ARTIFACT_MAX or PRIVATE.search(raw):
+            left_out += 1
+            continue
+        name = digest(src)[:16] + Path(ref["file"]).suffix
+        (PUBLIC / name).write_bytes(raw)
+        out[ref["file"]] = {"url": f"/receipts/{name}", "sha256": digest(src), "bytes": len(raw)}
+    total = sum(a["bytes"] for a in out.values())
+    assert total <= ARTIFACTS_MAX, total
+    print(f"public/receipts: {len(out)} files, {total / 1024:.0f} KB, {left_out} left out")
+    return out
 
 
 def memo_receipt():
@@ -791,6 +832,7 @@ def fixtures(guards, cheat):
     data["opt_tracks"] = opt_rows
     data["policy_guard"] = policy_guard(cheat, next(g for g in guards if g["track"] == "ft-gpt-oss"), data["receipts"])
     verify_sources(data["receipts"])
+    data["artifacts"] = stage_artifacts(data)
     dump("fixtures.json", data)
     return data
 

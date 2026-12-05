@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { FIXTURES, HW_CHIP, type Receipt } from "@/data/fixtures";
+import { sources } from "@/lib/sha256";
+import { VerifyButton } from "./Sha256Check";
 
 interface ReceiptDrawerProps {
   receipt: Receipt | null;
@@ -127,13 +129,14 @@ export function ReceiptDrawer({ receipt, onClose }: ReceiptDrawerProps) {
 
               <div className="border-t border-rule pt-4">
                 <div className="label-mono text-[11px]">Source file and SHA-256</div>
-                {[receipt.source, ...(receipt.also ?? [])].map((src) => (
+                {sources(receipt).map((src) => (
                   <div key={src.file} className="mt-2">
                     <div className="break-all font-mono text-xs text-ink">{src.file}</div>
                     <div className="break-all font-mono text-[11px] text-quiet" data-sha256>
                       sha256 {src.sha256}
                       {src.sha256.length < 64 ? " (first 16 hex digits)" : ""}
                     </div>
+                    <VerifyButton file={src.file} />
                   </div>
                 ))}
               </div>

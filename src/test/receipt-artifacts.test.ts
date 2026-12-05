@@ -1,0 +1,65 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { FIXTURES } from "@/data/fixtures";
+import { bundledSource, sources, verifyArtifact } from "@/lib/sha256";
+
+const ARTIFACTS = Object.values(FIXTURES.artifacts);
+const read = (url: string) => readFileSync(`public${url}`);
+// Built from parts so this file passes its own scan.
+const PRIVATE = new RegExp("/(?:Users|home)" + "/|[\\w.+-]+@[\\w-]+\\.[a-z]{2,}|[\\u2013\\u2014]");
+
+const serve = (change: (bytes: Buffer) => Buffer = (bytes) => bytes) =>
+  vi.stubGlobal("fetch", async (url: string) => new Response(new Uint8Array(change(read(url)))));
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("bundled source files", () => {
+  it("ships exactly the files the data names, inside the size limits", () => {
+    expect(readdirSync("public/receipts").sort()).toEqual(
+      ARTIFACTS.map((a) => a.url.replace("/receipts/", "")).sort(),
+    );
+    const sizes = ARTIFACTS.map((a) => read(a.url).length);
+    expect(sizes).toEqual(ARTIFACTS.map((a) => a.bytes));
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(250_000);
+    expect(sizes.reduce((sum, n) => sum + n, 0)).toBeLessThanOrEqual(4_000_000);
+  });
+
+  it("hashes every file to its recorded SHA-256 with WebCrypto", async () => {
+    serve();
+    for (const a of ARTIFACTS) {
+      const verdict = await verifyArtifact(a);
+      expect(verdict, a.url).toMatchObject({ ok: true, computed: a.sha256, bytes: a.bytes });
+    }
+    for (const r of Object.values(FIXTURES.receipts)) {
+      for (const src of sources(r)) {
+        const a = FIXTURES.artifacts[src.file];
+        if (a) expect(a.sha256.startsWith(src.sha256), `${r.id} ${src.file}`).toBe(true);
+      }
+    }
+  });
+
+  it("reports a mismatch when one byte differs", async () => {
+    serve((bytes) => Buffer.from(bytes.map((b, i) => (i === 0 ? b ^ 1 : b))));
+    const a = ARTIFACTS[0]!;
+    const verdict = await verifyArtifact(a);
+    expect(verdict.ok).toBe(false);
+    expect(verdict.computed).toMatch(/^[0-9a-f]{64}$/);
+    expect(verdict.computed).not.toBe(a.sha256);
+  });
+
+  it("gives each of the 14 entries a file to verify", () => {
+    const entries = [
+      ...FIXTURES.trained_tracks.map((t) => t.receipt),
+      ...FIXTURES.opt_tracks.map((t) => t.layers[0]?.receipt ?? ""),
+    ];
+    expect(entries).toHaveLength(14);
+    for (const id of entries) expect(bundledSource(id), id).toBeDefined();
+  });
+
+  it("holds no local path, email address or em or en dash", () => {
+    const dirty = ARTIFACTS.filter((a) => PRIVATE.test(read(a.url).toString("utf8"))).map(
+      (a) => a.url,
+    );
+    expect(dirty).toEqual([]);
+  });
+});

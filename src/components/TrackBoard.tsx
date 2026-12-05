@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { FIXTURES, type OptLayer } from "@/data/fixtures";
+import { bundledSource } from "@/lib/sha256";
 import { Fig } from "./Fig";
+import { VerifyButton } from "./Sha256Check";
 import { StatusChip } from "./StatusChip";
 
 const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
@@ -11,12 +13,14 @@ function Entry({
   commit,
   family,
   what,
+  receipt,
   children,
 }: {
   track: string;
   commit: string;
   family: string;
   what?: string;
+  receipt: string;
   children: ReactNode;
 }) {
   return (
@@ -31,7 +35,10 @@ function Entry({
           {track} at {commit}
         </p>
       </div>
-      <div className="min-w-0 space-y-2">{children}</div>
+      <div className="min-w-0 space-y-2">
+        {children}
+        <VerifyButton file={bundledSource(receipt)} named />
+      </div>
     </li>
   );
 }
@@ -79,7 +86,7 @@ export function TrackBoard() {
         <p className="mt-6 max-w-[65ch] text-[17px] leading-[1.65] text-ink">
           Seven models were taught one skill each, and seven were made faster to train. Banked means
           an official run on the branch that is judged. Pilot means newer work that is not judged
-          yet. Every number opens its receipt.
+          yet. Every number opens its receipt, and each entry's result file can be hashed here.
         </p>
 
         <div className="max-w-4xl">
@@ -94,6 +101,7 @@ export function TrackBoard() {
                 commit={t.commit}
                 family={t.family}
                 what={t.skill}
+                receipt={t.receipt}
               >
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <StatusChip status="banked" />
@@ -115,7 +123,13 @@ export function TrackBoard() {
             note="Speed against stock Halo on the same machine, three repeats per side. The first line of each entry is the submitted result."
           >
             {faster.map((t) => (
-              <Entry key={t.track} track={t.track} commit={t.commit} family={t.family}>
+              <Entry
+                key={t.track}
+                track={t.track}
+                commit={t.commit}
+                family={t.family}
+                receipt={t.layers[0]!.receipt!}
+              >
                 {t.layers.map((layer) => (
                   <Layer key={`${layer.kind}-${layer.status}-${layer.what}`} layer={layer} />
                 ))}

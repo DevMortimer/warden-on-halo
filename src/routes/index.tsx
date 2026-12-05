@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { FieldNote } from "@/components/FieldNote";
 import { LiminalArt } from "@/components/LiminalArt";
 import { PolicyGuard } from "@/components/PolicyGuard";
+import { AuditBar } from "@/components/Sha256Check";
 import { TrackBoard } from "@/components/TrackBoard";
 import { FIELD_NOTES, WRITINGS_URL } from "@/data/field-notes";
 import { useParallax } from "@/hooks/use-parallax";
@@ -70,6 +71,7 @@ function FieldNotesPage() {
             Five surprising things we measured while pushing open AI models past their usual limits
             of memory, speed, and honesty.
           </p>
+          <AuditBar />
         </div>
       </section>
 

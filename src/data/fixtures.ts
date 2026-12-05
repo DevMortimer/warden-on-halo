@@ -7,6 +7,13 @@ export interface Source {
   sha256: string;
 }
 
+/** A source file copied byte for byte into public/receipts, with its full digest and length. */
+export interface Artifact {
+  url: string;
+  sha256: string;
+  bytes: number;
+}
+
 export interface Receipt {
   id: string;
   source: Source;
@@ -166,6 +173,8 @@ export interface Fixtures {
   };
   osmose: { devices: OsmoseDevice[] };
   receipts: Record<string, Receipt>;
+  /** Keyed by the file name a receipt's source carries. */
+  artifacts: Record<string, Artifact>;
   trained_episode: TrainedEpisode;
   trained_tracks: TrainedTrack[];
   opt_tracks: OptTrack[];
