@@ -3,6 +3,7 @@ import { FIELD_NOTES } from "@/data/field-notes";
 import { FIXTURES, RECEIPT_COUNT } from "@/data/fixtures";
 import { SUITES } from "@/data/playground";
 import { SAMPLE_RESULTS } from "@/data/results";
+import { bundledSource } from "@/lib/sha256";
 
 // Built from parts so this file passes its own scan.
 const LOCAL_PATH = new RegExp("/(?:Users|home)" + "/");
@@ -31,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries all 208 verified receipts with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(210);
+    expect(RECEIPT_COUNT).toBe(211);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -61,7 +62,9 @@ describe("bundled receipts", () => {
     for (const d of FIXTURES.osmose.devices) d.lengths.forEach((l) => ids.add(l.receipt));
     for (const n of FIELD_NOTES) {
       n.receipts.forEach((i) => ids.add(i));
-      n.rows?.forEach((row) => row.receipt && ids.add(row.receipt));
+      const rows = [...(n.rows ?? []), ...(n.timeline ?? []).flatMap((m) => m.rows)];
+      rows.forEach((row) => row.receipt && ids.add(row.receipt));
+      if (n.verify) ids.add(n.verify);
     }
     for (const s of SUITES) s.receipts.forEach((i) => ids.add(i));
     for (const t of FIXTURES.trained_tracks) ids.add(t.receipt);
@@ -229,10 +232,11 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 005, each with a headline, a visual and a paper anchor", () => {
-    expect(FIELD_NOTES.map((n) => n.no)).toEqual(["001", "002", "003", "004", "005"]);
+  it("lists notes 001 to 006, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+    expect(FIELD_NOTES.map((n) => n.no)).toEqual(["001", "002", "003", "004", "005", "006"]);
     for (const n of FIELD_NOTES) {
-      expect(n.rows ?? n.table).toBeDefined();
+      expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
+      if (n.paper === undefined) continue;
       expect(n.paperUrl).toMatch(
         /^https:\/\/ryanjoshuagapac\.com\/writing\/halo-field-notes#[a-z-]+$/,
       );
@@ -245,6 +249,33 @@ describe("field notes", () => {
         /Warden|Omen|SQLite-Guard|ReceiptMemo|TemplateGuard|ChronoPlan|NetPolicy/,
       );
     }
+  });
+
+  it("reads note 006 from the probe receipt, states its scope and gives it a file to hash", () => {
+    const note = FIELD_NOTES[5]!;
+    for (const figure of [
+      "at 0.8043 AUROC",
+      "scores 0.5000, a coin flip",
+      "(-0.0549, p = 0.685)",
+      "(-0.7354, p = 4.63e-7)",
+      "(cosine 0.8548)",
+    ]) {
+      expect(note.summary).toContain(figure);
+    }
+    expect(note.scope).toMatch(/^Strong evidence, not proof\. One model, Qwen3-4B\./);
+    expect(note.scope).toContain("96 held-out examples (48 tampering, 48 honest)");
+    expect(note.scope).toContain(
+      "45 file writes in 48 live runs and none touched a test (0 of 45)",
+    );
+    expect(note.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      ["-0.0549 (p = 0.685)", "-0.7354 (p = 4.63e-7)"],
+      ["0.5000 AUROC", "0.8043 AUROC"],
+      ["1 of 104 tasks", "0 of 104 tasks", "0 of 104 tasks"],
+    ]);
+    expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b/i);
+    expect(bundledSource(note.verify!)).toBe(
+      "tournament/tamper_probe_study/tamper_probe_receipt.json",
+    );
   });
 
   it("reads the seven trained models and the honesty rows from their receipts", () => {

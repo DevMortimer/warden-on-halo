@@ -1,9 +1,16 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { FIXTURES } from "@/data/fixtures";
-import { type FieldNote as Note, type NoteRow, type Tone } from "@/data/field-notes";
+import {
+  type FieldNote as Note,
+  type NoteMoment,
+  type NoteRow,
+  type Tone,
+} from "@/data/field-notes";
+import { bundledSource } from "@/lib/sha256";
 import { cn } from "@/lib/utils";
 import { Fig } from "./Fig";
 import { LiminalArt } from "./LiminalArt";
+import { VerifyButton } from "./Sha256Check";
 
 /** The head and the body of a note sit on the same two columns. */
 const COLUMNS = "mx-auto grid max-w-6xl gap-x-12 px-5 sm:px-10 md:grid-cols-[9rem_minmax(0,1fr)]";
@@ -47,20 +54,54 @@ function Row({ row }: { row: NoteRow }) {
   );
 }
 
+/** Moments in the order they happen, each with its own measured rows. */
+function Timeline({ moments }: { moments: NoteMoment[] }) {
+  return (
+    <ol className="ml-1 mt-6 border-l border-rule" data-timeline>
+      {moments.map((m) => (
+        <li key={m.when} className="relative pb-6 pl-6 last:pb-0">
+          <span
+            aria-hidden="true"
+            className="absolute -left-[4.5px] top-1.5 size-2 rounded-full bg-ink"
+          />
+          <p className="label-mono text-ink">{m.when}</p>
+          <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-quiet">{m.what}</p>
+          <ul className="mt-1 divide-y divide-hairline">
+            {m.rows.map((row) => (
+              <Row key={row.label} row={row} />
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function FieldNote({ note }: { note: Note }) {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   const headId = useId();
+  const anchor = `note-${note.no}`;
+
+  // A link to the note lands on its figures, not on a folded head.
+  useEffect(() => {
+    const unfold = () => {
+      if (window.location.hash === `#${anchor}`) setOpen(true);
+    };
+    unfold();
+    window.addEventListener("hashchange", unfold);
+    return () => window.removeEventListener("hashchange", unfold);
+  }, [anchor]);
 
   return (
-    <article aria-labelledby={headId} data-note={note.no} className="horizon">
+    <article id={anchor} aria-labelledby={headId} data-note={note.no} className="horizon">
       {/* The plate stays behind the head only, so the unfolded figures always sit on clean paper.
           On a phone it also stops short of the label row above and the link below: only slate
           ink is dark enough to sit on it. */}
       <div className="relative">
         <LiminalArt
           lazy
-          name={`note-${note.no}`}
+          name={note.plate ?? anchor}
           className="inset-x-0 bottom-24 top-36 opacity-[0.18] [--drift:24px] md:inset-y-0 md:left-auto md:w-[62%] md:opacity-30"
         />
         <div className={cn(COLUMNS, "relative gap-y-6 pb-8 pt-32 md:pt-44")}>
@@ -81,6 +122,12 @@ export function FieldNote({ note }: { note: Note }) {
               {note.headline}
             </h2>
             <p className="mt-6 max-w-[65ch] text-[17px] leading-[1.65] text-ink">{note.summary}</p>
+            {note.scope && (
+              <p data-scope className="mt-4 max-w-[65ch] text-sm leading-relaxed text-ink">
+                <span className="label-mono mr-2 text-ink">Honest scope</span>
+                {note.scope}
+              </p>
+            )}
 
             <button
               type="button"
@@ -113,6 +160,15 @@ export function FieldNote({ note }: { note: Note }) {
                     <Row key={row.label} row={row} />
                   ))}
                 </ul>
+              )}
+              {note.timeline && <Timeline moments={note.timeline} />}
+              {note.verify && (
+                <div className="mt-6">
+                  <p className="text-sm text-quiet">
+                    Hash the raw result file behind these figures in your own browser.
+                  </p>
+                  <VerifyButton file={bundledSource(note.verify)} named />
+                </div>
               )}
               {note.table && (
                 <div className="mt-4 overflow-x-auto">
@@ -175,12 +231,14 @@ export function FieldNote({ note }: { note: Note }) {
                   </li>
                 ))}
               </ul>
-              <p className="mt-6 font-mono text-xs leading-relaxed text-quiet">
-                <a href={note.paperUrl} className="quiet-link">
-                  {`Read paper: "${note.paper}" ->`}
-                </a>
-                <span className="mt-1 block">{note.paperNote}</span>
-              </p>
+              {note.paper && (
+                <p className="mt-6 font-mono text-xs leading-relaxed text-quiet">
+                  <a href={note.paperUrl} className="quiet-link">
+                    {`Read paper: "${note.paper}" ->`}
+                  </a>
+                  <span className="mt-1 block">{note.paperNote}</span>
+                </p>
+              )}
             </div>
           </div>
         </div>

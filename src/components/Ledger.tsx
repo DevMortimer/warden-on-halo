@@ -20,6 +20,7 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
   ["Cloud: Muse Glimmer stacked patch on H200", (r) => r.group === "v7-lab"],
   ["Nebius, OpenRouter, Firecrawl and Modal", (r) => r.group === "partners"],
   ["Scale audit and submission check", (r) => r.group === "scale"],
+  ["Colab: test tampering read inside the model", (r) => r.group === "probe"],
   [
     "Training speed and memory, desktop GPU",
     (r) =>

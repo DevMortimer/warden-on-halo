@@ -8,9 +8,10 @@ import { TrackBoard } from "@/components/TrackBoard";
 import { FIELD_NOTES, WRITINGS_URL } from "@/data/field-notes";
 import { useParallax } from "@/hooks/use-parallax";
 
+const NEWEST = FIELD_NOTES[FIELD_NOTES.length - 1]!;
 const TITLE = "Field Notes on Halo - Ryan Joshua Z. Gapac";
 const DESCRIPTION =
-  "Five empirical discoveries on AI memory, reading speed, and honesty under pressure.";
+  "Six empirical discoveries on AI memory, reading speed, and honesty under pressure.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -72,8 +73,16 @@ function FieldNotesPage() {
             Field Notes on Halo
           </h1>
           <p className="mt-6 max-w-[54ch] text-lg leading-[1.6] text-quiet sm:text-xl">
-            Five surprising things we measured while pushing open AI models past their usual limits
+            Six surprising things we measured while pushing open AI models past their usual limits
             of memory, speed, and honesty.
+          </p>
+          <p className="mt-4 font-mono text-xs">
+            <a
+              href={`#note-${NEWEST.no}`}
+              className="py-1 text-ink underline decoration-rule underline-offset-4 hover:text-cerulean"
+            >
+              {`New, note ${NEWEST.no}: test tampering read before the action ->`}
+            </a>
           </p>
           <AuditBar />
         </div>

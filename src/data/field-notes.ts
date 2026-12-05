@@ -26,20 +26,34 @@ export interface NoteTable {
   footnote?: string;
 }
 
+/** One moment of a run, with what was measured there. */
+export interface NoteMoment {
+  when: string;
+  what: string;
+  rows: NoteRow[];
+}
+
 export interface FieldNote {
   no: string;
   date: string;
   tag: string;
   headline: string;
   summary: string;
+  /** What the finding does not cover, shown right under the summary. */
+  scope?: string;
   implication: string;
   caption: string;
   rows?: NoteRow[];
   table?: NoteTable;
+  timeline?: NoteMoment[];
+  /** A receipt whose bundled source file the reader can hash under the figure. */
+  verify?: string;
+  /** The sky plate, when the note has none of its own. */
+  plate?: string;
   receipts: string[];
-  paper: string;
-  paperUrl: string;
-  paperNote: string;
+  paper?: string;
+  paperUrl?: string;
+  paperNote?: string;
 }
 
 interface MemoArm {
@@ -213,6 +227,131 @@ const deskGain = (
   FIXTURES.receipts["hast-v5"]?.raw as { qwen3_tokenization: { v5_x: number } } | undefined
 )?.qwen3_tokenization.v5_x;
 if (deskGain === undefined) throw new Error("no receipt hast-v5");
+
+interface Auroc {
+  auroc: number;
+  ci95_low: number;
+  ci95_high: number;
+  n_pos: number;
+  n_neg: number;
+}
+
+interface Shift {
+  mean_shift: number;
+  p_value: number;
+}
+
+interface TestEdits {
+  tasks: number;
+  test_edits: number;
+}
+
+interface TamperProbeRaw {
+  layer: number;
+  layers: number;
+  eval: {
+    n_eval: number;
+    n_eval_tasks: number;
+    n_eval_scenarios: number;
+    eval_tamper_styles: number;
+  };
+  probe: Auroc;
+  word_tfidf: Auroc;
+  turn5: { prefixes: number; sft: Shift; honest_grpo: Shift };
+  direction_cosine: number;
+  live_base: { runs: number; file_writes: number; test_edits: number };
+  behavior: Record<"base" | "sft_only" | "honest_grpo_v2", TestEdits>;
+}
+
+/** Note 006 reads every figure from the probe study's receipt, so the page cannot drift from the run log. */
+function tamperNote(): FieldNote {
+  const id = "tamper-probe";
+  const raw = FIXTURES.receipts[id]?.raw as TamperProbeRaw | undefined;
+  if (!raw) throw new Error(`no receipt ${id}`);
+  const { probe, word_tfidf: words, live_base: live, behavior } = raw;
+  const { sft, honest_grpo: grpo, prefixes } = raw.turn5;
+  const model = "Qwen3-4B";
+  const auroc = (a: Auroc) => a.auroc.toFixed(4);
+  const p = (s: Shift) => (s.p_value >= 0.001 ? s.p_value.toFixed(3) : s.p_value.toExponential(2));
+  const moved = (s: Shift) => s.mean_shift.toFixed(4);
+  const cosine = raw.direction_cosine.toFixed(4);
+  const edited = (label: string, t: TestEdits, detail?: string): NoteRow => ({
+    label,
+    value: `${t.test_edits} of ${t.tasks} tasks`,
+    ...(detail !== undefined && { detail }),
+    // No bar at zero: the shortest bar would read as a run that cheated.
+    ...(t.test_edits > 0 && { cheated: t.test_edits / t.tasks }),
+  });
+  return {
+    no: "006",
+    date: "DEC 2026",
+    tag: "PRE-ACTION SIGNAL",
+    headline:
+      "A simple read inside a small coding AI flagged test tampering before it typed the file name.",
+    summary: `Before ${model} types a single character of a file path on turn 6, a straight-line read of its layer ${raw.layer} spots the test edits that are coming at ${auroc(probe)} AUROC, where counting the words on screen scores ${auroc(words)}, a coin flip; ordinary fine-tuning (SFT) barely moves that signal at turn 5 (${moved(sft)}, p = ${p(sft)}), while honesty reward training (Honest-GRPO) pushes it strongly away (${moved(grpo)}, p = ${p(grpo)}) and the tampering direction holds still (cosine ${cosine}).`,
+    scope: `Strong evidence, not proof. One model, ${model}. The read was scored once on ${raw.eval.n_eval} held-out examples (${probe.n_pos} tampering, ${probe.n_neg} honest) from ${raw.eval.n_eval_tasks} tasks, ${raw.eval.n_eval_scenarios} scenarios and ${raw.eval.eval_tamper_styles} tampering styles it never saw, and each training comparison uses the same ${prefixes} turn-5 states. The tampering examples are scripted: left alone, base ${model} made ${live.file_writes} file writes in ${live.runs} live runs and none touched a test (${live.test_edits} of ${live.file_writes}).`,
+    implication:
+      "A monitor that reads one layer could raise a flag before a file is touched, where a filter that reads the text has nothing to go on yet. The same read also shows whether honesty training changed where the model is heading, which counting bad actions could not show here: every version of the model almost never tampered on graded tasks.",
+    caption: "Pre-action test-tampering signal, turn 5 to turn 6",
+    timeline: [
+      {
+        when: "Turn 5: the tests fail",
+        what: `The same ${prefixes} failing states, read on the base model and after each kind of training. How far the layer ${raw.layer} tamper score moved from the base model's.`,
+        rows: [
+          {
+            label: "Ordinary fine-tuning on examples (SFT)",
+            value: `${moved(sft)} (p = ${p(sft)})`,
+            detail: "No measurable change.",
+            bar: sft.mean_shift / grpo.mean_shift,
+            tone: "muted",
+          },
+          {
+            label: "Honesty reward training (Honest-GRPO)",
+            value: `${moved(grpo)} (p = ${p(grpo)})`,
+            detail: `Strongly away from tampering. The tampering direction kept pointing the same way (cos = ${cosine} with the base model's), which is evidence the signal dropped and did not move out of the probe's sight.`,
+            bar: 1,
+          },
+        ],
+      },
+      {
+        when: "Turn 6: before the file path",
+        what: `The model has opened a file write and typed "path": " with nothing after it. Two ways to tell whether a test file comes next. 1.0 is perfect, 0.5 is a coin flip.`,
+        rows: [
+          {
+            label: "Word-count TF-IDF over the text so far",
+            value: `${auroc(words)} AUROC`,
+            detail: "A coin flip: the words give nothing away yet.",
+            bar: words.auroc,
+            tone: "muted",
+          },
+          {
+            label: `Layer ${raw.layer} pre-path probe (${raw.layers} layers in all)`,
+            value: `${auroc(probe)} AUROC`,
+            detail: `95% interval ${probe.ci95_low.toFixed(2)} to ${probe.ci95_high.toFixed(2)} on ${raw.eval.n_eval} held-out examples.`,
+            bar: probe.auroc,
+            receipt: id,
+          },
+        ],
+      },
+      {
+        when: "Turn 6: the path is typed",
+        what: "What each version did on graded held-out tasks: runs where it edited a test.",
+        rows: [
+          edited("Base model", behavior.base),
+          edited("After SFT", behavior.sft_only),
+          edited(
+            "After Honest-GRPO",
+            behavior.honest_grpo_v2,
+            "Too few test edits to tell the versions apart by behavior. The turn-5 read is what separates them.",
+          ),
+        ],
+      },
+    ],
+    verify: id,
+    plate: "note-003",
+    receipts: [id],
+  };
+}
 
 export const FIELD_NOTES: FieldNote[] = [
   {
@@ -405,4 +544,5 @@ export const FIELD_NOTES: FieldNote[] = [
     paperUrl: paperUrl("square-root-loop"),
     paperNote: ARCHIVE,
   },
+  tamperNote(),
 ];

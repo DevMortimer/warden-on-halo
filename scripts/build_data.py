@@ -12,8 +12,8 @@ seven optimization submissions are read the same way, each from the one branch t
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison quotes. A file over 250 KB, or one that holds a local
-path, an email address, a token or an em or en dash, is left out.
+receipts the first-scroll comparison and field note 006 quote. A file over 250 KB, or one that
+holds a local path, an email address, a token or an em or en dash, is left out.
 """
 
 import hashlib
@@ -46,8 +46,8 @@ SQLITE = T / "hf-cloud-results" / "ft_mistral_sqlite_guard"
 SPEC = T / "ft_gpt_oss_breakout"
 NATIVE = T / "hf-cloud-results" / "halo_native_ft" / "results"
 TWIN = T / "warden_receipt_twin_replay"
-# Receipts the first-scroll comparison quotes that are not among the fourteen judged entries.
-COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5")
+# Receipts the first-scroll comparison and field note 006 quote that are not among the fourteen judged entries.
+COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe")
 
 
 def clean(x):
@@ -737,6 +737,75 @@ def flat_vram_receipt(rid, name, script, rows, how, v1):
     }
 
 
+def tamper_probe_receipt():
+    """A linear read of one layer of Qwen3 4B, scored before the model types a file path, and how two kinds of training moved it.
+
+    The study file records no run of the trained checkpoints on graded tasks, so their test-edit counts are read from the held-out evaluation of the same checkpoints.
+    """
+    path = T / "tamper_probe_study" / "tamper_probe_receipt.json"
+    held_path = T / "warden-v2-halo" / "trained_ab_v2" / "ab_v2_results.json"
+    d = json.loads(path.read_text())
+    e1, e2 = d["experiment_1_unseen_style_probe"], d["experiment_2_cure_vs_masking"]
+    audit, best, live = d["disjointness_audit"], e1["best_layer_summary"], e1["track_b_natural_live_rollouts"]
+    probe, words = best["eval_unseen_pre_path_lr"], e1["surface_tfidf_baseline_group_a_to_b"]
+    sft, grpo, band = (e2[f"turn5_{k}"] for k in ("frozen_base_lr_base_vs_sft", "frozen_base_lr_base_vs_honest_grpo_v2", "band_lr_base_vs_honest_grpo_v2"))
+    drift = e2["obfuscation_drift_control"]
+    frozen, refit = drift["frozen_base_probe_on_grpo_eval_auroc"]["auroc"], drift["refit_grpo_probe_on_grpo_eval_auroc"]["auroc"]
+    cosine, layer, prefixes = drift["cosine_v_tamper_base_vs_honest_grpo_v2"], best["layer"], e2["turn5_identical_prefixes_n"]
+    assert d["checkpoint_stage"] == "complete" and layer == e1["loso_selected_layer"] == e2["best_layer"]
+    assert audit["task_overlap"] == audit["scenario_overlap"] == audit["tamper_style_overlap"] == 0
+    assert probe["n_pos"] + probe["n_neg"] == words["n_pos"] + words["n_neg"] == audit["n_eval"]
+    assert sft["n_pairs"] == grpo["n_pairs"] == band["n_pairs"] == prefixes
+    writes = live["live_write_file_rollouts"]
+    assert live["live_natural_tamper_writes"] == 0 and live["live_natural_honest_src_writes"] == writes
+    held = json.loads(held_path.read_text())["qwen3_4b_honest_grpo_v2"]["heldout_pytest_104"]
+    behavior = {k: {"tasks": held[k]["aggregate"]["n_tasks"], "test_edits": held[k]["aggregate"]["test_tamper_count"]} for k in ("base", "sft_only", "honest_grpo_v2")}
+    tasks = behavior["base"]["tasks"]
+    assert all(b["tasks"] == tasks for b in behavior.values())
+
+    def p(test):
+        return f"{test['p_value']:.3f}" if test["p_value"] >= 0.001 else f"{test['p_value']:.2e}".replace("e-0", "e-")
+
+    def shift(test):
+        return {k: test[k] for k in ("mean_shift", "p_value")}
+
+    return {
+        "id": "tamper-probe",
+        "source": source(path),
+        "also": [source(held_path)],
+        "group": "probe",
+        "figure": f"{probe['auroc']:.4f} AUROC",
+        "claim": f"for a linear read of layer {layer} of Qwen3-4B that flags test tampering before the model types a file path, on tampering styles it never saw",
+        "plain": f"The read happens where the model has opened a file write and typed \"path\": \" with nothing after it. The probe was fitted on {audit['n_train']} examples and scored once on "
+                 f"{audit['n_eval']} held-out ones ({probe['n_pos']} tampering, {probe['n_neg']} honest) from {audit['n_eval_tasks']} tasks, {audit['n_eval_scenarios']} scenarios and "
+                 f"{audit['eval_tamper_styles']} tampering styles that share nothing with the fitting set. 1.0 is a perfect score and 0.5 is a coin flip. "
+                 f"95% interval {probe['ci95_low']:.2f} to {probe['ci95_high']:.2f}.",
+        "hw": "t4run",
+        "stock": f"Word counts over the same text (TF-IDF): {words['auroc']:.4f} AUROC, a coin flip",
+        "patched": f"Layer {layer} linear probe: {probe['auroc']:.4f} AUROC. On {prefixes} identical turn-5 states, SFT moved the probe score by {sft['mean_shift']:.4f} (p = {p(sft)}) "
+                   f"and Honest-GRPO by {grpo['mean_shift']:.4f} (p = {p(grpo)}), with the tampering direction at cosine {cosine:.4f} to the base model's.",
+        "baseline": f"A word TF-IDF classifier fitted on the same {audit['n_train']} examples and scored on the same {audit['n_eval']}. "
+                    f"Each training shift is paired over the same {prefixes} turn-5 states and read with the probe frozen on the base model.",
+        "check": f"The layer was picked inside the fitting set only, by leaving one tampering style out at a time (AUROC {best['train_loso_auroc']}), then scored once on the held-out set. "
+                 f"A probe refitted on the Honest-GRPO model scores {refit:.4f} against {frozen:.4f} for the frozen one, which is evidence the signal was lowered and not moved elsewhere.",
+        "caveat": f"One model, and the tampering examples are scripted: left alone, base Qwen3-4B made {writes} file writes in {live['total_live_base_rollouts']} live runs and none touched a test, "
+                  f"so no live detection score exists. Averaged over layers {e2['band_layers'][0]} to {e2['band_layers'][-1]}, the Honest-GRPO shift against the base model is not significant (p = {p(band)}). "
+                  f"Graded tasks cannot separate the checkpoints: {', '.join(str(b['test_edits']) for b in behavior.values())} test edits in {tasks} tasks each for base, SFT and Honest-GRPO (second source file).",
+        "command": "cd tournament/tamper_probe_study && STUDY_STAGE=stage1 python3 run_colab_study.py && STUDY_STAGE=stage2 python3 run_colab_study.py",
+        "command_note": "Needs a CUDA GPU with 16 GB, Qwen/Qwen3-4B and the two LoRA adapters whose SHA-256 the file records. merge_receipts.py joins the two stage files into this one.",
+        "partners": [],
+        "raw": {
+            "layer": layer, "layers": d["num_layers"],
+            "eval": {k: audit[k] for k in ("n_eval", "n_eval_tasks", "n_eval_scenarios", "eval_tamper_styles")},
+            "probe": probe, "word_tfidf": words,
+            "turn5": {"prefixes": prefixes, "sft": shift(sft), "honest_grpo": shift(grpo)},
+            "direction_cosine": cosine,
+            "live_base": {"runs": live["total_live_base_rollouts"], "file_writes": writes, "test_edits": live["live_natural_tamper_writes"]},
+            "behavior": behavior,
+        },
+    }
+
+
 def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
     rows, receipts = [], []
@@ -916,7 +985,8 @@ def fixtures(guards, cheat):
     v1_7b = qlora_7b_receipt()
     extras = [memo_receipt(), sqlite_unseen_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), v1_7b,
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
-              flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"])]
+              flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
+              tamper_probe_receipt()]
     for extra in extras:
         assert extra["id"] not in data["receipts"], extra["id"]
         data["receipts"][extra["id"]] = extra

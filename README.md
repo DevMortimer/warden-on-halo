@@ -1,8 +1,8 @@
 # Field Notes on Halo
 
-A light-mode archive of five measured findings on open AI models, with a workbench for Halo engineers.
+A light-mode archive of six measured findings on open AI models, with a workbench for Halo engineers.
 
-- `/` is the archive: a sky hero, four stock-against-ours comparisons that replay on request and each hash their own result file, five field notes (001 to 005) that each unfold into one plain comparison, the receipts behind it and a link to the paper, then a before and after view of two recorded shortcuts with and without a guard, a board of all 14 entries, and a short colophon.
+- `/` is the archive: a sky hero, four stock-against-ours comparisons that replay on request and each hash their own result file, six field notes (001 to 006) that each unfold into one plain comparison, the receipts behind it and a link to the paper where one exists, then a before and after view of two recorded shortcuts with and without a guard, a board of all 14 entries, and a short colophon.
 - `/workbench` holds the tools: a side-by-side explorer of recorded base and trained runs, a memory and recipe planner with all 7 Halo model families prefilled, a viewer for `compare.py` results, and a searchable ledger of every receipt.
 
 Every number is a button that opens its receipt: figure, claim, hardware, reference, measured result, accuracy check, caveat, reproduce command, source file with its sha256, and the raw JSON. No sign-in, no dark mode, plain English.
@@ -38,9 +38,9 @@ VITE_HALO_PLAYGROUND_URL=https://playground.example npm run build
 
 ## Data
 
-Every number comes from `src/data/fixtures.json` (210 receipts, each with the sha256 of its source file), `src/data/playground.json` and `src/data/results.json`. Regenerate them from the measured artifacts with the script below. It recomputes the sha256 of every source file a receipt names and stops if one does not match. The seven fine-tuning results are read from their submission branches in the Halo fork next to this checkout, without switching its branch; a source named `BRANCH:PATH` is a file on that branch. The seven optimization results are read the same way, each from the one branch that is judged. On the board, banked means an official run on a judged branch, and pilot means newer work that is not judged; a pilot shows a number only when a receipt backs it.
+Every number comes from `src/data/fixtures.json` (211 receipts, each with the sha256 of its source file), `src/data/playground.json` and `src/data/results.json`. Regenerate them from the measured artifacts with the script below. It recomputes the sha256 of every source file a receipt names and stops if one does not match. The seven fine-tuning results are read from their submission branches in the Halo fork next to this checkout, without switching its branch; a source named `BRANCH:PATH` is a file on that branch. The seven optimization results are read the same way, each from the one branch that is judged. On the board, banked means an official run on a judged branch, and pilot means newer work that is not judged; a pilot shows a number only when a receipt backs it.
 
-The same script copies the source files behind the 14 judged entries, and behind the receipts the four comparisons quote, byte for byte into `public/receipts`, each named by the first 16 hex digits of its sha256. "Audit a random receipt" on the home page, and "Verify SHA-256" on a comparison, on an entry or in a receipt, fetch one of those files, hash it in the browser with WebCrypto and show the recorded and the computed digest. A file over 250 KB, or one that holds a local path, an email address, a token or an em or en dash, is left out, so its receipt has no verify button.
+The same script copies the source files behind the 14 judged entries, and behind the receipts the four comparisons and note 006 quote, byte for byte into `public/receipts`, each named by the first 16 hex digits of its sha256. "Audit a random receipt" on the home page, and "Verify SHA-256" on a comparison, on an entry, under the figure of note 006 or in a receipt, fetch one of those files, hash it in the browser with WebCrypto and show the recorded and the computed digest. A file over 250 KB, or one that holds a local path, an email address, a token or an em or en dash, is left out, so its receipt has no verify button.
 
 ```sh
 python3 -I scripts/build_data.py PATH_TO_TOURNAMENT_DIR
@@ -48,7 +48,7 @@ python3 -I scripts/build_data.py PATH_TO_TOURNAMENT_DIR
 
 ## Art
 
-The sky plates behind the hero and the five notes live in `public/art`. Regenerate them from raw PNGs (one per plate, named like the output) with the script below, which maps each onto the page colours with an ordered Bayer dither. It needs Pillow and NumPy.
+The sky plates behind the hero and the notes live in `public/art`; note 006 reuses the plate of note 003. Regenerate them from raw PNGs (one per plate, named like the output) with the script below, which maps each onto the page colours with an ordered Bayer dither. It needs Pillow and NumPy.
 
 ```sh
 python3 scripts/process_liminal_art.py PATH_TO_RAW_PNGS
