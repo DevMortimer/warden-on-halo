@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { MATCHUPS, type Lane, type Matchup } from "@/data/stock-vs-ours";
+import { MATCHUPS, type Aside, type Lane, type Matchup } from "@/data/stock-vs-ours";
 import { bundledSource } from "@/lib/sha256";
 import { cn } from "@/lib/utils";
 import { ActionButton } from "./ActionButton";
@@ -65,6 +65,22 @@ function LaneRow({
   );
 }
 
+function Asides({ label, items }: { label: string | undefined; items: Aside[] }) {
+  if (items.length === 0) return null;
+  return (
+    <>
+      {label && <p className="label-mono mt-4 text-[11px]">{label}</p>}
+      <ul className={cn("space-y-1", label ? "mt-1.5" : "mt-2")} aria-label={label}>
+        {items.map((a) => (
+          <li key={a.receipt}>
+            <Fig id={a.receipt} text={a.text} small />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function MatchupRow({ row, index, run }: { row: Matchup; index: number; run: number }) {
   const delay = index * STAGGER_MS;
   return (
@@ -77,14 +93,11 @@ function MatchupRow({ row, index, run }: { row: Matchup; index: number; run: num
           {row.title}
         </h3>
         <p className="mt-2 max-w-[44ch] text-sm leading-relaxed text-quiet">{row.note}</p>
-        {row.also.length > 0 && (
-          <ul className="mt-2 space-y-1">
-            {row.also.map((a) => (
-              <li key={a.receipt}>
-                <Fig id={a.receipt} text={a.text} small />
-              </li>
-            ))}
-          </ul>
+        <Asides label={row.alsoLabel} items={row.also} />
+        {row.checks && (
+          <div data-checks>
+            <Asides {...row.checks} />
+          </div>
         )}
       </div>
 

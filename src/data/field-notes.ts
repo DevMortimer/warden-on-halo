@@ -1,4 +1,5 @@
 import { FIXTURES } from "./fixtures";
+import { FLAT_1_5B, FLAT_7B, flatVram } from "./flat-vram";
 
 export const WRITINGS_URL = "https://ryanjoshuagapac.com/writing";
 const paperUrl = (anchor: string) => `${WRITINGS_URL}/halo-field-notes#${anchor}`;
@@ -196,6 +197,17 @@ const H200_TOKENS = 524288;
 const qlora7b = FIXTURES.receipts["osm-8gb-7b-128k"];
 if (!qlora7b) throw new Error("no receipt osm-8gb-7b-128k");
 
+const tokens = (n: number) => n.toLocaleString("en-US");
+const gib = (n: number) => `${n.toFixed(3)} GiB`;
+
+/** A length whose memory was read on a layer or two. It gets no bar: the bars are full training steps. */
+const memoryCheck = ({ id, step, check, grewMib }: ReturnType<typeof flatVram>, model: string) => ({
+  label: `Memory check, not a full step: ${model} on the same 8 GB card`,
+  value: `${gib(check.peak_vram_gib)} at ${tokens(check.seq_len)} tokens`,
+  detail: `Run on ${check.layers_run} of ${check.total_layers} layers to read peak GPU memory. ${grewMib} MiB more than the full step at ${tokens(step.seq_len)} tokens, ${(check.overlap_efficiency * 100).toFixed(2)}% of copy time hidden.`,
+  receipt: id,
+});
+
 /** Revision 5 of the engine on one desktop: a pilot, and the longest bar of note 002. */
 const deskGain = (
   FIXTURES.receipts["hast-v5"]?.raw as { qwen3_tokenization: { v5_x: number } } | undefined
@@ -208,10 +220,10 @@ export const FIELD_NOTES: FieldNote[] = [
     date: "DEC 2026",
     tag: "MEMORY WALL",
     headline: "A $300 home graphics card trained on a 400-page book at once without slowing down.",
-    summary: `One 8 GB home graphics card now trains on 262,144 tokens in a single step, 128x the most that standard training fits, and holds ${qlora7b.figure} of a 7-billion-parameter model. Long-document training no longer needs a rented GPU cluster. The reason: past a hidden sequence length, the math on each layer takes longer than sliding the next layer in from ordinary computer RAM, so streaming weights in the background hides up to 98.9% of the transfer time. The same method reached 524,288 tokens on a single data-center GPU.`,
+    summary: `One 8 GB home graphics card now trains on 262,144 tokens in a single step, 128x the most that standard training fits, and holds ${qlora7b.figure} of a 7-billion-parameter model. Long-document training no longer needs a rented GPU cluster. The reason: past a hidden sequence length, the math on each layer takes longer than sliding the next layer in from ordinary computer RAM, so streaming weights in the background hides up to 98.9% of the transfer time. The same method reached 524,288 tokens on a single data-center GPU. Version 2 of the engine keeps GPU memory flat as the text grows: a memory check on ${FLAT_1_5B.check.layers_run} of ${FLAT_1_5B.check.total_layers} layers, not a full training step, peaked at ${gib(FLAT_1_5B.check.peak_vram_gib)} for ${tokens(FLAT_1_5B.check.seq_len)} tokens on a 1.5-billion-parameter model and ${gib(FLAT_7B.check.peak_vram_gib)} for ${tokens(FLAT_7B.check.seq_len)} tokens on the 7-billion one.`,
     implication:
       "Long-document AI training does not always require renting a cluster of eight $30,000 GPUs; once sequences cross a predictable length, cheap system RAM can act like extra GPU memory for free.",
-    caption: "Longest training sequence that fits, in tokens",
+    caption: "Longest full training step, in tokens. Memory checks have no bar.",
     rows: [
       {
         label: "Standard training on an 8 GB RTX 3060 Ti",
@@ -235,14 +247,23 @@ export const FIELD_NOTES: FieldNote[] = [
         receipt: qlora7b.id,
       },
       {
+        label: "The same 7-billion-parameter model on engine version 2, full step",
+        value: `${tokens(FLAT_7B.step.seq_len)} tokens`,
+        detail: `All ${FLAT_7B.step.total_layers} layers and a weight update, inside ${gib(FLAT_7B.step.peak_vram_gib)}.`,
+        bar: FLAT_7B.step.seq_len / H200_TOKENS,
+        receipt: FLAT_7B.id,
+      },
+      {
         label: "Single NVIDIA H200 (30B model)",
         value: "524,288 tokens",
         detail: "In 119.2 GiB, 98.94% of copy time hidden.",
         bar: 1,
         receipt: "osm-h200-524k",
       },
+      memoryCheck(FLAT_7B, "7-billion-parameter model"),
+      memoryCheck(FLAT_1_5B, "1.5-billion-parameter model"),
     ],
-    receipts: ["osm-h200-524k", "osm-h200-hidden", rtx262k, qlora7b.id],
+    receipts: ["osm-h200-524k", "osm-h200-hidden", rtx262k, qlora7b.id, FLAT_7B.id, FLAT_1_5B.id],
     paper: "The Quadratic Crossover",
     paperUrl: paperUrl("quadratic-crossover"),
     paperNote: `${ARCHIVE}. The Zenodo DOI releases after the Dec 14 cutoff.`,

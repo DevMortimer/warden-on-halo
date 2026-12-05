@@ -18,6 +18,7 @@ path, an email address, a token or an em or en dash, is left out.
 
 import hashlib
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -46,7 +47,7 @@ SPEC = T / "ft_gpt_oss_breakout"
 NATIVE = T / "hf-cloud-results" / "halo_native_ft" / "results"
 TWIN = T / "warden_receipt_twin_replay"
 # Receipts the first-scroll comparison quotes that are not among the fourteen judged entries.
-COMPARED = ("osm-8gb-7b-128k", "hast-v5")
+COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5")
 
 
 def clean(x):
@@ -689,6 +690,53 @@ def qlora_7b_receipt():
     }
 
 
+def flat_vram_receipt(rid, name, script, rows, how, v1):
+    """Version 2 of the engine on the 8 GB card: one full step, then longer lengths run on one or two layers to read peak memory.
+
+    The file records no stock run, so the stock line is quoted from the version 1 receipt of the same model.
+    """
+    path = SIBLINGS / "osmose" / "benchmarks" / name
+    d = json.loads(path.read_text())
+    ladder = sorted(d[rows], key=lambda e: e["seq_len"])
+    full = [e for e in ladder if e["optimizer_step_completed"]]
+    traces = [e for e in ladder if not e["optimizer_step_completed"]]
+    assert len(full) == 1 and traces and full[0]["seq_len"] < traces[0]["seq_len"]
+    step, top, model = full[0], traces[-1], ladder[0]["model_id"].split("/")[-1]
+    layers = step["total_layers"]
+    assert step["layers_run"] == layers and all(e["layers_run"] < e["total_layers"] == layers for e in traces)
+    for e in ladder:
+        assert e["status"] == "OK" and e["nvme_cleaned_up"] and math.isfinite(e["loss"]) and math.isfinite(e["grad_norm"])
+        assert e["peak_vram_gib"] < d["hardware"]["total_vram_gib"]
+    grew = round((top["peak_vram_gib"] - step["peak_vram_gib"]) * 1024)
+    checks = ", ".join(f"{e['peak_vram_gib']} GiB at {e['seq_len']:,} ({e['layers_run']} of {layers} layers)" for e in traces)
+    return {
+        "id": rid,
+        "source": source(path),
+        "also": [v1["source"]],
+        "group": "osmose",
+        "figure": f"{top['peak_vram_gib']} GiB",
+        "claim": f"peak GPU memory at {top['seq_len']:,} tokens of {model} on an 8 GB RTX 3060 Ti, "
+                 f"measured on {top['layers_run']} of {layers} layers (a memory check, not a full training step)",
+        "plain": f"Version 2 of the engine works through the sequence in {step['tile_tokens']:,}-token tiles, so GPU memory stays flat as the sequence grows. "
+                 f"{model} {how} ran one full step at {step['seq_len']:,} tokens: all {layers} layers, forward, backward and a weight update. "
+                 "Longer lengths ran 1 or 2 layers, forward and backward, to read peak memory.",
+        "hw": "3060ti",
+        "stock": f"{v1['stock']} (from receipt {v1['id']})",
+        "patched": f"Full step at {step['seq_len']:,} tokens: {step['peak_vram_gib']} GiB peak GPU, {step['step_seconds']:,.0f} s. "
+                   f"Memory checks: {checks}. +{grew} MiB across {top['seq_len'] // step['seq_len']}x the length.",
+        "baseline": v1["baseline"],
+        "check": f"Full step loss {step['loss']} and gradient norm {step['grad_norm']}, both finite. Every memory check returned a finite loss and gradient norm. "
+                 f"At {top['seq_len']:,} tokens {top['overlap_efficiency'] * 100:.2f}% of copy time was hidden behind compute.",
+        "caveat": f"Only the {step['seq_len']:,}-token run is a completed training step. The longer runs are memory checks on 1 or 2 of {layers} layers with no weight update: "
+                  f"they show the memory fits, not that a full step ran. Projected from the {top['layers_run']} measured layer, a full step at {top['seq_len']:,} tokens "
+                  f"would take about {top['extrapolated_full_step_seconds'] / 3600:.1f} hours. Batch 1, random token ids.",
+        "command": f"python benchmarks/{script} --nvme-dir ./nvme_ring",
+        "command_note": f"Needs a CUDA GPU with 8 GB, {ladder[0]['model_id']} and an NVMe drive with {max(e['nvme_file_gib'] for e in ladder)} GiB free.",
+        "partners": [],
+        "raw": {"hardware": d["hardware"], "ladder": ladder},
+    }
+
+
 def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
     rows, receipts = [], []
@@ -865,7 +913,10 @@ def fixtures(guards, cheat):
     for rid in SUPERSEDED:
         del data["receipts"][rid]
     opt_rows, opt_receipts = opt_tracks()
-    extras = [memo_receipt(), sqlite_unseen_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), qlora_7b_receipt()]
+    v1_7b = qlora_7b_receipt()
+    extras = [memo_receipt(), sqlite_unseen_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), v1_7b,
+              flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
+              flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"])]
     for extra in extras:
         assert extra["id"] not in data["receipts"], extra["id"]
         data["receipts"][extra["id"]] = extra

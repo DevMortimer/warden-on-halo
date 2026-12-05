@@ -1,4 +1,5 @@
 import { FIXTURES, type Receipt } from "./fixtures";
+import { FLAT_1_5B, FLAT_7B, flatVram } from "./flat-vram";
 
 export interface Lane {
   name: string;
@@ -21,7 +22,15 @@ export interface Matchup {
   /** The receipt behind the row's bars, whose source file ships with the page. */
   receipt: string;
   /** Further figures of the same kind, each with its own receipt. */
-  also: { receipt: string; text: string }[];
+  also: Aside[];
+  alsoLabel?: string;
+  /** Figures of a weaker kind than the bars, under a label that says so. */
+  checks?: { label: string; items: Aside[] };
+}
+
+export interface Aside {
+  receipt: string;
+  text: string;
 }
 
 interface BenchRaw {
@@ -41,6 +50,11 @@ const receipt = (id: string): Receipt => {
 };
 const whole = (n: number) => n.toLocaleString("en-US");
 const gainOf = (id: string) => (receipt(id).raw as BenchRaw).verdict.gain;
+
+const memoryCheck = ({ id, check }: ReturnType<typeof flatVram>, model: string): Aside => ({
+  receipt: id,
+  text: `${whole(check.seq_len)} tokens at ${check.peak_vram_gib.toFixed(3)} GiB, ${check.layers_run} of ${check.total_layers} layers, ${model}`,
+});
 
 function dataPrep(): Matchup {
   const id = "opt-hf-cpu";
@@ -89,6 +103,7 @@ function memoryWall(): Matchup {
     ours: { name: "Ours", value: `${whole(top.seq_len)} tokens`, share: 1 },
     note: `${whole(top.seq_len / fits)}x longer, inside ${top.step.peak_vram_gib.toFixed(2)} GiB.`,
     receipt: id,
+    alsoLabel: "Full training steps, every layer",
     also: [
       {
         receipt: "osm-8gb-262k",
@@ -98,7 +113,15 @@ function memoryWall(): Matchup {
         receipt: "osm-h200-524k",
         text: `${receipt("osm-h200-524k").figure} on one H200`,
       },
+      {
+        receipt: FLAT_7B.id,
+        text: `${whole(FLAT_7B.step.seq_len)} tokens on the 7B model, engine version 2`,
+      },
     ],
+    checks: {
+      label: "Memory checks, not full steps",
+      items: [memoryCheck(FLAT_7B, "7B model"), memoryCheck(FLAT_1_5B, "1.5B model")],
+    },
   };
 }
 

@@ -30,6 +30,24 @@ describe("stock against ours", () => {
       note: "128x longer, inside 7.08 GiB.",
       stock: { stop: "Out of memory at 2,048" },
     });
+    expect(MATCHUPS[1]?.also.map((a) => a.text)).toEqual([
+      "262,144 tokens on a 1.5B model",
+      "524,288 tokens on one H200",
+      "65,536 tokens on the 7B model, engine version 2",
+    ]);
+    expect(MATCHUPS[1]?.checks).toEqual({
+      label: "Memory checks, not full steps",
+      items: [
+        {
+          receipt: "osm-8gb-7b-v2-524k",
+          text: "524,288 tokens at 6.356 GiB, 1 of 28 layers, 7B model",
+        },
+        {
+          receipt: "osm-8gb-v2-1m",
+          text: "1,048,576 tokens at 4.989 GiB, 1 of 28 layers, 1.5B model",
+        },
+      ],
+    });
     expect(MATCHUPS[3]?.note).toBe("Seven open models, one GPU each, gained 14.5 to 45.3 points.");
     for (const m of MATCHUPS) {
       expect(bundledSource(m.receipt), m.id).toBeDefined();
