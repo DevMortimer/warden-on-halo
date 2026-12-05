@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FIELD_NOTES } from "@/data/field-notes";
 import { FIXTURES } from "@/data/fixtures";
 import { bundledSource, sources, verifyArtifact } from "@/lib/sha256";
 
@@ -22,6 +23,17 @@ describe("bundled source files", () => {
     expect(sizes).toEqual(ARTIFACTS.map((a) => a.bytes));
     expect(Math.max(...sizes)).toBeLessThanOrEqual(250_000);
     expect(sizes.reduce((sum, n) => sum + n, 0)).toBeLessThanOrEqual(4_000_000);
+  });
+
+  it("keeps the pp shorthand only inside byte-pinned evidence files that no page text quotes", () => {
+    const withPp = ARTIFACTS.filter((a) => /\bpp\b/.test(read(a.url).toString("utf8")));
+    expect(withPp.map((a) => a.url.replace("/receipts/", "")).sort()).toEqual([
+      "6c4897cbb59da14a.yaml",
+      "7979bff34745133c.yaml",
+      "bd2c9220096b65ee.yaml",
+      "e0f6d55e157336a2.yaml",
+    ]);
+    expect(JSON.stringify([FIXTURES, FIELD_NOTES])).not.toMatch(/\bpp\b/);
   });
 
   it("hashes every file to its recorded SHA-256 with WebCrypto", async () => {

@@ -3,7 +3,7 @@
 Usage: python3 scripts/process_liminal_art.py RAW_DIR [OUT_DIR]
 
 RAW_DIR holds one PNG per plate, named like the output: hero-horizon.png, note-001.png to
-note-005.png. Each plate is tone-mapped onto a ramp through the six page colours and drawn with
+note-007.png; only the plates it holds are redrawn (sky_plates.py draws note-006 and note-007). Each plate is tone-mapped onto a ramp through the six page colours and drawn with
 an ordered 8x8 Bayer dither between neighbouring steps of that ramp. Every pixel is a ramp colour,
 so the file is a small lossless palette WebP and the grain stays crisp at any zoom. The edges are
 dissolved in CSS (the liminal-art utility), not in the file. The result is deterministic: the same
@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "art"
-PLATES = ["hero-horizon", "note-001", "note-002", "note-003", "note-004", "note-005"]
+PLATES = ["hero-horizon", *(f"note-{n:03d}" for n in range(1, 8))]
 
 # Deep slate, cerulean, mid sky, zenith wash, mist, sunlit alabaster: the tokens in src/styles.css.
 PALETTE = np.array(
@@ -79,6 +79,8 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     total = 0
     for name in PLATES:
+        if not (raw_dir / f"{name}.png").is_file():
+            continue
         path = out_dir / f"{name}.webp"
         process(raw_dir / f"{name}.png").save(path, "WEBP", lossless=True, quality=100, method=6)
         total += path.stat().st_size

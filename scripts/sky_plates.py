@@ -1,0 +1,81 @@
+"""Draw the raw grayscale plates of the notes that have no generated art, ready for process_liminal_art.py.
+
+Usage: python3 scripts/sky_plates.py RAW_DIR
+
+Writes note-006.png (a thin mark standing on the horizon, read before anything moves) and
+note-007.png (many strata fanning out of one bright point, read once). Seeded, so the same
+call always gives the same PNG. Needs Pillow and NumPy.
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+W, H = 1280, 876
+HORIZON = round(H * 0.83)
+
+
+def fbm(seed: int, stretch: float = 1.0, octaves: int = 6) -> np.ndarray:
+    """Cloud noise in 0..1; stretch > 1 pulls the clouds out into horizontal banks."""
+    rng = np.random.default_rng(seed)
+    total, amp = np.zeros((H, W)), 1.0
+    for o in range(octaves):
+        gw, gh = 3 * 2**o, max(2, round(3 * 2**o / stretch))
+        grid = Image.fromarray(rng.random((gh, gw)).astype(np.float32), "F").resize((W, H), Image.BICUBIC)
+        total += amp * np.asarray(grid)
+        amp *= 0.5
+    total -= total.min()
+    return total / total.max()
+
+
+def sky_base() -> np.ndarray:
+    y = np.linspace(0, 1, H)[:, None] * np.ones((1, W))
+    sky = 0.50 + 0.48 * np.clip(y / (HORIZON / H), 0, 1) ** 0.8
+    ground = 0.97 - 0.05 * np.clip((y - HORIZON / H) / (1 - HORIZON / H), 0, 1)
+    return np.where(y < HORIZON / H, sky, ground)
+
+
+def plate_006() -> np.ndarray:
+    tone = sky_base()
+    above = np.arange(H)[:, None] < HORIZON
+    tone = tone + above * (fbm(6, stretch=4.0) - 0.5) * 0.34
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    mark_x, top = 0.84 * W, 0.30 * H
+    halo = np.exp(-(((x - mark_x) / (0.16 * W)) ** 2)) * above * 0.16
+    tone = tone + halo
+    mark = (np.abs(x - mark_x) < 3) & (y > top) & (y < HORIZON)
+    tone = np.where(mark, 0.18, tone)
+    reflection = (np.abs(x - mark_x) < 2) & (y >= HORIZON) & (y < HORIZON + 0.4 * (HORIZON - top))
+    fade = 0.18 + 0.7 * (y - HORIZON) / (0.4 * (HORIZON - top))
+    tone = np.where(reflection, np.clip(fade, 0, 0.95), tone)
+    return np.clip(tone, 0, 1)
+
+
+def plate_007() -> np.ndarray:
+    tone = sky_base()
+    above = np.arange(H)[:, None] < HORIZON
+    tone = tone + above * (fbm(7, stretch=3.0) - 0.5) * 0.22
+    x = np.arange(W)[None, :] - W / 2
+    y = HORIZON - np.arange(H)[:, None]
+    angle = np.arctan2(np.maximum(y, 1e-3), x)
+    wobble = (fbm(8, stretch=1.0, octaves=4) - 0.5) * 0.9
+    rays = np.sin(angle * 23 + wobble * 6) * 0.5 + 0.5
+    reach = np.exp(-np.hypot(x, y) / (0.55 * W))
+    tone = tone + above * (rays**3 - 0.2) * 0.42 * reach
+    glow = np.exp(-(np.hypot(x, y) / (0.09 * W)) ** 2) * 0.35
+    return np.clip(tone + glow * above, 0, 1)
+
+
+def main() -> None:
+    out = Path(sys.argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    for name, plate in (("note-006", plate_006), ("note-007", plate_007)):
+        Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
+        print(f"{name}.png")
+
+
+if __name__ == "__main__":
+    main()

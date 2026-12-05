@@ -49,8 +49,6 @@ export interface FieldNote {
   timeline?: NoteMoment[];
   /** A receipt whose bundled source file the reader can hash under the figure. */
   verify?: string;
-  /** The sky plate, when the note has none of its own. */
-  plate?: string;
   receipts: string[];
   paper?: string;
   paperUrl?: string;
@@ -349,7 +347,6 @@ function tamperNote(): FieldNote {
       },
     ],
     verify: id,
-    plate: "note-003",
     receipts: [id],
   };
 }
@@ -420,7 +417,6 @@ function grpoNote(): FieldNote {
       },
     ],
     verify: id,
-    plate: "note-002",
     receipts: [id],
   };
 }

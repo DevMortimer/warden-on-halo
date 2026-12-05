@@ -101,7 +101,7 @@ export function FieldNote({ note }: { note: Note }) {
       <div className="relative">
         <LiminalArt
           lazy
-          name={note.plate ?? anchor}
+          name={anchor}
           className="inset-x-0 bottom-24 top-36 opacity-[0.18] [--drift:24px] md:inset-y-0 md:left-auto md:w-[62%] md:opacity-30"
         />
         <div className={cn(COLUMNS, "relative gap-y-6 pb-8 pt-32 md:pt-44")}>
