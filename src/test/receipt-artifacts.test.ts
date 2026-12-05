@@ -31,14 +31,9 @@ describe("bundled source files", () => {
     expect(sizes.reduce((sum, n) => sum + n, 0)).toBeLessThanOrEqual(4_000_000);
   });
 
-  it("keeps the pp shorthand only inside byte-pinned evidence files that no page text quotes", () => {
+  it("keeps the pp shorthand out of every bundled file and every page text", () => {
     const withPp = ARTIFACTS.filter((a) => /\bpp\b/.test(read(a.url).toString("utf8")));
-    expect(withPp.map((a) => a.url.replace("/receipts/", "")).sort()).toEqual([
-      "6c4897cbb59da14a.yaml",
-      "7979bff34745133c.yaml",
-      "bd2c9220096b65ee.yaml",
-      "e0f6d55e157336a2.yaml",
-    ]);
+    expect(withPp.map((a) => a.url)).toEqual([]);
     expect(JSON.stringify([FIXTURES, FIELD_NOTES])).not.toMatch(/\bpp\b/);
   });
 

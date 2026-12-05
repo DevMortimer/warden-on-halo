@@ -559,7 +559,7 @@ OPT = [  # track, model, the one branch that is judged, the official compare.py 
     ("opt-inkling", "Inkling 2 Mini", "opt-inkling-gpu-sft-v2", ("benchmarks/result.json",)),
 ]
 # Follow-up GPU branches. Each is staged for a run and has no official result of its own, which opt_tracks checks.
-PILOTS = {"opt-hf": "origin/opt-hf-qwen3-unpad-pilot", "opt-gemma": "opt-gemma-gpu-flce-pilot",
+PILOTS = {"opt-hf": "opt-hf-qwen3-unpad-pilot", "opt-gemma": "opt-gemma-gpu-flce-pilot",
           "opt-mistral": "opt-mistral-gpu-pilot", "opt-gpt-oss": "opt-gpt-oss-gpu-sinks-pilot"}
 
 
