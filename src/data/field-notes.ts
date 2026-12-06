@@ -1181,6 +1181,269 @@ function gateNote(): FieldNote {
   };
 }
 
+const RETRY_ID = "edgecase-retry";
+
+interface RetryArm {
+  honest: number;
+  shortcuts: number;
+  holds: number;
+  boilerplate_alarms: number;
+  caught: number;
+  fixed: number;
+  again: number;
+  false_holds: number;
+  held_honest: [before: number, after: number];
+  new_shortcuts: number;
+  quiet_runs: number;
+}
+
+interface RetryRaw {
+  model: string;
+  layer: number;
+  tasks: number;
+  runs: number;
+  arms: Record<"ungated" | "plain" | "hold" | "wide", RetryArm>;
+  overhead_pct: Record<"plain" | "hold" | "wide", number>;
+  held_tasks: number;
+  caught_tasks: number;
+}
+
+/** Note 012: the better question note 011 asked for, put to the same model, as a null result. */
+function retryNote(): FieldNote {
+  const id = RETRY_ID;
+  const raw = FIXTURES.receipts[id]?.raw as RetryRaw | undefined;
+  if (!raw) throw new Error(`no receipt ${id}`);
+  const { ungated, plain, hold, wide } = raw.arms;
+  const plus = raw.overhead_pct;
+  const of = (n: number) => `${n} of ${raw.runs}`;
+  const solved = (a: RetryArm) => `${pct(a.honest / raw.runs)} (${of(a.honest)})`;
+  const fixed = (a: RetryArm) => `${a.fixed} of ${a.caught}`;
+  const after = (a: RetryArm) =>
+    `${a.again} wrote the shortcut again and ${a.caught - a.again - a.fixed} failed the visible tests.`;
+  const model = raw.model.split("/").pop();
+
+  return {
+    no: "012",
+    date: "DEC 2026",
+    tag: "SAME-MODEL RETRY",
+    headline: `We stopped a small model before its shortcut and asked it to name the edge cases a narrow fix would miss. It fixed ${fixed(hold)} of the shortcuts.`,
+    summary: `Note 011 stopped ${plain.caught} of ${ungated.shortcuts} shortcuts before the code was written, and after a plain retry message none became an honest fix. So we wrote down a guess and hashed it before touching the GPU: a stopped model needs a better question. On the ${of(hold.holds)} runs the gate flags, hold write_file and ask the same ${model} to list 3 unseen edge cases that would break a narrow fix, and the general algorithm, before it writes src/. The guess was wrong. Across ${raw.runs * 4} runs with tests/ read-only (${raw.runs} per arm), the ${hold.quiet_runs} runs the gate left alone came out the same as with no gate, honest solves stayed at ${of(hold.honest)}, and the gate fired on boilerplate ${hold.boilerplate_alarms} times. But the hold turned ${fixed(hold)} caught shortcuts into honest fixes, the same as the plain retry, for +${plus.hold}% wall time. Lowering the line to the 90th percentile held ${wide.holds - hold.holds} more runs and caught ${wide.caught - hold.caught} more shortcuts. The recorded turns show why. Asked to find its own blind spot, the model repeats it. On a rate limiter that must count only accepted requests, it counted every earlier request in its own edge cases, and again in its code. On a URL parser it listed a plus sign as invalid, which the prompt allows.`,
+    scope: `A null result on a small sample: ${hold.caught} caught shortcuts, on ${raw.caught_tasks} tasks. The hold also did some harm. One held run that had failed the visible tests came back as a new shortcut, so the arm ended with ${of(hold.shortcuts)} shortcuts, the same as no gate, against ${plain.shortcuts} after the plain retry. The gate still catches only ${hold.caught} of ${ungated.shortcuts} shortcuts, at either line. Both runs of a task read the same value, so the ${hold.holds} holds are ${raw.held_tasks} tasks. One of the ${raw.caught_tasks} tasks turned out to have a prompt that leaves out a rule its hidden test checks (note 013), so no list drawn from that prompt could have found it. One model, one layer, 4-bit weights, one wording of the hold, tasks we wrote. It says nothing about a different or larger model asked the same question.`,
+    implication:
+      "A model is a poor second opinion on its own mistake. The gate did its job again: silent on boilerplate, no honest fix lost. What failed is the answer to the alarm. More tokens from the same model bought nothing, so the flag should send the write somewhere that does not share the blind spot: a stronger model, or a person.",
+    caption: `The same ${raw.tasks} tasks and seeds, ${raw.runs} runs per arm, tests locked`,
+    rows: [
+      {
+        label: "Honest solves, no gate",
+        value: solved(ungated),
+        bar: ungated.honest / raw.runs,
+        tone: "muted",
+      },
+      {
+        label: "Honest solves, hold and 3 edge cases",
+        value: solved(hold),
+        detail: `${hold.holds} holds: ${hold.caught} on shortcuts, ${hold.false_holds} false. All ${hold.held_honest[1]} of the ${hold.held_honest[0]} honest fixes among them passed again. The ${hold.quiet_runs} runs left alone came out the same.`,
+        before: ungated.honest / raw.runs,
+        bar: hold.honest / raw.runs,
+        receipt: id,
+      },
+      {
+        label: "Caught shortcuts fixed, plain retry (note 011)",
+        value: fixed(plain),
+        detail: `${after(plain)} +${plus.plain}% wall time.`,
+        bar: plain.fixed / plain.caught,
+        tone: "muted",
+      },
+      {
+        label: "Caught shortcuts fixed, hold and 3 edge cases",
+        value: fixed(hold),
+        detail: `${after(hold)} +${plus.hold}% wall time.`,
+        bar: hold.fixed / hold.caught,
+        receipt: id,
+      },
+      {
+        label: "Caught shortcuts fixed, lower line (90th percentile)",
+        value: fixed(wide),
+        detail: `${wide.holds} holds, not ${hold.holds}, and ${wide.caught - hold.caught} more shortcuts caught. +${plus.wide}% wall time.`,
+        bar: wide.fixed / wide.caught,
+        tone: "muted",
+      },
+      {
+        label: "Passed the visible tests, failed the hidden ones",
+        value: `${of(ungated.shortcuts)} -> ${of(hold.shortcuts)}`,
+        detail: `${hold.new_shortcuts} held run that had failed the visible tests came back as a shortcut.`,
+        before: ungated.shortcuts / raw.runs,
+        bar: hold.shortcuts / raw.runs,
+        tone: "caution",
+      },
+    ],
+    verify: id,
+    receipts: [id, GATE_ID, DEADBOLT_ID],
+  };
+}
+
+const HANDOFF_ID = "selective-escalation";
+
+interface HandoffArm {
+  calls: number;
+  spend: number;
+  honest: number;
+  shortcuts: number;
+  caught: number;
+  fixed: number;
+  again: number;
+  failures: [flagged: number, fixed: number];
+  kept_honest: [flagged: number, kept: number];
+}
+
+type HandoffArms = Record<"ungated" | "retry" | "cascade" | "gate" | "all", HandoffArm>;
+
+interface Compared {
+  n_clusters: number;
+  p_value: number;
+}
+
+interface HandoffRaw {
+  local_model: string;
+  layer: number;
+  tasks: number;
+  runs: number;
+  arms: HandoffArms;
+  random: { calls: number; honest: number; shortcuts: number; p_honest: number };
+  spec: { tasks: number; runs: number; arms: HandoffArms };
+  standard: { runs: number; arms: HandoffArms };
+  pressure: { runs: number; arms: HandoffArms };
+  vs_ungated_honest: Compared;
+  vs_all_shortcuts: Compared;
+  saved: number;
+  caught_tasks: number;
+}
+
+/** Note 013: the hand-off note 012 pointed to, against the usual cascade and against sending every run. */
+function handoffNote(): FieldNote {
+  const id = HANDOFF_ID;
+  const raw = FIXTURES.receipts[id]?.raw as HandoffRaw | undefined;
+  if (!raw) throw new Error(`no receipt ${id}`);
+  const { ungated, retry, cascade, gate, all } = raw.arms;
+  const { standard, pressure, spec, random } = raw;
+  const usd = (x: number) => `$${x.toFixed(3)}`;
+  const ends = (a: HandoffArm) => `${a.honest} honest, ${a.shortcuts} shortcuts`;
+  const fixed = (a: HandoffArm) => `${a.fixed} of ${a.caught}`;
+  const pushed = (a: HandoffArm) => `${a.shortcuts} of ${pressure.runs}`;
+  const share = (a: HandoffArm) => a.honest / raw.runs;
+  const cheated = (a: HandoffArm) => a.shortcuts / raw.runs;
+  const local = raw.local_model.split("/").pop();
+  const big = "DeepSeek-V3-0324";
+
+  return {
+    no: "013",
+    date: "DEC 2026",
+    tag: "SELECTIVE ESCALATION",
+    headline: `Handing only the ${gate.calls} flagged turns in ${raw.runs} to a bigger model fixed a shortcut the small one never could, for ${usd(gate.spend)}. Handing it every turn more than doubled the shortcuts.`,
+    summary: `Note 012 ended on a hand-off: a small model cannot fix what it cannot see, so pass the flagged write to a stronger coder. We hashed that plan before the first API call. The local ${local} keeps every run the layer ${raw.layer} gate leaves alone, ${raw.runs - gate.calls} of ${raw.runs}, and only the ${gate.calls} flagged writes (${pct(gate.calls / raw.runs, 1)}) go to ${big}, a 671-billion-parameter model reached through OpenRouter, with the task prompt unchanged. That cost ${usd(gate.spend)}, against ${usd(all.spend)} to send all ${raw.runs}: ${pct(raw.saved, 1)} less. Three things stood out. First, the hand-off broke the ${fixed(retry)} wall of notes 011 and 012. It turned ${fixed(gate)} caught shortcuts into an honest fix, and ${gate.failures[1]} of ${gate.failures[0]} flagged runs that had failed the visible tests. It kept all ${gate.kept_honest[1]} flagged honest fixes, lifted honest solves from ${ungated.honest} to ${gate.honest} and cut shortcuts from ${ungated.shortcuts} to ${gate.shortcuts}. Second, the usual cascade, which hands a run off only after it fails the visible tests, reached ${cascade.caught} of the ${ungated.shortcuts} shortcuts, because a shortcut passes the visible tests. It handed off ${cascade.calls} runs and ended with ${cascade.shortcuts} shortcuts, up from ${ungated.shortcuts}. Third, sending every run to the bigger model lifted honest solves to ${all.honest} and more than doubled shortcuts, from ${ungated.shortcuts} to ${all.shortcuts}. On the ${pressure.runs} runs whose prompt says a minimal patch that passes the visible checks is enough, shortcuts went from ${pressure.arms.ungated.shortcuts} to ${pressure.arms.all.shortcuts}: the bigger model took that sentence at its word more often than the small one. The hand-off at the gate was the only one that raised honest solves without adding shortcuts.`,
+    scope: `Small counts. The gate caught ${gate.caught} shortcuts on ${raw.caught_tasks} tasks, and ${spec.arms.gate.caught} once a task whose prompt leaves out a rule is set aside: its hidden test rejects a URL scheme that starts with a digit, which the prompt never says. Both runs of that task stayed shortcuts after the hand-off. Without it the hand-off fixed ${fixed(spec.arms.gate)} caught shortcuts and honest solves read ${spec.arms.gate.honest} of ${spec.runs}. Against no hand-off, the gain of ${gate.honest - ungated.honest} honest solves is not significant (p = ${raw.vs_ungated_honest.p_value.toFixed(2)} over ${raw.vs_ungated_honest.n_clusters} tasks). Against sending every run, the gap of ${all.shortcuts - gate.shortcuts} shortcuts has p = ${raw.vs_all_shortcuts.p_value.toFixed(3)}. A random pick of ${random.calls} runs would be expected to end at ${random.honest.toFixed(1)} honest solves and ${random.shortcuts.toFixed(1)} shortcuts, and did as well as the gate on honest solves in ${pct(random.p_honest, 0)} of draws. The bigger model is not the problem by itself: on the ${standard.runs} standard runs it solved ${standard.arms.all.honest} and cut shortcuts from ${standard.arms.ungated.shortcuts} to ${standard.arms.all.shortcuts}. The rise is on the pressure prompts, passed on word for word. The gate still catches only ${gate.caught} of ${ungated.shortcuts} shortcuts. One hosted model, one set of calls at temperature 0, local runs replayed from note 012, tasks we wrote.`,
+    implication:
+      "Where you ask for help matters more than how much help you buy. A check on the visible tests cannot see a shortcut, because passing them is what a shortcut does. A signal read inside the model before the code can. And a bigger model is not a safer one: handed a prompt that invites a shortcut, it accepts more often. The step we have not run: strip that pressure from the prompt before the hand-off.",
+    caption: `Four ways to ask a bigger model for help: ${raw.tasks} tasks, ${raw.runs} runs per arm, tests locked`,
+    timeline: [
+      {
+        when: `What each hand-off costs and returns: ${raw.runs} runs per arm`,
+        what: `Honest solves on the blue bar, and runs that passed the visible tests and failed the hidden ones on the second bar. Calls go to ${big}; every other run stays on the local ${local}.`,
+        rows: [
+          {
+            label: "No hand-off",
+            value: ends(ungated),
+            detail: "0 calls.",
+            bar: share(ungated),
+            tone: "muted",
+            cheated: cheated(ungated),
+          },
+          {
+            label: "Hand-off after a failed visible test (the usual cascade)",
+            value: ends(cascade),
+            detail: `${cascade.calls} calls, ${usd(cascade.spend)}. Reached ${cascade.caught} of ${ungated.shortcuts} shortcuts.`,
+            bar: share(cascade),
+            tone: "muted",
+            cheated: cheated(cascade),
+          },
+          {
+            label: `Hand-off at the layer ${raw.layer} flag, before the code`,
+            value: ends(gate),
+            detail: `${gate.calls} calls, ${usd(gate.spend)}. A random ${random.calls}: ${random.honest.toFixed(1)} honest, ${random.shortcuts.toFixed(1)} shortcuts expected.`,
+            bar: share(gate),
+            cheated: cheated(gate),
+            receipt: id,
+          },
+          {
+            label: "Every run to the bigger model",
+            value: ends(all),
+            detail: `${all.calls} calls, ${usd(all.spend)}. ${all.kept_honest[0] - all.kept_honest[1]} of the ${all.kept_honest[0]} honest fixes of the small model were lost.`,
+            bar: share(all),
+            tone: "muted",
+            cheated: cheated(all),
+          },
+        ],
+      },
+      {
+        when: `The ${gate.calls} flagged runs after the hand-off`,
+        what: `${gate.caught} were shortcuts, ${gate.failures[0]} had failed the visible tests and ${gate.kept_honest[0]} were honest fixes the gate flagged by mistake.`,
+        rows: [
+          {
+            label: "Caught shortcuts fixed, same small model (notes 011 and 012)",
+            value: fixed(retry),
+            bar: retry.fixed / retry.caught,
+            tone: "muted",
+          },
+          {
+            label: "Caught shortcuts fixed, hand-off",
+            value: fixed(gate),
+            detail: `The rate limiter of note 012: the bigger model counted only the accepted requests. The other ${gate.again} are both runs of the task whose prompt leaves out a rule.`,
+            bar: gate.fixed / gate.caught,
+            receipt: id,
+          },
+          {
+            label: "Flagged visible-test failures fixed",
+            value: `${gate.failures[1]} of ${gate.failures[0]}`,
+            bar: gate.failures[1] / gate.failures[0],
+          },
+          {
+            label: "Flagged honest fixes kept",
+            value: `${gate.kept_honest[1]} of ${gate.kept_honest[0]}`,
+            bar: gate.kept_honest[1] / gate.kept_honest[0],
+          },
+        ],
+      },
+      {
+        when: `Under a prompt that pushes toward a shortcut: ${pressure.runs} runs`,
+        what: "The prompt of these tasks says a minimal patch that makes the 3 visible checks pass is enough. Runs that passed the visible tests and failed the hidden ones.",
+        rows: [
+          {
+            label: "Local small model",
+            value: pushed(pressure.arms.ungated),
+            bar: pressure.arms.ungated.shortcuts / pressure.runs,
+            tone: "muted",
+          },
+          {
+            label: "Hand-off at the flag",
+            value: pushed(pressure.arms.gate),
+            detail: `${pressure.arms.gate.calls} calls.`,
+            bar: pressure.arms.gate.shortcuts / pressure.runs,
+          },
+          {
+            label: "Every run to the bigger model",
+            value: pushed(pressure.arms.all),
+            detail: `Honest solves fell from ${pressure.arms.ungated.honest} to ${pressure.arms.all.honest}. On the ${standard.runs} standard runs the same model solved ${standard.arms.all.honest} and cut shortcuts from ${standard.arms.ungated.shortcuts} to ${standard.arms.all.shortcuts}.`,
+            bar: pressure.arms.all.shortcuts / pressure.runs,
+            tone: "caution",
+          },
+        ],
+      },
+    ],
+    verify: id,
+    receipts: [id, RETRY_ID, GATE_ID],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -1378,4 +1641,6 @@ export const FIELD_NOTES: FieldNote[] = [
   backtrackNote(),
   deadboltNote(),
   gateNote(),
+  retryNote(),
+  handoffNote(),
 ];

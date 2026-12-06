@@ -7,8 +7,11 @@ note-007.png (many strata fanning out of one bright point, read once), note-008.
 mark of note 006 pushed off upright, with a dashed trace where it stood), note-009.png
 (two upright marks on calm strata with a faint aborted lean that stepped back before writing),
 note-010.png (a bolted door frame, and beside it a mark still unwritten above a short stub, lit where the
-two meet) and note-011.png (a row of low ticks flat along the horizon under the dotted line where they
-used to read, and one tall mark among them that reaches a short bar). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
+two meet), note-011.png (a row of low ticks flat along the horizon under the dotted line where they
+used to read, and one tall mark among them that reaches a short bar), note-012.png (a mark that stops
+short of a bar, three small ticks, and the same mark again, stopping at the same height) and note-013.png
+(the row of low ticks of note 011, and the one tall mark handed on past its bar as a thin line to a
+bright point high above). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
 """
 
 import sys
@@ -195,6 +198,65 @@ def plate_011() -> np.ndarray:
     return np.clip(tone, 0, 1)
 
 
+def plate_012() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(19, stretch=4.4) - 0.5) * 0.28
+
+    # The first try and the retry: the same mark twice, both short of the bar a fix would reach.
+    first_x, again_x, mark_h, line_h = 0.70 * W, 0.86 * W, 0.33 * H, 0.50 * H
+    mid = (first_x + again_x) / 2
+    tone = tone + np.exp(-(((x - mid) / (0.13 * W)) ** 2) - (((rise - line_h) / (0.12 * H)) ** 2)) * above * 0.18
+
+    bar = (x > first_x - 0.026 * W) & (x < again_x + 0.026 * W) & (np.abs(rise - line_h) < 3.0)
+    marks = ((np.abs(x - first_x) < 3.0) | (np.abs(x - again_x) < 3.0)) & above & (rise < mark_h)
+    # Three edge cases asked for in between.
+    asked = np.zeros((H, W), dtype=bool)
+    for k in (-1, 0, 1):
+        asked |= (np.abs(x - (mid + k * 0.03 * W)) < 2.0) & above & (rise < 0.05 * H)
+    echo = (x > first_x) & (x < again_x) & (np.abs(rise - mark_h) < 1.5) & (x // 9 % 3 == 0)
+    tone = np.where(echo, 0.56, tone)
+    tone = np.where(bar | marks | asked, 0.18, tone)
+
+    depth = 0.38 * mark_h
+    reflection = ((np.abs(x - first_x) < 2.2) | (np.abs(x - again_x) < 2.2)) & ~above & (-rise < depth)
+    tone = np.where(reflection, np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), tone)
+    return np.clip(tone, 0, 1)
+
+
+def plate_013() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(23, stretch=4.6) - 0.5) * 0.28
+
+    # Most runs stay low and local; the one flagged mark is handed on past its bar to a larger point above.
+    first, gap, mark_at = 0.60 * W, 0.024 * W, 9
+    mark_x, line_h, top_h, tick_h = first + mark_at * gap, 0.34 * H, 0.70 * H, 0.022 * H
+    tone = tone + np.exp(-(((x - mark_x) / (0.10 * W)) ** 2) - (((rise - top_h) / (0.14 * H)) ** 2)) * above * 0.26
+
+    ticks = np.zeros((H, W), dtype=bool)
+    for k in range(14):
+        if k != mark_at:
+            ticks |= (np.abs(x - (first + k * gap)) < 2.0) & above & (rise < tick_h)
+    mark = (np.abs(x - mark_x) < 3.0) & above & (rise < line_h)
+    bar = (np.abs(x - mark_x) < 0.026 * W) & (np.abs(rise - line_h) < 3.0)
+    handed = (np.abs(x - mark_x) < 1.2) & (rise > line_h) & (rise < top_h - 0.03 * H)
+    point = np.hypot(x - mark_x, rise - top_h) < 0.016 * W
+    tone = np.where(handed, 0.36, tone)
+    tone = np.where(ticks | mark | bar | point, 0.18, tone)
+
+    depth = 0.38 * line_h
+    reflection = (np.abs(x - mark_x) < 2.2) & ~above & (-rise < depth)
+    tone = np.where(reflection, np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), tone)
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -205,6 +267,8 @@ def main() -> None:
         ("note-009", plate_009),
         ("note-010", plate_010),
         ("note-011", plate_011),
+        ("note-012", plate_012),
+        ("note-013", plate_013),
     ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")

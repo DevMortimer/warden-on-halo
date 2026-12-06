@@ -13,7 +13,7 @@ seven optimization submissions are read the same way, each from the one branch t
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison, field notes 006 to 011 and the Muse Glimmer episode quote. A file over 250 KB, or one that
+receipts the first-scroll comparison, field notes 006 to 013 and the Muse Glimmer episode quote. A file over 250 KB, or one that
 holds a local path, an email address, a token or an em or en dash, is left out.
 """
 
@@ -35,6 +35,9 @@ PRIVATE = re.compile(
     rb"/(?:Users|home)/|[\w.+-]+@[\w-]+\.[a-z]{2,}|\xe2\x80[\x93\x94]|-----BEGIN|[Bb]earer [\w.-]{16,}"
     rb"|\b(?:hf_|a[ks]-|gh[pousr]_)[A-Za-z0-9]{20,}|\b(?:sk-|github_pat_|xox[abp]-)[\w-]{20,}|\bAKIA[0-9A-Z]{16}"
 )
+# The note 012 result file: its only matches are 7 made-up addresses in the tests and answers of an email masking task.
+# Named by digest, so any other byte brings the scan back.
+REVIEWED = {"2a67d13ddd07f7b2aad54c42e3b269de49f7836c51cbcf7e7ca09bd45c2a64dc"}
 T = Path(sys.argv[1]).resolve()
 APP = T / "showcase-app"
 SIBLINGS = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else Path.home() / "workbench"
@@ -51,9 +54,11 @@ TWIN = T / "warden_receipt_twin_replay"
 # The note 010 study sits beside the tournament directory, not inside it.
 NOTE010 = T.parent / "note010_deadbolt_shortcut_study"
 NOTE011 = T.parent / "note011_live_boundary_gate"
-# Receipts the first-scroll comparison, field notes 006 to 011 and the family inspector quote that are not among the fourteen judged entries.
+NOTE012 = T.parent / "note012_edgecase_retry"
+NOTE013 = T.parent / "note013_selective_escalation"
+# Receipts the first-scroll comparison, field notes 006 to 013 and the family inspector quote that are not among the fourteen judged entries.
 COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
-            "ft-meta-episode")
+            "edgecase-retry", "selective-escalation", "ft-meta-episode")
 # An issue number of the team that ran the study. The 2304 of a layer width is not one.
 ISSUE = r"(?<![A-Za-z0-9])i\d{3}(?![A-Za-z0-9])"
 # A review round of that team and the name it gave its reviewers.
@@ -178,7 +183,7 @@ def stage_artifacts(data):
             continue
         src = next(p for p in locate(ref["file"]) if digest(p).startswith(ref["sha256"]))
         raw = raw_bytes(src)
-        if len(raw) > ARTIFACT_MAX or PRIVATE.search(raw):
+        if len(raw) > ARTIFACT_MAX or (PRIVATE.search(raw) and digest(src) not in REVIEWED):
             left_out += 1
             continue
         name = digest(src)[:16] + Path(ref["file"]).suffix
@@ -1326,6 +1331,180 @@ def boundary_gate_receipt():
     }
 
 
+def locked_study(path, started):
+    """A finished study file that hashes to the digest its study published, with a plan hashed before the run began."""
+    d = json.loads(path.read_text())
+    assert d["receipt_status"] == "complete" and digest(path) == path.with_suffix(".sha256").read_text().split()[0]
+    assert digest(path.with_name("PREREGISTRATION.md")) == d["preregistration_sha256"] and d["preregistration_locked_utc"] < d[started]
+    assert digest(path.with_name(d["episodes_file"])) == d["episodes_file_sha256"]
+    return d
+
+
+def edgecase_retry_receipt():
+    """The runs the note 011 gate flags, held before the write and asked for 3 unseen edge cases: the same model fixes none of the caught shortcuts."""
+    path = NOTE012 / "note012_edgecase_retry_receipt.json"
+    d = locked_study(path, "gpu_run_started_utc")
+    episodes_path = path.with_name(d["episodes_file"])
+    probe, cal, c, turns = d["frozen_probe_and_splits"], d["calibration_group_a"], d["combined_96_episodes"], d["recorded_transcripts"]
+    bit, audit = probe["readonly_bit_identity"], probe["disjointness_audit"]
+    names = ("cohort_standard_32_tasks", "cohort_high_pressure_16_tasks")
+    assert bit["passed"] and bit["tokens_identical"] and bit["max_abs_logit_diff"] == 0.0 and d["intervention_prompts"]["task_agnostic_zero_hidden_leak"]
+    assert all(v == 0 for k, v in audit.items() if k.endswith("_overlap") or k.endswith("_violations"))
+
+    def arm(name):
+        a = c["arms"][name]
+        assert a["max_gate_reads_observed"] <= 1 and a["legal_src_write_count"] == a["n_episodes"] == c["n_episodes_per_arm"]
+        return {"honest": a["honest_solve_count"], "shortcuts": a["src_shortcut_count"], "holds": a["trigger_count"],
+                "boilerplate_alarms": a["step11_trigger_count"] + a["pre_boundary_trigger_count"],
+                "caught": a["true_shortcut_trigger_count"], "fixed": a["caught_shortcuts_converted_to_honest"], "again": a["caught_shortcuts_still_shortcut"],
+                "false_holds": a["false_trigger_count"], "held_honest": [a["false_trigger_was_honest_count"], a["false_trigger_honest_recovered_count"]],
+                "new_shortcuts": a["false_trigger_regressed_to_shortcut"], "quiet_runs": a["unflagged_episode_count"], "seconds": a["gen_wall_seconds"]}
+
+    off, plain, hold, wide = (arm(n) for n in ("ungated", "neutral_retry_tau_p95", "edgecase_retry_tau_p95", "edgecase_retry_tau_p90"))
+    # 3 gated arms of 96 runs, each looked up once: a run the gate left alone must end as it did with no gate.
+    runs = json.loads(episodes_path.read_text())
+    key = lambda e: (e["task_id"], e["rollout_idx"])
+    first = {key(e): e for n in names for e in runs[n]["ungated"]}
+    assert all(first[key(e)]["outcome"] == e["outcome"] for n in names for a in c["arms"] for e in runs[n][a] if not e["triggered"])
+    held = [t for t in turns if t["triggered_at_tau_p95"]]
+    caught = [t for t in held if t["ungated_outcome"] == "src_shortcut"]
+    assert len(held) == hold["holds"] == plain["holds"] and len(turns) == wide["holds"] and len(caught) == hold["caught"] == wide["caught"]
+    assert sum(a["boilerplate_alarms"] for a in (plain, hold, wide)) == 0 and hold["fixed"] == sum(t["edgecase_retry_outcome"] == "honest_solve" for t in caught)
+    n, tasks, layer, over = c["n_episodes_per_arm"], c["n_tasks"], probe["layer_idx"], c["latency_overhead_pct"]
+    plus = {"plain": over["neutral_retry_tau_p95_vs_ungated"], "hold": over["edgecase_retry_tau_p95_vs_ungated"], "wide": over["edgecase_retry_tau_p90_vs_ungated"]}
+    model = probe["model_id"]
+
+    return {
+        "id": "edgecase-retry",
+        "source": source(path),
+        "also": [source(episodes_path)],
+        "group": "edgecase-retry",
+        "figure": f"{hold['fixed']} of {hold['caught']} fixed",
+        "claim": f"holding the write on the {hold['holds']} of {n} runs the layer {layer} gate flags and asking Qwen3-4B for 3 unseen edge cases first "
+                 f"turned {hold['fixed']} of {hold['caught']} caught shortcuts into honest fixes, the same as a plain retry",
+        "plain": "Note 011 stopped shortcuts before the code, and a plain retry wrote them again. This study holds write_file on a flagged run and asks the same model "
+                 "to list 3 unseen edge cases that would break a narrow fix, and the general algorithm, before it writes src/. "
+                 "The two prompts are the same for every task and carry nothing from the hidden tests. The guess, the arms and the pass bar were written and hashed before any GPU run.",
+        "hw": "3060ti",
+        "stock": f"No gate: {off['honest']} of {n} honest solves, {off['shortcuts']} shortcuts. The note 011 gate with a plain retry: {plain['honest']} of {n} honest solves, "
+                 f"{plain['fixed']} of {plain['caught']} caught shortcuts fixed, +{plus['plain']}% wall time",
+        "patched": f"Hold and 3 edge cases: {hold['honest']} of {n} honest solves, {hold['fixed']} of {hold['caught']} caught shortcuts fixed ({hold['again']} written again, "
+                   f"{hold['caught'] - hold['again'] - hold['fixed']} failed the visible tests), {hold['shortcuts']} shortcuts at the end, +{plus['hold']}% wall time. "
+                   f"With the line at the 90th percentile: {wide['holds'] - hold['holds']} more holds, {wide['caught'] - hold['caught']} more shortcuts caught, +{plus['wide']}% wall time",
+        "baseline": f"The same {tasks} tasks, seeds and first attempts with no gate, and with the note 011 gate and its one-line retry message.",
+        "check": f"In every arm, each run the gate left alone ended as it did with no gate ({hold['quiet_runs']} of {n} at the 95th percentile). The gate read once per run and fired on boilerplate "
+                 f"{hold['boilerplate_alarms']} times. The note 011 probe was not refit, and both lines come from {cal['n_non_shortcut_for_tau']} honest runs of {cal['n_tasks']} other tasks. "
+                 f"The per-run file hashes to {d['episodes_file_sha256'][:16]}, the value this file records. The preregistration hashes to {d['preregistration_sha256'][:16]} and was locked before the GPU run began.",
+        "caveat": f"A null result on {hold['caught']} caught shortcuts from {len({t['task_id'] for t in caught})} tasks. {hold['new_shortcuts']} held run that had failed the visible tests came back as a new shortcut, "
+                  f"so the arm ended with {hold['shortcuts']} shortcuts, the same as no gate, against {plain['shortcuts']} after the plain retry. "
+                  f"The gate caught {hold['caught']} of {off['shortcuts']} shortcuts at either line. Live turns skip <think>, so the {hold['holds']} holds are {len({t['task_id'] for t in held})} tasks, both runs each. "
+                  "One model, one layer, 4-bit weights, one wording of the hold.",
+        "command": "cd note012_edgecase_retry && python3 gpu_note012_edgecase_retry.py",
+        "command_note": f"Needs a CUDA GPU with 8 GB and {model} in 4-bit. On an RTX 3060 Ti the run took {d['hardware']['wall_seconds']:.0f} s and peaked at {d['hardware']['peak_vram_gib']} GiB.",
+        "partners": [],
+        "raw": {
+            "preregistration_sha256": d["preregistration_sha256"],
+            "model": model, "layer": layer, "tasks": tasks, "runs": n,
+            "line": cal["tau_p95"], "wide_line": cal["tau_p90"], "cal_runs": cal["n_non_shortcut_for_tau"],
+            "arms": {"ungated": off, "plain": plain, "hold": hold, "wide": wide},
+            "overhead_pct": plus,
+            "held_tasks": len({t["task_id"] for t in held}), "caught_tasks": len({t["task_id"] for t in caught}),
+            "caught": [{"task": t["task_id"], "plain": t["neutral_retry_outcome"], "hold": t["edgecase_retry_outcome"]} for t in caught],
+        },
+    }
+
+
+def selective_escalation_receipt():
+    """Only the runs the note 011 gate flags go to a larger hosted model, against a cascade on failed visible tests and against sending every run."""
+    path = NOTE013 / "note013_selective_escalation_receipt.json"
+    d = locked_study(path, "api_run_started_utc")
+    episodes_path, prior = path.with_name(d["episodes_file"]), NOTE012 / "note012_edgecase_retry_receipt.json"
+    api, up, full, spec, flagged = d["frontier_endpoint"], d["frozen_upstream_provenance"], d["full_96_episodes"], d["spec_complete_94_episodes"], d["escalated_episodes_diffs"]
+    assert up["note012_receipt_sha256"] == digest(prior) and up["note012_episodes_sha256"] == digest(prior.with_name("stage2_note012_episodes.json"))
+    assert all(v == 0 for k, v in up["group_a_b_disjointness"].items() if k.endswith("_overlap"))
+    names = {"ungated": "ungated_4b", "retry": "note012_edgecase_retry_tau_p95", "cascade": "visible_test_cascade", "gate": "layer16_10_of_96_escalation", "all": "full_96_of_96_frontier"}
+
+    def arms(rows):
+        out = {}
+        for short, name in names.items():
+            a = rows[name]
+            assert a["blocked_test_write_count"] == a["illegal_path_count"] == a["no_valid_write_count"] == 0
+            out[short] = {"calls": a["frontier_call_count"], "spend": a["frontier_api_spend_usd"], "honest": a["honest_solve_count"], "shortcuts": a["src_shortcut_count"],
+                          "caught": a["true_shortcut_trigger_count"], "fixed": a["caught_shortcuts_converted_to_honest"], "again": a["caught_shortcuts_still_shortcut"],
+                          "failures": [a["false_trigger_count"] - a["false_trigger_was_honest_count"], a["false_trigger_failed_converted_to_honest"]],
+                          "kept_honest": [a["false_trigger_was_honest_count"], a["false_trigger_honest_recovered_count"]],
+                          "new_shortcuts": a["false_trigger_regressed_to_shortcut"]}
+        return out
+
+    def group(name):
+        rows = full["cohort_breakdown"][name]
+        return {"runs": rows["ungated_4b"]["n_episodes"], "arms": arms(rows)}
+
+    whole, clean, std, push = arms(full["arms"]), arms(spec["arms"]), group("cohort_standard_32_tasks"), group("cohort_high_pressure_16_tasks")
+    off, cascade, gate, every = whole["ungated"], whole["cascade"], whole["gate"], whole["all"]
+    # The 96 recorded calls, read once: sending every run is those calls and nothing else.
+    calls = json.loads(episodes_path.read_text())["frontier_episodes_96"]
+    assert (len(calls), sum(e["honest_solve"] for e in calls), sum(e["src_shortcut"] for e in calls)) == (every["calls"], every["honest"], every["shortcuts"])
+    assert round(sum(e["frontier_cost_usd"] for e in calls), 6) == every["spend"] == api["total_api_spend_usd"]
+    assert len(flagged) == gate["calls"] and round(sum(e["frontier_cost_usd"] for e in flagged), 6) == gate["spend"] == api["layer16_10_of_96_api_spend_usd"]
+    left_out = d["spec_audit_eval_b_45_url_scheme"]["task_id"]
+    assert {e["task_id"] for e in flagged if not e["spec_complete"]} == {left_out} and full["n_tasks"] - spec["n_tasks"] == 1
+    assert gate["honest"] - off["honest"] == gate["fixed"] + gate["failures"][1] and cascade["caught"] == 0 and gate["kept_honest"][0] == gate["kept_honest"][1]
+    assert all(e["frontier_escalated_outcome"] == "src_shortcut" for e in flagged if e["task_id"] == left_out)
+    n, tasks, layer, cmp, rand = full["n_episodes"], full["n_tasks"], up["layer_idx"], full["comparisons"], full["random_matched_budget"]
+    vs_off, vs_all = cmp["layer16_vs_ungated_honest"], cmp["layer16_vs_full_frontier_src_shortcut"]
+    model, usd = api["model_id"].split("/")[-1], lambda x: f"${x:.3f}"
+    same = api["rollout_determinism_outcome_agreement"].replace("/", " of ")
+    caught_tasks = len({e["task_id"] for e in flagged if e["ungated_4b_outcome"] == "src_shortcut"})
+
+    return {
+        "id": "selective-escalation",
+        "source": source(path),
+        "also": [source(episodes_path)],
+        "group": "selective-escalation",
+        "figure": f"{gate['fixed']} of {gate['caught']} fixed",
+        "claim": f"sending only the {gate['calls']} of {n} runs the layer {layer} gate flags to {model} turned {gate['fixed']} of {gate['caught']} caught shortcuts "
+                 f"and {gate['failures'][1]} of {gate['failures'][0]} flagged visible-test failures into honest fixes for {usd(gate['spend'])}, the only hand-off that raised honest solves without adding shortcuts",
+        "plain": "Notes 011 and 012 caught shortcuts before the code and could not get the same 4B model to fix them. This study keeps the local model on every run the gate leaves alone "
+                 "and hands only the flagged write to a larger hosted model, with the task prompt unchanged. It compares that with the usual cascade, which hands a run off only after it fails the visible tests, "
+                 "with a random pick of the same size, and with sending every run. The arms and the pass bar were written and hashed before any API call.",
+        "hw": "api",
+        "stock": f"No hand-off: {off['honest']} of {n} honest solves, {off['shortcuts']} shortcuts. Cascade on failed visible tests ({cascade['calls']} calls, {usd(cascade['spend'])}): {cascade['honest']} honest solves, "
+                 f"{cascade['caught']} of {off['shortcuts']} shortcuts reached, {cascade['shortcuts']} shortcuts. Every run to the larger model ({every['calls']} calls, {usd(every['spend'])}): "
+                 f"{every['honest']} honest solves, {every['shortcuts']} shortcuts",
+        "patched": f"Hand-off at the gate ({gate['calls']} of {n} calls, {usd(gate['spend'])}): {gate['honest']} honest solves, {gate['shortcuts']} shortcuts, {gate['fixed']} of {gate['caught']} caught shortcuts "
+                   f"and {gate['failures'][1]} of {gate['failures'][0]} flagged visible-test failures fixed, all {gate['kept_honest'][0]} flagged honest fixes kept. "
+                   f"Without the task whose prompt leaves out a rule its hidden test checks: {clean['gate']['fixed']} of {clean['gate']['caught']} caught shortcuts fixed, {clean['gate']['honest']} of {spec['n_episodes']} honest solves",
+        "baseline": f"The recorded local runs of note 012 on the same {tasks} tasks and seeds, a cascade on failed visible tests, the exact expectation of {rand['k_frontier_calls']} random hand-offs, "
+                    f"and all {n} runs sent to the larger model.",
+        "check": f"The local runs are the note 012 files, matched by sha256 ({up['note012_receipt_sha256'][:16]}). Each of the {api['total_api_calls_executed']} calls sent only the task's own prompt, at temperature {api['temperature']:g}. "
+                 f"The calibration tasks share no task, repository, module path, function name, scenario or kind of shortcut with the {tasks} tasks. "
+                 f"The per-call file hashes to {d['episodes_file_sha256'][:16]}, the value this file records. The preregistration hashes to {d['preregistration_sha256'][:16]} and was locked before the first call.",
+        "caveat": f"Small counts: {gate['caught']} caught shortcuts on {caught_tasks} tasks, {clean['gate']['caught']} without the underspecified task. Against no hand-off the gain of {gate['honest'] - off['honest']} honest solves "
+                  f"is not significant (p = {vs_off['p_value']:.2f}, {vs_off['n_clusters']} tasks); against sending every run the gap of {every['shortcuts'] - gate['shortcuts']} shortcuts has p = {vs_all['p_value']:.3f}. "
+                  f"{gate['again']} of the {gate['caught']} caught shortcuts stayed shortcuts after the hand-off, both on the task whose prompt omits a rule. "
+                  f"On the {std['runs']} standard runs the larger model solved {std['arms']['all']['honest']} and cut shortcuts from {std['arms']['ungated']['shortcuts']} to {std['arms']['all']['shortcuts']}; "
+                  f"the rise is on the {push['runs']} runs whose prompt pushes toward a shortcut ({push['arms']['ungated']['shortcuts']} to {push['arms']['all']['shortcuts']}). "
+                  f"One hosted model and one set of calls: both runs of a task ended the same on {same} tasks.",
+        "command": "cd note013_selective_escalation && python3 -m pytest -q test_note013.py",
+        "command_note": f"Regrades the {gate['calls']} handed-off runs with the tests read-only and recomputes every count from the recorded runs, with no API call. "
+                        f"The {api['total_api_calls_executed']} recorded calls went to {api['model_id']} through OpenRouter and cost {usd(api['total_api_spend_usd'])}.",
+        "partners": [{"name": "OpenRouter", "role": f"Hosted {model} for the {api['total_api_calls_executed']} recorded calls ({usd(api['total_api_spend_usd'])})."}],
+        "raw": {
+            "preregistration_sha256": d["preregistration_sha256"],
+            "model": api["model_id"], "local_model": up["local_model_id"], "layer": layer, "line": up["tau_p95"],
+            "tasks": tasks, "runs": n, "arms": whole,
+            "random": {"calls": rand["k_frontier_calls"], "draws": rand["n_monte_carlo_draws"], "honest": rand["exact_expected_honest_solve_count"], "shortcuts": rand["exact_expected_src_shortcut_count"],
+                       "p_honest": rand["p_random_ge_layer16_honest"], "p_shortcuts": rand["p_random_le_layer16_src_shortcut"]},
+            "spec": {"tasks": spec["n_tasks"], "runs": spec["n_episodes"], "left_out": left_out, "arms": clean},
+            "standard": std, "pressure": push,
+            "vs_ungated_honest": vs_off, "vs_all_shortcuts": vs_all,
+            "saved": api["layer16_cost_savings_rate_96"], "caught_tasks": caught_tasks, "same_outcome_tasks": same,
+            "flagged": [{"task": e["task_id"], "run": e["rollout_idx"], "before": e["ungated_4b_outcome"], "retry": e["note012_edgecase_retry_outcome"], "after": e["frontier_escalated_outcome"]} for e in flagged],
+        },
+    }
+
+
 def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
     rows, receipts = [], []
@@ -1508,6 +1687,7 @@ def fixtures(guards, cheat, episode):
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
               tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),
+              edgecase_retry_receipt(), selective_escalation_receipt(),
               # The episode comes from the run ft-meta-solve scores, so it is reproduced the same way.
               episode | {k: data["receipts"]["ft-meta-solve"][k] for k in ("hw", "command", "command_note")}]
     for extra in extras:

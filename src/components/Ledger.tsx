@@ -36,6 +36,14 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "boundary-gate",
   ],
   [
+    "Desktop GPU: flagged runs held for 3 edge cases from the same model, a null result",
+    (r) => r.group === "edgecase-retry",
+  ],
+  [
+    "Hosted API: only the flagged runs handed to a larger model",
+    (r) => r.group === "selective-escalation",
+  ],
+  [
     "Training speed and memory, desktop GPU",
     (r) =>
       !r.group &&

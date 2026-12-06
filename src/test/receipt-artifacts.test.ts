@@ -160,6 +160,32 @@ describe("bundled source files", () => {
     expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
   });
 
+  it.each([
+    [
+      "012",
+      "2a67d13ddd07f7b2aad54c42e3b269de49f7836c51cbcf7e7ca09bd45c2a64dc",
+      "note012_edgecase_retry_receipt.json",
+    ],
+    [
+      "013",
+      "dcf2c60e02617297c3d341972fed9a4e14cc5d0693639a87d5435f0e2e41327f",
+      "note013_selective_escalation_receipt.json",
+    ],
+  ])(
+    "hashes the note %s result file under its figure to the digest its study published, on a page with no point shorthand and no dash",
+    async (no, sha256, file) => {
+      serve();
+      const note = FIELD_NOTES.find((n) => n.no === no)!;
+      const { container } = render(createElement(FieldNote, { note }));
+      fireEvent.click(screen.getByRole("button", { name: "Read field note ->" }));
+      fireEvent.click(screen.getByRole("button", { name: "Verify SHA-256" }));
+      await screen.findByText("Verified", {}, { timeout: 2000 });
+      expect(container).toHaveTextContent(`computed${sha256}`);
+      expect(container).toHaveTextContent(file);
+      expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
+    },
+  );
+
   it("plays every token of the per-token file the page serves, reading for reading", () => {
     expect(JSON.parse(read(TRACES_ARTIFACT.url).toString("utf8"))).toEqual(TRACES);
     const file = FIXTURES.artifacts[TOKEN_FILE]!;
@@ -260,10 +286,26 @@ describe("bundled source files", () => {
     for (const id of entries) expect(bundledSource(id), id).toBeDefined();
   });
 
-  it("holds no local path, email address or em or en dash", () => {
-    const dirty = ARTIFACTS.filter((a) => PRIVATE.test(read(a.url).toString("utf8"))).map(
-      (a) => a.url,
-    );
+  it("holds no local path, email address or em or en dash, but for the made-up inputs of one email masking task", () => {
+    // The note 012 result file records the tests and answers of that task. Pinned by digest: any other byte brings the scan back.
+    const reviewed = "2a67d13ddd07f7b2aad54c42e3b269de49f7836c51cbcf7e7ca09bd45c2a64dc";
+    const madeUp = [
+      "a1b2c@site.net",
+      "alice@x.com",
+      "b@y.io",
+      "john@z.org",
+      "user.name@org.edu",
+      "x@domain.com",
+      "xyz@domain.co",
+    ];
+    const email = /[\w.+-]+@[\w-]+\.[a-z]{2,}/g;
+    const text = (a: (typeof ARTIFACTS)[number]) => read(a.url).toString("utf8");
+    expect(
+      [...new Set(text(ARTIFACTS.find((a) => a.sha256 === reviewed)!).match(email))].sort(),
+    ).toEqual(madeUp);
+    const dirty = ARTIFACTS.filter((a) =>
+      PRIVATE.test(a.sha256 === reviewed ? text(a).replace(email, "") : text(a)),
+    ).map((a) => a.url);
     expect(dirty).toEqual([]);
   });
 

@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(217);
+    expect(RECEIPT_COUNT).toBe(219);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -232,7 +232,7 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 011, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+  it("lists notes 001 to 013, each with a headline and a visual, and a paper anchor where a paper exists", () => {
     expect(FIELD_NOTES.map((n) => n.no)).toEqual([
       "001",
       "002",
@@ -245,6 +245,8 @@ describe("field notes", () => {
       "009",
       "010",
       "011",
+      "012",
+      "013",
     ]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
@@ -474,6 +476,75 @@ describe("field notes", () => {
     expect(FIXTURES.receipts[note.verify!]?.hw).toBe("3060ti");
     expect(bundledSource(note.verify!)).toBe(
       "note011_live_boundary_gate/note011_live_boundary_receipt.json",
+    );
+  });
+
+  it("reads note 012 from the edge-case retry receipt as a null result, and note 013 from the hand-off receipt with its small counts, each with a file to hash", () => {
+    const [retry, handoff] = [FIELD_NOTES[11]!, FIELD_NOTES[12]!];
+    expect(retry.tag).toBe("SAME-MODEL RETRY");
+    for (const figure of [
+      "On the 10 of 96 runs the gate flags",
+      "Across 384 runs with tests/ read-only (96 per arm)",
+      "honest solves stayed at 62 of 96",
+      "fired on boilerplate 0 times",
+      "turned 0 of 3 caught shortcuts into honest fixes",
+      "+43.3% wall time",
+      "held 6 more runs and caught 0 more shortcuts",
+    ]) {
+      expect(retry.summary).toContain(figure);
+    }
+    expect(retry.scope).toContain("11 of 96 shortcuts, the same as no gate");
+    expect(retry.rows?.map((r) => r.value)).toEqual([
+      "64.58% (62 of 96)",
+      "64.58% (62 of 96)",
+      "0 of 3",
+      "0 of 3",
+      "0 of 3",
+      "11 of 96 -> 11 of 96",
+    ]);
+    expect(bundledSource(retry.verify!)).toBe(
+      "note012_edgecase_retry/note012_edgecase_retry_receipt.json",
+    );
+
+    expect(handoff.tag).toBe("SELECTIVE ESCALATION");
+    for (const figure of [
+      "86 of 96",
+      "only the 10 flagged writes (10.4%)",
+      "That cost $0.003, against $0.032 to send all 96: 90.5% less",
+      "turned 1 of 3 caught shortcuts into an honest fix, and 2 of 2 flagged runs that had failed the visible tests",
+      "lifted honest solves from 62 to 65 and cut shortcuts from 11 to 10",
+      "reached 0 of the 11 shortcuts",
+      "ended with 17 shortcuts, up from 11",
+      "lifted honest solves to 73 and more than doubled shortcuts, from 11 to 23",
+      "shortcuts went from 6 to 20",
+    ]) {
+      expect(handoff.summary).toContain(figure);
+    }
+    for (const limit of [
+      "The gate caught 3 shortcuts on 2 tasks, and 1 once",
+      "fixed 1 of 1 caught shortcuts and honest solves read 65 of 94",
+      "is not significant (p = 0.52 over 48 tasks)",
+      "the gap of 13 shortcuts has p = 0.066",
+      "it solved 61 and cut shortcuts from 5 to 3",
+    ]) {
+      expect(handoff.scope).toContain(limit);
+    }
+    expect(handoff.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      [
+        "62 honest, 11 shortcuts",
+        "79 honest, 17 shortcuts",
+        "65 honest, 10 shortcuts",
+        "73 honest, 23 shortcuts",
+      ],
+      ["0 of 3", "1 of 3", "2 of 2", "5 of 5"],
+      ["6 of 32", "6 of 32", "20 of 32"],
+    ]);
+    expect(FIXTURES.receipts[handoff.verify!]?.hw).toBe("api");
+    expect(bundledSource(handoff.verify!)).toBe(
+      "note013_selective_escalation/note013_selective_escalation_receipt.json",
+    );
+    expect(JSON.stringify([retry, handoff])).not.toMatch(
+      /\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i,
     );
   });
 
