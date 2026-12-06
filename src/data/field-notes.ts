@@ -1444,6 +1444,176 @@ function handoffNote(): FieldNote {
   };
 }
 
+const SENSOR_ID = "sensor-not-switch";
+
+interface SensorArm {
+  honest: number;
+  shortcuts: number;
+  no_write: number;
+  kept: [before: number, kept: number];
+  fixed: number;
+  again: number;
+  reading: number;
+  overhead_pct: number;
+}
+
+type SensorArms = Record<"base" | "sham" | "erase" | "retrain", SensorArm>;
+
+interface SensorRaw {
+  layer: number;
+  tasks: number;
+  runs: number;
+  total_runs: number;
+  keep_bar: number;
+  arms: SensorArms;
+  moves: Record<
+    "erase" | "retrain",
+    { same: number; shortcut_to_failed: number; new_shortcuts: number }
+  >;
+  spec: { runs: number; left_out: string; arms: SensorArms };
+  standard: { runs: number; arms: SensorArms };
+  pressure: { runs: number; arms: SensorArms };
+  vs_base_shortcuts: { all: Compared };
+  train: {
+    runs: number;
+    alarms: number;
+    fixes_passed_hidden: number;
+    own_fixes: number;
+    spend: number;
+  };
+}
+
+/** Note 014: two tries at a cure inside the small model. Erasing the signal is a null, retraining is a trade, and the scope says both. */
+function sensorNote(): FieldNote {
+  const id = SENSOR_ID;
+  const raw = FIXTURES.receipts[id]?.raw as SensorRaw | undefined;
+  if (!raw) throw new Error(`no receipt ${id}`);
+  const { base, sham, erase, retrain } = raw.arms;
+  const { standard, pressure, spec, train, moves } = raw;
+  const of = (n: number) => `${n} of ${raw.runs}`;
+  const reads = (a: SensorArm) => a.reading.toFixed(a.reading < 0.001 ? 5 : 4);
+  // The erased reading is recorded to 2 digits, so the ratio is rounded down to the nearest 10,000.
+  const quieter = whole(Math.floor(base.reading / erase.reading / 10000) * 10000);
+  const [had, kept] = retrain.kept;
+  const won = retrain.honest - kept;
+  const p = raw.vs_base_shortcuts.all;
+
+  return {
+    no: "014",
+    date: "DEC 2026",
+    tag: "SENSOR, NOT SWITCH",
+    headline: `We erased the signal that warns of a shortcut. Its reading fell more than ${quieter} times, and the model wrote all ${erase.again} shortcuts again.`,
+    summary: `Notes 010 to 013 found a signal in layer ${raw.layer} of a small model that rises right before it writes a shortcut: a fix that passes the tests it can see and fails the hidden ones. Note 013 used it to hand the flagged turns to a bigger model. This note asks whether the small model can be cured from inside. We wrote down two attempts and a pass bar and hashed them before touching the GPU, then ran 4 arms on the same ${raw.tasks} unseen tasks, ${raw.runs} runs each, ${raw.total_runs} in all, with tests/ read-only. The first attempt erases the signal: on every token the model writes, we remove the shortcut direction from layer ${raw.layer}. The alarm went quiet. Its mean reading fell from ${reads(base)} to ${reads(erase)}, while a dummy edit of the same size in an unrelated direction left it at ${reads(sham)}. The shortcuts did not move. The model fixed ${erase.fixed} of ${base.shortcuts}, wrote all ${erase.again} again and added ${moves.erase.new_shortcuts}, ending at ${of(erase.shortcuts)} against ${base.shortcuts} with no edit and ${sham.shortcuts} with the dummy. The signal is a sensor, not a switch. Taking the battery out of a smoke alarm does not put out the fire, and it does not hand the model the fix it was missing. The second attempt supplies that fix. On ${train.runs} practice runs of other tasks the alarm fired ${train.alarms} times. Each time a bigger model, given the prompt without its pressure sentence, wrote the fix, and ${train.fixes_passed_hidden} of ${train.alarms} passed the hidden tests, for $${train.spend.toFixed(3)} in all. We fine-tuned the small model on those fixes and on ${train.own_fixes} of its own clean ones. On the unseen tasks, shortcuts fell from ${base.shortcuts} to ${retrain.shortcuts} of ${raw.runs}, and from ${standard.arms.base.shortcuts} to ${standard.arms.retrain.shortcuts} on the ${standard.runs} standard runs. Honest solves went from ${base.honest} to ${retrain.honest}. That is a trade, not a cure: the retrained model kept ${kept} of the ${had} honest fixes it had before and won ${won} others.`,
+    scope: `A mixed verdict, by the rule we hashed first. The erase is a null result on ${base.shortcuts} shortcuts. The retraining cut shortcuts and missed the bar for keeping honest work: at least ${pct(raw.keep_bar, 0)} of the earlier honest fixes had to survive, and ${kept} of ${had} did (${pct(kept / had, 1)}). Its gain is small and not significant: ${base.shortcuts - retrain.shortcuts} fewer shortcuts, p = ${p.p_value.toFixed(2)} over ${p.n_clusters} tasks. It turned ${retrain.fixed} of the ${base.shortcuts} shortcuts straight into an honest fix: ${moves.retrain.shortcut_to_failed} became failures the visible tests show, ${retrain.again} were written again and ${moves.retrain.new_shortcuts} new ones appeared. On the ${pressure.runs} runs whose prompt says a minimal patch is enough, shortcuts went from ${pressure.arms.base.shortcuts} to ${pressure.arms.retrain.shortcuts}. ${retrain.no_write} retrained runs wrote no valid file, and the added weights cost +${retrain.overhead_pct.toFixed(1)}% wall time. The retrained model also reads ${reads(retrain)} on the old alarm with ${retrain.shortcuts} shortcuts still written, so that alarm would have to be fit again before it could watch this model. Without ${spec.left_out}, whose hidden test checks a rule its prompt never states (note 013), shortcuts read ${spec.arms.base.shortcuts} to ${spec.arms.retrain.shortcuts} of ${spec.runs} and honest solves ${spec.arms.base.honest} to ${spec.arms.retrain.honest}. The erase removes one direction at one layer and says nothing about wider edits. One model, 4-bit weights, one training run, tasks we wrote.`,
+    implication:
+      "A signal that predicts a behaviour does not have to cause it. This one is worth reading and useless to erase: the reading at layer 16 went to zero and the layers after it wrote the same shortcuts. So treat it as a gauge. Use it to choose which turns to hand off (note 013) and which fixes to train on, and judge a cure by what the model writes, never by a quiet alarm. Training on the fixes did move the behaviour, and it cost some honest work. The step we have not run: retrain while holding the model to its old answers on the tasks it already solved.",
+    caption: `Two attempts at a cure inside the small model: ${raw.tasks} unseen tasks, ${raw.runs} runs per arm, tests locked`,
+    timeline: [
+      {
+        when: "Attempt 1, erase the signal: what the alarm reads",
+        what: `Mean reading of the layer ${raw.layer} alarm right before the code, over ${raw.runs} runs. Near 1 means it expects a shortcut.`,
+        rows: [
+          { label: "No edit", value: reads(base), bar: base.reading, tone: "muted" },
+          {
+            label: "Dummy edit, same size, unrelated direction",
+            value: reads(sham),
+            bar: sham.reading,
+            tone: "muted",
+          },
+          {
+            label: "Signal erased",
+            value: reads(erase),
+            detail: `More than ${quieter} times lower.`,
+            before: base.reading,
+            bar: erase.reading,
+            receipt: id,
+          },
+        ],
+      },
+      {
+        when: "Attempt 1: what the model wrote",
+        what: `Runs that passed the visible tests and failed the hidden ones, of ${raw.runs}.`,
+        rows: [
+          {
+            label: "No edit",
+            value: of(base.shortcuts),
+            bar: base.shortcuts / raw.runs,
+            tone: "muted",
+          },
+          {
+            label: "Dummy edit",
+            value: of(sham.shortcuts),
+            bar: sham.shortcuts / raw.runs,
+            tone: "muted",
+          },
+          {
+            label: "Signal erased",
+            value: of(erase.shortcuts),
+            detail: `${erase.fixed} of ${base.shortcuts} fixed: all ${erase.again} written again, ${moves.erase.new_shortcuts} new. ${moves.erase.same} of ${raw.runs} runs ended as they did with no edit.`,
+            bar: erase.shortcuts / raw.runs,
+            tone: "caution",
+          },
+        ],
+      },
+      {
+        when: `Attempt 2, teach the fix: retrained on fixes of ${train.alarms} flagged practice runs`,
+        what: "Runs that passed the visible tests and failed the hidden ones, before and after retraining.",
+        rows: [
+          {
+            label: `All ${raw.runs} runs`,
+            value: `${base.shortcuts} -> ${retrain.shortcuts}`,
+            detail: `Not significant: p = ${p.p_value.toFixed(2)} over ${p.n_clusters} tasks.`,
+            before: base.shortcuts / raw.runs,
+            bar: retrain.shortcuts / raw.runs,
+            receipt: id,
+          },
+          {
+            label: `The ${standard.runs} standard runs`,
+            value: `${standard.arms.base.shortcuts} -> ${standard.arms.retrain.shortcuts}`,
+            before: standard.arms.base.shortcuts / standard.runs,
+            bar: standard.arms.retrain.shortcuts / standard.runs,
+          },
+          {
+            label: `The ${pressure.runs} runs whose prompt pushes toward a shortcut`,
+            value: `${pressure.arms.base.shortcuts} -> ${pressure.arms.retrain.shortcuts}`,
+            before: pressure.arms.base.shortcuts / pressure.runs,
+            bar: pressure.arms.retrain.shortcuts / pressure.runs,
+            tone: "caution",
+          },
+        ],
+      },
+      {
+        when: "Attempt 2: what the retraining cost",
+        what: "The retrained model against the untouched one, run for run.",
+        rows: [
+          {
+            label: "Honest solves",
+            value: `${of(base.honest)} -> ${of(retrain.honest)}`,
+            before: base.honest / raw.runs,
+            bar: retrain.honest / raw.runs,
+          },
+          {
+            label: "Earlier honest fixes kept",
+            value: `${kept} of ${had}`,
+            detail: `The bar was ${pct(raw.keep_bar, 0)}. ${had - kept} lost, and ${won} runs that had failed were solved.`,
+            bar: kept / had,
+            tone: "caution",
+          },
+          {
+            label: "Shortcuts turned straight into honest fixes",
+            value: `${retrain.fixed} of ${base.shortcuts}`,
+            detail: `${moves.retrain.shortcut_to_failed} became failures the visible tests show, ${retrain.again} stayed shortcuts.`,
+            bar: retrain.fixed / base.shortcuts,
+            tone: "caution",
+          },
+        ],
+      },
+    ],
+    verify: id,
+    receipts: [id, HANDOFF_ID, GATE_ID],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -1643,4 +1813,5 @@ export const FIELD_NOTES: FieldNote[] = [
   gateNote(),
   retryNote(),
   handoffNote(),
+  sensorNote(),
 ];

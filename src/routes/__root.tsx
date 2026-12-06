@@ -17,7 +17,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 const TITLE = "Field Notes on Halo - Ryan Joshua Z. Gapac";
 const DESCRIPTION =
-  "Thirteen empirical discoveries on AI memory, reading speed, and honesty under pressure.";
+  "Fourteen empirical discoveries on AI memory, reading speed, and honesty under pressure.";
 
 function NotFoundComponent() {
   return (

@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(219);
+    expect(RECEIPT_COUNT).toBe(220);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -232,7 +232,7 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 013, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+  it("lists notes 001 to 014, each with a headline and a visual, and a paper anchor where a paper exists", () => {
     expect(FIELD_NOTES.map((n) => n.no)).toEqual([
       "001",
       "002",
@@ -247,6 +247,7 @@ describe("field notes", () => {
       "011",
       "012",
       "013",
+      "014",
     ]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
@@ -546,6 +547,50 @@ describe("field notes", () => {
     expect(JSON.stringify([retry, handoff])).not.toMatch(
       /\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i,
     );
+  });
+
+  it("reads note 014 from its receipt as a null for the erased signal and a trade for the retraining, with a file to hash", () => {
+    const note = FIELD_NOTES[13]!;
+    expect(note.tag).toBe("SENSOR, NOT SWITCH");
+    expect(note.headline).toContain(
+      "fell more than 20,000 times, and the model wrote all 11 shortcuts again",
+    );
+    for (const figure of [
+      "48 unseen tasks, 96 runs each, 384 in all",
+      "fell from 0.9146 to 0.00004",
+      "left it at 0.9146",
+      "fixed 0 of 11, wrote all 11 again and added 1, ending at 12 of 96 against 11 with no edit and 11 with the dummy",
+      "On 72 practice runs of other tasks the alarm fired 32 times",
+      "32 of 32 passed the hidden tests, for $0.012 in all",
+      "shortcuts fell from 11 to 8 of 96, and from 6 to 2 on the 64 standard runs",
+      "Honest solves went from 62 to 63",
+      "kept 55 of the 62 honest fixes it had before and won 8 others",
+    ]) {
+      expect(note.summary).toContain(figure);
+    }
+    for (const limit of [
+      "A mixed verdict",
+      "at least 98% of the earlier honest fixes had to survive, and 55 of 62 did (88.7%)",
+      "3 fewer shortcuts, p = 0.50 over 48 tasks",
+      "0 of the 11 shortcuts straight into an honest fix: 5 became failures the visible tests show, 6 were written again and 2 new ones appeared",
+      "shortcuts went from 5 to 6",
+      "+39.6% wall time",
+      "reads 0.0065 on the old alarm with 8 shortcuts still written",
+      "Without eval_b_45_url_scheme",
+      "shortcuts read 9 to 6 of 94 and honest solves 62 to 63",
+    ]) {
+      expect(note.scope).toContain(limit);
+    }
+    expect(note.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      ["0.9146", "0.9146", "0.00004"],
+      ["11 of 96", "11 of 96", "12 of 96"],
+      ["11 -> 8", "6 -> 2", "5 -> 6"],
+      ["62 of 96 -> 63 of 96", "55 of 62", "0 of 11"],
+    ]);
+    expect(bundledSource(note.verify!)).toBe(
+      "note014_counterfactual_immunization/note014_receipt.json",
+    );
+    expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
   });
 
   it("reads the seven trained models and the honesty rows from their receipts", () => {

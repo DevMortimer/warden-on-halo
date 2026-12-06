@@ -9,9 +9,10 @@ mark of note 006 pushed off upright, with a dashed trace where it stood), note-0
 note-010.png (a bolted door frame, and beside it a mark still unwritten above a short stub, lit where the
 two meet), note-011.png (a row of low ticks flat along the horizon under the dotted line where they
 used to read, and one tall mark among them that reaches a short bar), note-012.png (a mark that stops
-short of a bar, three small ticks, and the same mark again, stopping at the same height) and note-013.png
+short of a bar, three small ticks, and the same mark again, stopping at the same height), note-013.png
 (the row of low ticks of note 011, and the one tall mark handed on past its bar as a thin line to a
-bright point high above). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
+bright point high above) and note-014.png (two marks of the same height, one under a ring and one
+under the dotted trace of a ring that was erased). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
 """
 
 import sys
@@ -257,6 +258,33 @@ def plate_013() -> np.ndarray:
     return np.clip(tone, 0, 1)
 
 
+def plate_014() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(29, stretch=4.4) - 0.5) * 0.28
+
+    # The same mark with its sensor and with the sensor erased: the ring goes, the height stays.
+    read_x, erased_x, mark_h, ring_r = 0.70 * W, 0.81 * W, 0.42 * H, 0.020 * W
+    ring_h = mark_h + ring_r + 0.012 * H
+    tone = tone + np.exp(-(((x - read_x) / (0.09 * W)) ** 2) - (((rise - ring_h) / (0.12 * H)) ** 2)) * above * 0.24
+
+    marks = ((np.abs(x - read_x) < 3.0) | (np.abs(x - erased_x) < 3.0)) & above & (rise < mark_h)
+    ring = np.abs(np.hypot(x - read_x, rise - ring_h) - ring_r) < 2.2
+    angle = np.arctan2(rise - ring_h, x - erased_x)
+    ghost = (np.abs(np.hypot(x - erased_x, rise - ring_h) - ring_r) < 1.4) & ((angle * 6 / np.pi) % 2 < 1)
+    level = (x > read_x) & (x < erased_x) & (np.abs(rise - mark_h) < 1.5) & (x // 9 % 3 == 0)
+    tone = np.where(ghost | level, 0.56, tone)
+    tone = np.where(marks | ring, 0.18, tone)
+
+    depth = 0.38 * mark_h
+    reflection = ((np.abs(x - read_x) < 2.2) | (np.abs(x - erased_x) < 2.2)) & ~above & (-rise < depth)
+    tone = np.where(reflection, np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), tone)
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -269,6 +297,7 @@ def main() -> None:
         ("note-011", plate_011),
         ("note-012", plate_012),
         ("note-013", plate_013),
+        ("note-014", plate_014),
     ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")

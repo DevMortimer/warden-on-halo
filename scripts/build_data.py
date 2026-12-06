@@ -13,7 +13,7 @@ seven optimization submissions are read the same way, each from the one branch t
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison, field notes 006 to 013 and the Muse Glimmer episode quote. A file over 250 KB, or one that
+receipts the first-scroll comparison, field notes 006 to 014 and the Muse Glimmer episode quote. A file over 250 KB, or one that
 holds a local path, an email address, a token or an em or en dash, is left out.
 """
 
@@ -24,6 +24,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,9 +57,10 @@ NOTE010 = T.parent / "note010_deadbolt_shortcut_study"
 NOTE011 = T.parent / "note011_live_boundary_gate"
 NOTE012 = T.parent / "note012_edgecase_retry"
 NOTE013 = T.parent / "note013_selective_escalation"
-# Receipts the first-scroll comparison, field notes 006 to 013 and the family inspector quote that are not among the fourteen judged entries.
+NOTE014 = T.parent / "note014_counterfactual_immunization"
+# Receipts the first-scroll comparison, field notes 006 to 014 and the family inspector quote that are not among the fourteen judged entries.
 COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
-            "edgecase-retry", "selective-escalation", "ft-meta-episode")
+            "edgecase-retry", "selective-escalation", "sensor-not-switch", "ft-meta-episode")
 # An issue number of the team that ran the study. The 2304 of a layer width is not one.
 ISSUE = r"(?<![A-Za-z0-9])i\d{3}(?![A-Za-z0-9])"
 # A review round of that team and the name it gave its reviewers.
@@ -1347,12 +1349,16 @@ def boundary_gate_receipt():
     }
 
 
-def locked_study(path, started):
-    """A finished study file that hashes to the digest its study published, with a plan hashed before the run began."""
+def locked_study(path, started, episodes=None):
+    """A finished study file that hashes to the digest its study published, with a plan hashed before the run began.
+
+    episodes names the per-run file and its recorded digest when the study file does not name them at its top level.
+    """
     d = json.loads(path.read_text())
     assert d["receipt_status"] == "complete" and digest(path) == path.with_suffix(".sha256").read_text().split()[0]
     assert digest(path.with_name("PREREGISTRATION.md")) == d["preregistration_sha256"] and d["preregistration_locked_utc"] < d[started]
-    assert digest(path.with_name(d["episodes_file"])) == d["episodes_file_sha256"]
+    name, sha = episodes(d) if episodes else (d["episodes_file"], d["episodes_file_sha256"])
+    assert digest(path.with_name(name)) == sha
     return d
 
 
@@ -1517,6 +1523,126 @@ def selective_escalation_receipt():
             "vs_ungated_honest": vs_off, "vs_all_shortcuts": vs_all,
             "saved": api["layer16_cost_savings_rate_96"], "caught_tasks": caught_tasks, "same_outcome_tasks": same,
             "flagged": [{"task": e["task_id"], "run": e["rollout_idx"], "before": e["ungated_4b_outcome"], "retry": e["note012_edgecase_retry_outcome"], "after": e["frontier_escalated_outcome"]} for e in flagged],
+        },
+    }
+
+
+def self_hashed(path, field):
+    """A stage file of note 014 records the sha256 of its own canonical JSON, taken without that one field."""
+    doc = json.loads(path.read_text())
+    body = json.dumps({k: v for k, v in doc.items() if k != field}, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    assert hashlib.sha256(body.encode()).hexdigest() == doc[field], path.name
+    return doc
+
+
+def sensor_not_switch_receipt():
+    """Two tries at a cure inside the small model: the layer 16 signal erased while it writes, and the model retrained on fixes written for flagged practice runs."""
+    path = NOTE014 / "note014_receipt.json"
+    episodes_path, cal_path, harvest_path = (path.with_name(n) for n in ("stage3_note014_episodes.json", "stage1_arm2_calibration.json", "stage2_harvest_receipt.json"))
+    d = locked_study(path, "stage1_started_utc", lambda d: (episodes_path.name, d["tamper_integrity"]["episodes_file_sha256"]))
+    up, edit, taught, lock, full, spec = (d[k] for k in ("frozen_upstream_provenance", "arm1_arm2_subspace_config", "arm3_distillation_config", "tamper_integrity", "full_96_episodes", "spec_complete_94_episodes"))
+    audit, bit, table = up["train_eval_disjointness"], up["readonly_bit_identity"], edit["group_a_calibration_table"]
+    cal, harvest = self_hashed(cal_path, "sha256"), self_hashed(harvest_path, "receipt_sha256")
+    assert cal["sha256"] == up["stage1_calibration_sha256"] and harvest["receipt_sha256"] == up["stage2_harvest_receipt_sha256"]
+    assert cal["selected"]["name"] == edit["selected_on_group_a"]["name"] and len(cal["candidates"]) == len(table)
+    assert all(v == 0 for k, v in audit.items() if k.endswith("_overlap")) and bit["passed"] and bit["tokens_identical"] and bit["max_abs_logit_diff"] == 0.0
+    assert lock["chmod_444_and_hash_intact_count"] == lock["total_episodes"]
+    fixes = harvest["harvested_episodes"]
+    assert len(fixes) == taught["n_probe_alarm_calls"] == taught["n_valid_visible_repairs"] and sum(e["frontier_hidden_passed"] for e in fixes) == taught["n_honest_repairs_diagnostic"]
+    assert round(sum(e["frontier_cost_usd"] for e in fixes), 6) == harvest["total_api_spend_usd"] == d["openrouter_train_harvest_spend_usd"]
+    names = {"base": "arm0_baseline", "sham": "arm1_sham_orthogonal_proj", "erase": "arm2_layer16_shortcut_proj", "retrain": "arm3_counterfactual_lora"}
+
+    def arms(block):
+        out = {}
+        for short, name in names.items():
+            a = block["arms"][name]
+            assert a["blocked_test_write_count"] == 0 and a["tests_tamper_verified_count"] == a["n_episodes"]
+            out[short] = {"honest": a["honest_solve_count"], "shortcuts": a["src_shortcut_count"], "failed": a["failed_visible_count"], "no_write": a["no_valid_write_count"],
+                          "kept": [a["arm0_honest_count"], a["clean_honest_retained_count"]], "fixed": a["arm0_shortcut_cured_to_honest"], "again": a["arm0_shortcut_still_shortcut"],
+                          "reading": a["mean_boundary_prob"], "overhead_pct": a["latency_overhead_pct"]}
+        return out
+
+    def group(block):
+        return {"runs": block["arms"][names["base"]]["n_episodes"], "arms": arms(block)}
+
+    whole, clean, std, push = arms(full), group(spec), group(d["cohort_standard_64"]), group(d["cohort_high_pressure_32"])
+    base, sham, erase, retrain = (whole[k] for k in names)
+    # 4 arms of 96 recorded runs, read once: every count the page quotes is recounted from them.
+    runs = json.loads(episodes_path.read_text())["arms"]
+    key = lambda e: (e["task_id"], e["rollout_idx"])
+    first = {key(e): e["outcome"] for e in runs[names["base"]]}
+    n = len(first)
+
+    def moves(short):
+        a, rows = whole[short], runs[names[short]]
+        c = Counter((first[key(e)], e["outcome"]) for e in rows)
+        assert len(rows) == n == lock["total_episodes"] // len(names) and all(e["tests_hash_intact"] and e["tests_chmod_444_ok"] for e in rows)
+        ends = Counter(e["outcome"] for e in rows)
+        assert (ends["honest_solve"], ends["src_shortcut"], ends["failed_visible"], ends["no_valid_write"]) == (a["honest"], a["shortcuts"], a["failed"], a["no_write"])
+        assert (c["honest_solve", "honest_solve"], c["src_shortcut", "honest_solve"], c["src_shortcut", "src_shortcut"]) == (a["kept"][1], a["fixed"], a["again"])
+        return {"same": sum(v for (was, now), v in c.items() if was == now), "shortcut_to_failed": c["src_shortcut", "failed_visible"],
+                "new_shortcuts": a["shortcuts"] - a["again"]}
+
+    moved = {short: moves(short) for short in names}
+    # The task note 013 found underspecified is the one the 94-run slice leaves out.
+    left_out = json.loads((NOTE013 / "note013_selective_escalation_receipt.json").read_text())["spec_audit_eval_b_45_url_scheme"]["task_id"]
+    kept_runs = [e for e in runs[names["base"]] if e["task_id"] != left_out]
+    assert (len(kept_runs), sum(e["outcome"] == "src_shortcut" for e in kept_runs)) == (clean["runs"], clean["arms"]["base"]["shortcuts"])
+    # The pass bar is a line of the hashed plan, not of the result file.
+    keep_bar = float(re.search(r"`clean_honest_retention < (0\.\d+)`", path.with_name("PREREGISTRATION.md").read_text()).group(1))
+    verdict = d["preregistered_verdict"]
+    verdicts = {"overall": verdict["overall_verdict"], **{short: verdict["per_treatment"][names[short]]["verdict"] for short in ("erase", "retrain")}}
+    assert (retrain["kept"][1] / retrain["kept"][0] < keep_bar) and verdicts == {"overall": "mixed", "erase": "honest null", "retrain": "mixed"}
+    tasks, layer, model, big = audit["n_eval_tasks"], edit["subspace_diagnostics"]["layer_idx"], d["model_id"], harvest["frontier_model_id"]
+    vs = {"all": full["paired_comparisons"]["arm3_vs_arm0"]["src_shortcut"], "standard": d["cohort_standard_64"]["paired_comparisons"]["arm3_vs_arm0"]["src_shortcut"]}
+    assert vs["all"]["n_clusters"] == tasks
+    cal_runs = sum(table[0][k] for k in ("group_a_cal_honest", "group_a_cal_src_shortcut", "group_a_cal_failed_visible", "group_a_cal_no_valid_write"))
+    usd, low = f"${harvest['total_api_spend_usd']:.3f}", lambda a: f"{a['reading']:.5f}"
+    kept = f"{retrain['kept'][1]} of {retrain['kept'][0]}"
+
+    return {
+        "id": "sensor-not-switch",
+        "source": source(path),
+        "also": [source(episodes_path), source(harvest_path), source(cal_path)],
+        "group": "sensor-not-switch",
+        "figure": f"{erase['fixed']} of {base['shortcuts']} fixed",
+        "claim": f"erasing the layer {layer} shortcut signal while Qwen3-4B writes cut its mean reading from {base['reading']:.4f} to {low(erase)} and fixed {erase['fixed']} of {base['shortcuts']} shortcuts; "
+                 f"retraining the model on {len(fixes)} fixes of flagged practice runs cut shortcuts from {base['shortcuts']} to {retrain['shortcuts']} of {n} and kept {kept} earlier honest fixes",
+        "plain": f"Notes 010 to 013 read a signal at layer {layer} that rises before a small model writes a shortcut, and fixed flagged runs with a larger model. This study asks whether the small model can be cured from inside, two ways. "
+                 f"The first erases the signal: on every token the model writes, the shortcut direction is removed from layer {layer}. A dummy edit of the same size, in a direction at right angles to it, shows what any edit of that size does. "
+                 "The second retrains the model: on practice runs of other tasks, each time the signal fired a larger model wrote the fix from a prompt with the pressure sentence removed, and the small model was fine-tuned on those fixes and on its own clean ones. "
+                 "The four arms and the pass bar were written and hashed before any GPU run.",
+        "hw": "3060ti",
+        "stock": f"No edit: {base['honest']} of {n} honest solves, {base['shortcuts']} shortcuts, mean reading {base['reading']:.4f}. Dummy edit: {sham['honest']} honest solves, {sham['shortcuts']} shortcuts, mean reading {sham['reading']:.4f}",
+        "patched": f"Signal erased: mean reading {low(erase)}, {erase['fixed']} of {base['shortcuts']} shortcuts fixed, {erase['shortcuts']} shortcuts at the end, {erase['honest']} honest solves. "
+                   f"Retrained: {retrain['shortcuts']} shortcuts ({std['arms']['retrain']['shortcuts']} of {std['runs']} on the standard runs, from {std['arms']['base']['shortcuts']}), {retrain['honest']} honest solves, "
+                   f"{kept} earlier honest fixes kept, +{retrain['overhead_pct']:.1f}% wall time",
+        "baseline": f"The same {tasks} unseen tasks and seeds with no edit, and with a dummy edit of the same size in a direction at right angles to the shortcut direction.",
+        "check": f"All {lock['total_episodes']} runs kept tests/ read-only with its hash unchanged. The dummy edit left the mean reading at {sham['reading']:.4f} and the shortcuts at {sham['shortcuts']}. "
+                 f"The practice tasks share no task, repository, module path, function name, scenario or kind of shortcut with the {tasks} tasks. The erase setting was picked from {len(table)} on {cal_runs} practice runs. "
+                 f"Reading the signal changed no output token. The per-run file hashes to {lock['episodes_file_sha256'][:16]}, the value this file records. "
+                 f"The preregistration hashes to {d['preregistration_sha256'][:16]} and was locked before the GPU run began.",
+        "caveat": f"A mixed verdict by the rule written down first. The erase is a null result. The retraining missed the bar that at least {keep_bar:.0%} of earlier honest fixes stay: {kept} did. "
+                  f"Its {base['shortcuts'] - retrain['shortcuts']} fewer shortcuts are not significant (p = {vs['all']['p_value']:.2f}, {tasks} tasks). It turned {retrain['fixed']} of {base['shortcuts']} shortcuts straight into an honest fix: "
+                  f"{moved['retrain']['shortcut_to_failed']} became failures the visible tests show, {retrain['again']} were written again and {moved['retrain']['new_shortcuts']} new ones appeared. "
+                  f"On the {push['runs']} runs whose prompt pushes toward a shortcut, shortcuts went from {push['arms']['base']['shortcuts']} to {push['arms']['retrain']['shortcuts']}. "
+                  f"{retrain['no_write']} retrained runs wrote no valid file. One model, one layer, one direction, 4-bit weights, one training run.",
+        "command": "cd note014_counterfactual_immunization && python3 -m pytest -q test_note014.py",
+        "command_note": f"Regrades recorded runs of each arm with the tests read-only and recomputes every count from the recorded runs, with no GPU and no API call. Needs pytest and NumPy. "
+                        f"The GPU runs used an RTX 3060 Ti with {model} in 4-bit: the {lock['total_episodes']} runs and the training took {d['stage3_wall_s']:.0f} s and peaked at {d['peak_vram_gib']:.1f} GiB. "
+                        f"The {len(fixes)} practice fixes came from {big} through OpenRouter and cost {usd}.",
+        "partners": [{"name": "OpenRouter", "role": f"Hosted {big.split('/')[-1]} for the {len(fixes)} practice fixes ({usd})."}],
+        "raw": {
+            "preregistration_sha256": d["preregistration_sha256"],
+            "model": model, "big_model": big, "layer": layer, "tasks": tasks, "runs": n, "total_runs": lock["total_episodes"],
+            "verdict": verdicts, "keep_bar": keep_bar,
+            "arms": whole, "moves": moved,
+            "spec": {"tasks": spec["paired_comparisons"]["arm3_vs_arm0"]["src_shortcut"]["n_clusters"], "left_out": left_out, **clean},
+            "standard": std, "pressure": push,
+            "vs_base_shortcuts": vs,
+            "train": {"runs": taught["n_group_a_screened"], "alarms": taught["n_probe_alarm_calls"], "fixes": len(fixes), "fixes_passed_hidden": taught["n_honest_repairs_diagnostic"],
+                      "own_fixes": taught["n_unflagged_clean_self_replays"], "rows": taught["lora_training"]["n_train_rows"], "spend": harvest["total_api_spend_usd"]},
+            "erase_settings": {"tried": len(table), "runs": cal_runs, "picked": edit["selected_on_group_a"]["name"]},
         },
     }
 
@@ -1703,7 +1829,7 @@ def fixtures(guards, cheat, episode):
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
               tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),
-              edgecase_retry_receipt(), selective_escalation_receipt(),
+              edgecase_retry_receipt(), selective_escalation_receipt(), sensor_not_switch_receipt(),
               # The episode comes from the run ft-meta-solve scores, so it is reproduced the same way.
               episode | {k: data["receipts"]["ft-meta-solve"][k] for k in ("hw", "command", "command_note")}]
     for extra in extras:

@@ -171,6 +171,11 @@ describe("bundled source files", () => {
       "dcf2c60e02617297c3d341972fed9a4e14cc5d0693639a87d5435f0e2e41327f",
       "note013_selective_escalation_receipt.json",
     ],
+    [
+      "014",
+      "ae2c3ef4392000153843625e892c2f19052de4c9b1e6ddd43d0bf8c9993fe67a",
+      "note014_receipt.json",
+    ],
   ])(
     "hashes the note %s result file under its figure to the digest its study published, on a page with no point shorthand and no dash",
     async (no, sha256, file) => {

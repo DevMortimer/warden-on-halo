@@ -44,6 +44,10 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "selective-escalation",
   ],
   [
+    "Desktop GPU: the layer 16 signal erased live, and the model retrained on flagged fixes",
+    (r) => r.group === "sensor-not-switch",
+  ],
+  [
     "Training speed and memory, desktop GPU",
     (r) =>
       !r.group &&
