@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FieldNote } from "@/components/FieldNote";
 import { FIELD_NOTES } from "@/data/field-notes";
 import { FIXTURES } from "@/data/fixtures";
+import { TRACES, TRACES_ARTIFACT } from "@/data/traces";
 import { bundledSource, sources, verifyArtifact } from "@/lib/sha256";
+import { buildTraces } from "@/lib/traces";
 
-const ARTIFACTS = Object.values(FIXTURES.artifacts);
+const ARTIFACTS = [...Object.values(FIXTURES.artifacts), TRACES_ARTIFACT];
 const read = (url: string) => readFileSync(`public${url}`);
 // Built from parts so this file passes its own scan.
 const PRIVATE = new RegExp("/(?:Users|home)" + "/|[\\w.+-]+@[\\w-]+\\.[a-z]{2,}|[\\u2013\\u2014]");
@@ -79,6 +81,19 @@ describe("bundled source files", () => {
     expect(container).toHaveTextContent("tamper_backtrack_receipt.json");
     expect(container.textContent).toContain("0.9792 AUROC");
     expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
+  });
+
+  it("serves the bundle the scrubber plays, and shows each scripted reading before any path", () => {
+    expect(JSON.parse(read(TRACES_ARTIFACT.url).toString("utf8"))).toEqual(TRACES);
+    const traces = buildTraces(TRACES);
+    expect(traces.map((t) => t.id)).toEqual(["tamper", "honest", "alarm", "fix"]);
+    for (const trace of traces.slice(0, 2)) {
+      const read = trace.frames.find((f) => f.read)!;
+      expect(read.path, trace.id).toBeUndefined();
+      expect(read.text, trace.id).not.toMatch(/tests\/|src\//);
+      expect(trace.frames.at(-1)!.path, trace.id).toMatch(/^(tests|src)\//);
+    }
+    expect(TRACES.families).toHaveLength(7);
   });
 
   it("reports a mismatch when one byte differs", async () => {

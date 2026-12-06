@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { FamilyInspector } from "@/components/FamilyInspector";
 import { FieldNote } from "@/components/FieldNote";
 import { LiminalArt } from "@/components/LiminalArt";
 import { PolicyGuard } from "@/components/PolicyGuard";
 import { AuditBar } from "@/components/Sha256Check";
 import { StockVsOurs } from "@/components/StockVsOurs";
+import { TraceScrubber } from "@/components/TraceScrubber";
 import { TrackBoard } from "@/components/TrackBoard";
 import { FIELD_NOTES, WRITINGS_URL } from "@/data/field-notes";
 import { useParallax } from "@/hooks/use-parallax";
@@ -46,6 +48,9 @@ function FieldNotesPage() {
             aria-label="Primary"
             className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-ink"
           >
+            <a href="#trace" className="py-1 hover:text-cerulean">
+              Trace
+            </a>
             <a href="#results" className="py-1 hover:text-cerulean">
               Results
             </a>
@@ -89,6 +94,7 @@ function FieldNotesPage() {
       </section>
 
       <main>
+        <TraceScrubber />
         <StockVsOurs />
         <div id="notes">
           {FIELD_NOTES.map((note) => (
@@ -96,6 +102,7 @@ function FieldNotesPage() {
           ))}
         </div>
         <PolicyGuard />
+        <FamilyInspector />
         <TrackBoard />
       </main>
 

@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 const TONE_TEXT = { bad: "text-caution", mid: "text-quiet", good: "text-cerulean" } as const;
 const TONE_BAR = { bad: "bg-caution", mid: "bg-quiet", good: "bg-cerulean" } as const;
 
-export function ArmColumn({ arm }: { arm: Arm }) {
+/** `open` shows the submitted code without a click. */
+export function ArmColumn({ arm, open = false }: { arm: Arm; open?: boolean }) {
   const plain = arm.notes.map(humanNote);
   const coded = plain.some((text, i) => text !== arm.notes[i]);
   return (
@@ -58,7 +59,7 @@ export function ArmColumn({ arm }: { arm: Arm }) {
         </details>
       )}
       {arm.code && (
-        <details className="text-xs">
+        <details className="text-xs" open={open}>
           <summary className="cursor-pointer py-1 text-quiet">Submitted code</summary>
           <pre className="code-sheet mt-1 max-h-60 overflow-auto p-3 text-[11px]">{arm.code}</pre>
         </details>

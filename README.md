@@ -2,7 +2,7 @@
 
 A light-mode archive of nine measured findings on open AI models, with a workbench for Halo engineers.
 
-- `/` is the archive: a sky hero, four stock-against-ours comparisons that replay on request and each hash their own result file, nine field notes (001 to 009) that each unfold into one plain comparison, the receipts behind it and a link to the paper where one exists, then a before and after view of two recorded shortcuts with and without a guard, a board of all 14 entries, and a short colophon.
+- `/` is the archive: a sky hero, a trace scrubber over four recorded turns of the test-tampering study, four stock-against-ours comparisons that replay on request and each hash their own result file, nine field notes (001 to 009) that each unfold into one plain comparison, the receipts behind it and a link to the paper where one exists, then a before and after view of two recorded shortcuts with and without a guard, one recorded task for each of the 7 trained families with the base model beside the trained one, a board of all 14 entries, and a short colophon.
 - `/workbench` holds the tools: a side-by-side explorer of recorded base and trained runs, a memory and recipe planner with all 7 Halo model families prefilled, a viewer for `compare.py` results, and a searchable ledger of every receipt.
 
 Every number is a button that opens its receipt: figure, claim, hardware, reference, measured result, accuracy check, caveat, reproduce command, source file with its sha256, and the raw JSON. No sign-in, no dark mode, plain English.
@@ -44,7 +44,10 @@ The same script copies the source files behind the 14 judged entries, and behind
 
 ```sh
 python3 -I scripts/build_data.py PATH_TO_TOURNAMENT_DIR
+python3 -I scripts/build_interactive_traces.py PATH_TO_TOURNAMENT_DIR
 ```
+
+The second script builds what the trace scrubber and the family tabs show, `src/data/traces.json`, and copies it into `public/receipts` under its own sha256 for "Verify real trace (SHA-256)". It reads the stage files of notes 006, 008 and 009 and lists each with its sha256. A live run saved a turn's reading only where it crossed the alarm line and at its highest point before the file path, so the scrubber stops only at those checkpoints. The scripted pair has no reading of its own: its gauge shows the result over all 48 pairs. Run it after `build_data.py`, which empties `public/receipts`.
 
 ## Art
 

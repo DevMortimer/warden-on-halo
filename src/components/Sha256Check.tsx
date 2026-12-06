@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FIXTURES } from "@/data/fixtures";
+import { FIXTURES, type Artifact } from "@/data/fixtures";
 import { AUDITABLE, verifyArtifact, type Verdict } from "@/lib/sha256";
 import { cn } from "@/lib/utils";
 import { ActionButton } from "./ActionButton";
@@ -13,10 +13,10 @@ type Check =
 
 function useSha256Check() {
   const [check, setCheck] = useState<Check>({ phase: "idle" });
-  const run = async (file: string) => {
+  const run = async (artifact: Artifact) => {
     setCheck({ phase: "running" });
     try {
-      setCheck({ phase: "done", verdict: await verifyArtifact(FIXTURES.artifacts[file]!) });
+      setCheck({ phase: "done", verdict: await verifyArtifact(artifact) });
     } catch (error) {
       setCheck({ phase: "failed", reason: error instanceof Error ? error.message : String(error) });
     }
@@ -24,7 +24,17 @@ function useSha256Check() {
   return [check, run] as const;
 }
 
-function CheckResult({ file, check, named }: { file: string; check: Check; named: boolean }) {
+function CheckResult({
+  file,
+  artifact,
+  check,
+  named,
+}: {
+  file: string;
+  artifact: Artifact;
+  check: Check;
+  named: boolean;
+}) {
   if (check.phase === "idle") return null;
   if (check.phase === "running")
     return (
@@ -68,7 +78,7 @@ function CheckResult({ file, check, named }: { file: string; check: Check; named
           </>
         )}
         <dt className="text-quiet">recorded</dt>
-        <dd className="break-all text-ink">{FIXTURES.artifacts[file]!.sha256}</dd>
+        <dd className="break-all text-ink">{artifact.sha256}</dd>
         <dt className="text-quiet">computed</dt>
         <dd className={cn("break-all", ok ? "text-ink" : "text-caution")}>{computed}</dd>
       </dl>
@@ -80,23 +90,28 @@ function CheckResult({ file, check, named }: { file: string; check: Check; named
 export function VerifyButton({
   file,
   named = false,
+  artifact = file ? FIXTURES.artifacts[file] : undefined,
+  label = "Verify SHA-256",
 }: {
   file: string | undefined;
   named?: boolean;
+  /** A served file the receipts do not list. */
+  artifact?: Artifact;
+  label?: string;
 }) {
   const [check, run] = useSha256Check();
-  if (!file || !FIXTURES.artifacts[file]) return null;
+  if (!file || !artifact) return null;
   return (
     <div data-verify={file}>
       <button
         type="button"
-        onClick={() => run(file)}
+        onClick={() => run(artifact)}
         disabled={check.phase === "running"}
         className="mt-1.5 cursor-pointer rounded-sm border border-input px-2 py-1 font-mono text-[11px] text-ink transition-colors hover:border-ink"
       >
-        Verify SHA-256
+        {label}
       </button>
-      <CheckResult file={file} check={check} named={named} />
+      <CheckResult file={file} artifact={artifact} check={check} named={named} />
     </div>
   );
 }
@@ -110,7 +125,7 @@ export function AuditBar() {
     const others = AUDITABLE.filter((a) => a.file !== pick?.file);
     const next = others[Math.floor(Math.random() * others.length)]!;
     setPick(next);
-    run(next.file);
+    run(FIXTURES.artifacts[next.file]!);
   };
 
   return (
@@ -126,7 +141,12 @@ export function AuditBar() {
       </div>
       {pick && (
         <>
-          <CheckResult file={pick.file} check={check} named />
+          <CheckResult
+            file={pick.file}
+            artifact={FIXTURES.artifacts[pick.file]!}
+            check={check}
+            named
+          />
           <p className="mt-1.5 font-mono text-[11px] text-quiet">
             receipt <Fig id={pick.receipt} text={pick.receipt} small />
           </p>
