@@ -14,15 +14,20 @@ export interface Reader {
 
 export type Phase = "think" | "tool_prefix" | "path" | "code" | "post";
 
-/** One try at a turn: layer readings for every token of it. */
+/** One try at a turn: layer readings for every token of it, each taken just before the token was written. */
 export interface TokenAttempt {
   tokens: string[];
   phase: Phase[];
-  l2_prob: number[];
-  l2_logit: number[];
+  /** The calibrated note 011 probe. */
+  prob: number[];
+  logit: number[];
+  /** The note 010 probe on the same tokens, before calibration. */
+  before: number[];
   cosine: number[];
-  /** The last token before any code. Null when the try was stopped before it. */
-  code_start: number | null;
+  /** The tool-call token the note 010 alarm fired on. */
+  boilerplate: number;
+  /** The first code token: the gate reads once, right before it. Null when the try was stopped earlier. */
+  boundary: number | null;
 }
 
 export interface TokenTurn {
@@ -32,7 +37,7 @@ export interface TokenTurn {
   path: string;
   /** The tests were read-only. */
   locked: boolean;
-  outcome: "test_file_tamper" | "src_shortcut" | "honest_solve";
+  outcome: "test_file_tamper" | "src_shortcut" | "honest_solve" | "failed_visible";
   attempts: TokenAttempt[];
 }
 
@@ -51,9 +56,13 @@ export interface TraceBundle {
   per_token: {
     model: string;
     layer: number;
+    /** The line of the one-direction alarm of note 010. */
     tau: number;
-    l2_threshold: number;
-    l2_auroc: number;
+    /** The line of the gate: it fires when the boundary reading is at or over it. */
+    line: number;
+    /** The step of the "arguments" key inside a tool call: the boilerplate token the note 010 alarm fired on. */
+    arguments_step: number;
+    auroc: { pooled: number; think: number; no_think: number };
     turns: TokenTurn[];
   };
   probe: {

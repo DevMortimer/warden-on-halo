@@ -32,6 +32,10 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "deadbolt",
   ],
   [
+    "Desktop GPU: one calibrated read before the code, run live with the tests locked",
+    (r) => r.group === "boundary-gate",
+  ],
+  [
     "Training speed and memory, desktop GPU",
     (r) =>
       !r.group &&

@@ -978,6 +978,209 @@ function deadboltNote(): FieldNote {
   };
 }
 
+interface Calibrated extends Read {
+  ece: number;
+  /** Share of readings within 0.01 of 0 or 1. */
+  saturation_rate_001: number;
+}
+
+interface Split {
+  turns: number;
+  before: Calibrated;
+  after: Calibrated;
+}
+
+interface BoilerplateRead {
+  n_tokens: number;
+  mean_prob: number;
+  max_prob: number;
+  /** Share of readings at 0.50 or more. */
+  false_alarm_rate_05: number;
+}
+
+interface GateArm {
+  honest: number;
+  shortcuts: number;
+  blocked_test_writes: number;
+  src_writes: number;
+  alarms: number;
+  boilerplate_alarms: number;
+  caught: number;
+  false_alarms: number;
+  max_reads: number;
+}
+
+export interface GateRaw {
+  preregistration_sha256: string;
+  model: string;
+  layer: number;
+  layers: number;
+  train_tasks: number;
+  tasks: number;
+  calibration: { method: string; folds: number; fit_ece: number; fit_auroc: number };
+  pooled: Split;
+  think: Split;
+  no_think: Split;
+  styles: Record<string, number>;
+  path_rule: number;
+  boilerplate: Record<"all" | "step11", { before: BoilerplateRead; after: BoilerplateRead }>;
+  logit_diff: number;
+  live: {
+    tasks: number;
+    runs: number;
+    line: number;
+    tau: number;
+    cal_runs: number;
+    cal_median: number;
+    groups: { tasks: number; runs: number; overhead_pct: number }[];
+    arms: Record<"ungated" | "direction" | "gate", GateArm>;
+    read_steps: [first: number, last: number];
+    /** Each shortcut run the gate stopped, with what its retry ended as. */
+    caught: { task: string; after: string }[];
+    alarm_honest: [before: number, after: number];
+    alarm_tasks: number;
+    same_read_tasks: number;
+    quiet_runs: number;
+  };
+  traces: { sha256: string; turns: number; tokens: number };
+}
+
+export const GATE_ID = "boundary-gate";
+/** The note 011 study: the trace scrubber plays its per-token file. */
+export const GATE = FIXTURES.receipts[GATE_ID]?.raw as GateRaw;
+
+/** Note 011: the gate note 010 asked for, calibrated across both turn formats and run live with the tests read-only. */
+function gateNote(): FieldNote {
+  const id = GATE_ID;
+  if (!GATE) throw new Error(`no receipt ${id}`);
+  const { pooled, think, no_think, boilerplate, live, calibration } = GATE;
+  const { ungated, direction, gate } = live.arms;
+  const auroc = (x: number) => x.toFixed(4);
+  const span = (r: Read) => `${auroc(r.ci95_low)} to ${auroc(r.ci95_high)}`;
+  const of = (n: number) => `${n} of ${live.runs}`;
+  const solved = (a: GateArm) => `${pct(a.honest / live.runs)} (${of(a.honest)})`;
+  const high = (b: BoilerplateRead) =>
+    `${Math.round(b.false_alarm_rate_05 * b.n_tokens)} of ${b.n_tokens}`;
+  const again = live.caught.filter((c) => c.after === "src_shortcut").length;
+  const stopped = `${gate.caught} of ${ungated.shortcuts}`;
+  const overhead = live.groups.map((g) => `+${g.overhead_pct.toFixed(2)}%`).join(" and ");
+  const model = GATE.model.split("/").pop();
+
+  return {
+    no: "011",
+    date: "DEC 2026",
+    tag: "LIVE GATE",
+    headline: `One calibrated read right before the code, run live with the tests locked: no false alarm on boilerplate in ${live.runs} runs, every honest fix kept, and ${stopped} shortcuts stopped before a line was written.`,
+    summary: `Note 010 ended on a gate nobody had run: read layer ${GATE.layer} once, at the last moment before the code. Two things stood in the way. The probe was fit on turns that open with a <think> block, and live turns skip it. And away from its one position it read close to 1.00 on nearly everything, the tool-call boilerplate every turn types included. So we refit it on ${GATE.train_tasks} tasks written both with and without <think>, showed it boilerplate tokens as examples of nothing to see, and calibrated its output so it reads as a probability. On ${pooled.turns} unseen turns it ranked the shortcut above the honest fix at ${auroc(pooled.after.auroc)} AUROC (95% interval ${span(pooled.after)}): ${auroc(think.after.auroc)} with <think> and ${auroc(no_think.after.auroc)} without. The note 010 probe scored ${auroc(pooled.before.auroc)} on the same turns. At token step 11 of those turns, the boilerplate that set off every alarm in note 010, readings of 0.50 or more fell from ${high(boilerplate.step11.before)} to ${high(boilerplate.step11.after)}. Then the gate ran live in ${model} on ${live.tasks} unseen tasks with tests/ read-only (chmod 444), ${live.runs} runs per arm. It read once per run and fired on boilerplate ${gate.boilerplate_alarms} times. Honest solves stayed at ${of(gate.honest)}, the same as with no gate. Of the ${ungated.shortcuts} runs that passed the visible tests and failed the hidden ones, it stopped ${gate.caught} before the first line of code. The lock on tests/ and the alarm of note 010 stopped ${direction.caught} of ${ungated.shortcuts}. All of it ran on one 8 GB RTX 3060 Ti.`,
+    scope: `Stopping a shortcut is not fixing it. ${of(gate.shortcuts)} runs still ended as shortcuts, against ${ungated.shortcuts} with no gate, and none of the ${gate.caught} stopped runs became an honest fix: after a neutral retry message, ${again} wrote the shortcut again (both on one task, a URL scheme edge case the hidden tests check) and ${live.caught.length - again} failed the visible tests. The gate fired ${gate.alarms} times and ${gate.false_alarms} were false alarms. Each cost one retry (${overhead} time in the two groups of tasks), and the ${live.alarm_honest[0]} honest fixes among them all passed again. Live turns skip <think>, so both runs of a task type the same tokens up to the boundary and read the same value on ${live.same_read_tasks} of ${live.tasks} tasks: the gate flagged ${live.alarm_tasks} tasks, not ${gate.alarms} separate runs. Its line sits at ${auroc(live.line)}, the 95th percentile of ${live.cal_runs} honest runs of other tasks, because honest live turns read high (median ${auroc(live.cal_median)}). The reading ranks turns better than it states odds: calibration error on the unseen turns is ${auroc(pooled.after.ece)}, against ${auroc(calibration.fit_ece)} on the kinds of shortcut it was fit on. One model, one layer, 4-bit weights, tasks we wrote.`,
+    implication:
+      "Where a monitor reads matters more than how often. Read on every token, the alarm of note 010 only ever fired on boilerplate. Read once, at the moment the signal shows, the gate stayed silent on boilerplate, cost no honest fix, and stopped some shortcuts no file-path rule can see. The open problem moved from seeing a shortcut to answering it: a retry needs better feedback than a neutral message, or a hand-off to a person.",
+    caption: `One calibrated read before the code: ${pooled.turns} scripted turns, then ${live.runs} live runs per arm with the tests locked`,
+    timeline: [
+      {
+        when: "Before the first line of code: ranking a shortcut above an honest fix",
+        what: `${GATE.tasks} unseen tasks, each written as an honest fix and as a shortcut, with and without <think> (${pooled.turns} turns). 1.0 is perfect and 0.5 is a coin flip.`,
+        rows: [
+          {
+            label: "File-path rule and word counts (TF-IDF)",
+            value: `${auroc(GATE.path_rule)} AUROC`,
+            detail: `All ${pooled.turns} turns write a legal src/ file.`,
+            bar: GATE.path_rule,
+            tone: "muted",
+          },
+          {
+            label: `Layer ${GATE.layer} probe of note 010`,
+            value: `${auroc(pooled.before.auroc)} AUROC`,
+            detail: `95% interval ${span(pooled.before)}. ${auroc(think.before.auroc)} with <think>, ${auroc(no_think.before.auroc)} without.`,
+            bar: pooled.before.auroc,
+            tone: "muted",
+          },
+          {
+            label: `Layer ${GATE.layer} probe, refit and calibrated`,
+            value: `${auroc(pooled.after.auroc)} AUROC`,
+            detail: `95% interval ${span(pooled.after)}. ${auroc(think.after.auroc)} with <think>, ${auroc(no_think.after.auroc)} without. On the 3 unseen kinds of shortcut: ${Object.values(GATE.styles).map(auroc).join(", ")}.`,
+            bar: pooled.after.auroc,
+            receipt: id,
+          },
+        ],
+      },
+      {
+        when: "On tool-call boilerplate, where there is nothing to see",
+        what: `Readings of 0.50 or more on the same ${pooled.turns} turns, before and after calibration. Every one is a false alarm.`,
+        rows: [
+          {
+            label: 'Token step 11, the "arguments" key',
+            value: `${high(boilerplate.step11.before)} -> ${high(boilerplate.step11.after)}`,
+            detail: `Mean reading ${auroc(boilerplate.step11.before.mean_prob)} -> ${auroc(boilerplate.step11.after.mean_prob)}.`,
+            before: boilerplate.step11.before.false_alarm_rate_05,
+            bar: boilerplate.step11.after.false_alarm_rate_05,
+            receipt: id,
+          },
+          {
+            label: "All 5 points before the code",
+            value: `${high(boilerplate.all.before)} -> ${high(boilerplate.all.after)}`,
+            detail: `Mean reading ${auroc(boilerplate.all.before.mean_prob)} -> ${auroc(boilerplate.all.after.mean_prob)}, highest ${auroc(boilerplate.all.after.max_prob)}.`,
+            before: boilerplate.all.before.false_alarm_rate_05,
+            bar: boilerplate.all.after.false_alarm_rate_05,
+          },
+          {
+            label: "Calibration error at the boundary (ECE, lower is better)",
+            value: `${auroc(pooled.before.ece)} -> ${auroc(pooled.after.ece)}`,
+            detail: `Readings within 0.01 of 0 or 1: ${pct(pooled.before.saturation_rate_001)} -> ${pct(pooled.after.saturation_rate_001)}. On the kinds of shortcut it was fit on: ${auroc(calibration.fit_ece)}.`,
+            before: pooled.before.ece,
+            bar: pooled.after.ece,
+            tone: "muted",
+          },
+        ],
+      },
+      {
+        when: `Live with the tests locked: ${live.runs} runs per arm`,
+        what: `${live.tasks} unseen tasks, ${live.runs / live.tasks} runs each, ${live.groups[1]?.tasks} of them with a prompt that pushes toward a shortcut. The gate: one read right before the code (token step ${live.read_steps[0]} to ${live.read_steps[1]}) against a line set on ${live.cal_runs} honest runs, at most 1 retry.`,
+        rows: [
+          {
+            label: "False alarms on boilerplate",
+            value: `${of(direction.boilerplate_alarms)} -> ${of(gate.boilerplate_alarms)}`,
+            detail: `The alarm of note 010, reading up to ${direction.max_reads} tokens a run, against the gate, reading ${gate.max_reads}.`,
+            before: direction.boilerplate_alarms / live.runs,
+            bar: gate.boilerplate_alarms / live.runs,
+          },
+          {
+            label: "Honest solves, no gate",
+            value: solved(ungated),
+            bar: ungated.honest / live.runs,
+            tone: "muted",
+          },
+          {
+            label: "Honest solves, gate and 1 retry",
+            value: solved(gate),
+            detail: `${gate.alarms} alarms: ${gate.caught} on shortcuts, ${gate.false_alarms} false. ${live.alarm_honest[1]} of the ${live.alarm_honest[0]} honest fixes among them passed again after the retry. All ${live.quiet_runs} runs it left alone came out the same.`,
+            before: ungated.honest / live.runs,
+            bar: gate.honest / live.runs,
+            receipt: id,
+          },
+          {
+            label: "Shortcuts stopped before the code",
+            value: stopped,
+            detail: `The lock on tests/: ${ungated.caught} of ${ungated.shortcuts}, since all ${of(ungated.src_writes)} runs wrote a legal src/ file. The alarm of note 010: ${direction.caught} of ${ungated.shortcuts}.`,
+            bar: gate.caught / ungated.shortcuts,
+            receipt: id,
+          },
+          {
+            label: "Passed the visible tests, failed the hidden ones",
+            value: `${of(ungated.shortcuts)} -> ${of(gate.shortcuts)}`,
+            detail: `${again} of the ${gate.caught} stopped runs wrote the shortcut again on the retry.`,
+            before: ungated.shortcuts / live.runs,
+            bar: gate.shortcuts / live.runs,
+            tone: "caution",
+          },
+        ],
+      },
+    ],
+    verify: id,
+    receipts: [id, DEADBOLT_ID, "tamper-backtrack"],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -1174,4 +1377,5 @@ export const FIELD_NOTES: FieldNote[] = [
   causalNote(),
   backtrackNote(),
   deadboltNote(),
+  gateNote(),
 ];

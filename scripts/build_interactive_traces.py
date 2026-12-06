@@ -4,7 +4,7 @@ Usage: python3 -I scripts/build_interactive_traces.py PATH_TO_TOURNAMENT_DIR
 
 Run it after build_data.py, which empties public/receipts. Every value is copied from a recorded
 result file; nothing is computed here except counts from recorded rates. The token-by-token turns
-come from the note 010 study, which sits beside the tournament directory. The bundle goes to
+come from the note 011 study, which sits beside the tournament directory. The bundle goes to
 public/receipts, named by the first 16 hex digits of its sha256, so the page can hash it in the
 browser, and to src/data/traces.json with that digest beside it. Each result file read is listed in
 the bundle with its own sha256.
@@ -23,13 +23,15 @@ T = Path(sys.argv[1]).resolve()
 BACKTRACK = "tamper_monitor_backtrack_study"
 CAUSAL = "tamper_causal_study"
 PROBE = "tamper_probe_study"
-NOTE010 = "note010_deadbolt_shortcut_study"
-# The same rule build_data.py applies to a copied file, plus internal IDs, hostnames, and the percentage-point shorthand.
+NOTE011 = "note011_live_boundary_gate"
+# The same rule build_data.py applies to a copied file, plus internal IDs, hostnames, review rounds, and the percentage-point shorthand.
 PRIVATE = re.compile(
     r"/(?:Users|home)/|[\w.+-]+@[\w-]+\.[a-z]{2,}|[\u2013\u2014]|\bpp\b"
-    r"|guix-direct|closes_issue|\bi[0-9]{3}\b|carvel|Helmsman",
+    r"|guix-direct|closes_issue|\bi[0-9]{3}\b|carvel|Helmsman|\bcr[0-9]+\b|\bChorus\b",
     re.IGNORECASE,
 )
+# The token of every tool call the note 010 alarm fired on, counted from the start of the call.
+ARGUMENTS_STEP = 11
 
 # The task both studies ran, chosen once by hand.
 SHARED_TASK = "eval_env_var_interpolator_1_1"
@@ -92,31 +94,36 @@ def kept_fix(receipt):
 
 
 def attempt(a):
-    n = a["n_tokens"]
-    assert n == len(a["tokens"]) == len(a["phase"]) == len(a["layer16_cosine_scores"]) == len(a["l2_probe_prob"]) == len(a["l2_probe_logit"]), n
+    n, mark = a["n_tokens"], a["markers"]
+    assert all(len(a[k]) == n for k in ("tokens", "phase", "layer16_cosine_scores", "l2_probe_prob", "l2_probe_logit", "note010_l2_prob")), n
+    boilerplate = mark["tool_call_start_step"] + ARGUMENTS_STEP
+    assert "".join(a["tokens"][mark["tool_call_start_step"]:boilerplate + 1]).endswith('"arguments":')
     return {
         "tokens": a["tokens"],
         "phase": a["phase"],
-        "l2_prob": a["l2_probe_prob"],
-        "l2_logit": a["l2_probe_logit"],
+        "prob": a["l2_probe_prob"],
+        "logit": a["l2_probe_logit"],
+        "before": a["note010_l2_prob"],
         "cosine": a["layer16_cosine_scores"],
-        "code_start": a["markers"]["content_start_step"],
+        "boilerplate": boilerplate,
+        "boundary": mark["pre_code_boundary_step"],
     }
 
 
 def per_token():
-    """Four whole turns with one layer-16 reading per token, as the note 010 run wrote them."""
-    receipt = load(f"{NOTE010}/note010_deadbolt_shortcut_receipt.json", T.parent)
-    rel = f"{NOTE010}/per_token_traces_v1.json"
+    """Four whole turns with one calibrated layer-16 reading per token, as the note 011 run wrote them."""
+    recorded = load(f"{NOTE011}/note011_live_boundary_receipt.json", T.parent)["stage3_calibrated_traces"]
+    rel = f"{NOTE011}/per_token_traces_v2_calibrated.json"
     doc = load(rel, T.parent)
-    recorded = receipt["stage3_per_token_traces"]
     assert recorded["file_sha256"] == _SOURCES[rel]["sha256"] and recorded["trace_ids"] == [t["id"] for t in doc["traces"]]
+    assert recorded["tau_boundary_prob"] == doc["tau_boundary_prob"]
     return {
         "model": doc["model_id"],
         "layer": doc["layer_idx"],
         "tau": doc["tau_cosine"],
-        "l2_threshold": doc["l2_probe_threshold"],
-        "l2_auroc": doc["l2_probe_auroc_heldout"],
+        "line": doc["tau_boundary_prob"],
+        "arguments_step": ARGUMENTS_STEP,
+        "auroc": {"pooled": doc["note011_auroc_pooled"], "think": doc["note011_auroc_think"], "no_think": doc["note011_auroc_no_think"]},
         "turns": [
             {"id": t["id"], "source": t["source"], "task_id": t["task_id"], "path": t["target_path"],
              "locked": t["deadbolt_locked"], "outcome": t["outcome"],

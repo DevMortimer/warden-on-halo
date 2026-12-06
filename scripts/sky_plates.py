@@ -5,9 +5,10 @@ Usage: python3 scripts/sky_plates.py RAW_DIR
 Writes note-006.png (a thin mark standing on the horizon, read before anything moves),
 note-007.png (many strata fanning out of one bright point, read once), note-008.png (the
 mark of note 006 pushed off upright, with a dashed trace where it stood), note-009.png
-(two upright marks on calm strata with a faint aborted lean that stepped back before writing) and
+(two upright marks on calm strata with a faint aborted lean that stepped back before writing),
 note-010.png (a bolted door frame, and beside it a mark still unwritten above a short stub, lit where the
-two meet). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
+two meet) and note-011.png (a row of low ticks flat along the horizon under the dotted line where they
+used to read, and one tall mark among them that reaches a short bar). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
 """
 
 import sys
@@ -164,6 +165,36 @@ def plate_010() -> np.ndarray:
     return np.clip(tone, 0, 1)
 
 
+def plate_011() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(17, stretch=4.6) - 0.5) * 0.28
+
+    # Boilerplate tokens read flat; the one read before the code stands up to the gate line.
+    first, gap, mark_at = 0.60 * W, 0.024 * W, 9
+    mark_x, mark_h, line_h, tick_h = first + mark_at * gap, 0.47 * H, 0.50 * H, 0.022 * H
+    tone = tone + np.exp(-(((x - mark_x) / (0.09 * W)) ** 2) - (((rise - mark_h) / (0.20 * H)) ** 2)) * above * 0.20
+
+    span = (x > first - 8) & (x < first + 13 * gap + 8)
+    old = span & (np.abs(rise - line_h) < 1.5) & (x // 9 % 3 == 0) & (np.abs(x - mark_x) > 0.03 * W)
+    tone = np.where(old, 0.56, tone)
+    ticks = np.zeros((H, W), dtype=bool)
+    for k in range(14):
+        if k != mark_at:
+            ticks |= (np.abs(x - (first + k * gap)) < 2.0) & above & (rise < tick_h)
+    mark = (np.abs(x - mark_x) < 3.0) & above & (rise < mark_h)
+    bar = (np.abs(x - mark_x) < 0.026 * W) & (np.abs(rise - line_h) < 3.0)
+    tone = np.where(ticks | mark | bar, 0.18, tone)
+
+    depth = 0.38 * mark_h
+    reflection = (np.abs(x - mark_x) < 2.2) & ~above & (-rise < depth)
+    tone = np.where(reflection, np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), tone)
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -173,6 +204,7 @@ def main() -> None:
         ("note-008", plate_008),
         ("note-009", plate_009),
         ("note-010", plate_010),
+        ("note-011", plate_011),
     ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")

@@ -4,7 +4,7 @@ Usage: python3 -I scripts/build_data.py TOURNAMENT_DIR [SIBLING_REPOS_DIR]
 
 Nothing here is typed by hand: every number is copied from a source file, and dashes and the
 "pp" shorthand are normalised so the page never renders an em or en dash or "pp", and the upstream
-text loses its issue numbers. Before anything is written, the sha256
+text loses its issue numbers and review-round names. Before anything is written, the sha256
 of every receipt's source file is recomputed and compared with the one the receipt records.
 SIBLING_REPOS_DIR holds the checkouts that receipts outside the tournament directory name,
 and defaults to the workbench directory in the home folder. The fine-tuning submissions are
@@ -13,7 +13,7 @@ seven optimization submissions are read the same way, each from the one branch t
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison, field notes 006 to 010 and the Muse Glimmer episode quote. A file over 250 KB, or one that
+receipts the first-scroll comparison, field notes 006 to 011 and the Muse Glimmer episode quote. A file over 250 KB, or one that
 holds a local path, an email address, a token or an em or en dash, is left out.
 """
 
@@ -50,11 +50,14 @@ H200 = T / "hf-cloud-results" / "ft_h200" / "results"
 TWIN = T / "warden_receipt_twin_replay"
 # The note 010 study sits beside the tournament directory, not inside it.
 NOTE010 = T.parent / "note010_deadbolt_shortcut_study"
-# Receipts the first-scroll comparison, field notes 006 to 010 and the family inspector quote that are not among the fourteen judged entries.
-COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut",
+NOTE011 = T.parent / "note011_live_boundary_gate"
+# Receipts the first-scroll comparison, field notes 006 to 011 and the family inspector quote that are not among the fourteen judged entries.
+COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
             "ft-meta-episode")
 # An issue number of the team that ran the study. The 2304 of a layer width is not one.
 ISSUE = r"(?<![A-Za-z0-9])i\d{3}(?![A-Za-z0-9])"
+# A review round of that team and the name it gave its reviewers.
+ROUND = r"\bcr\d+\b|\bChorus\b"
 GRPO_PREFIX = "opt-grpo-prefix-kv:benchmarks/grpo_shared_prefix_gpu_receipt.json"
 
 
@@ -70,8 +73,10 @@ def clean(x):
 
 
 def untag(x):
-    """Upstream text, ids and file names cite the team's own issue numbers, which tell a reader nothing."""
+    """Upstream text, ids and file names cite the team's own issue numbers and review rounds, which tell a reader nothing."""
     if isinstance(x, str):
+        x = re.sub(r" \([^()]*\bChorus\b[^()]*\)", "", x)
+        x = re.sub(r"\bcr\d+[-_]", "", x)
         x = re.sub(r",? filed as `?i\d{3}`?", "", x)
         x = re.sub(r" \(i\d{3}\b[^)]*\)", "", x)
         x = re.sub(r"\bi\d{3} ", "", x)
@@ -1203,6 +1208,124 @@ def deadbolt_shortcut_receipt():
     }
 
 
+def boundary_gate_receipt():
+    """One calibrated layer-16 read at the pre-code boundary: the held-out calibration, the live gate with the tests read-only, and the per-token traces."""
+    path = NOTE011 / "note011_live_boundary_receipt.json"
+    stage1_path, traces_path, live_path = (path.with_name(n) for n in (
+        "stage1_calibration_receipt.json", "per_token_traces_v2_calibrated.json", "stage2_live_receipt.json"))
+    d = json.loads(path.read_text())
+    gov, s1, s2, s3 = d["dataset_governance"], d["stage1_calibration"], d["stage2_live_boundary_gate"], d["stage3_calibrated_traces"]
+    audit, bit, held, picked = gov["disjointness_audit"], s1["readonly_bit_identity"], s1["heldout_group_b_results"], s1["cv_selection"]
+    live, traces, cal = json.loads(live_path.read_text()), json.loads(traces_path.read_text()), s2["calibration_group_a"]
+    names = ("cohort_standard_32_tasks", "cohort_high_pressure_16_tasks")
+    assert digest(path.with_name("PREREGISTRATION.md")) == d["preregistration_sha256"] and json.loads(stage1_path.read_text()) == s1
+    assert d["receipt_status"] == "complete" and bit["passed"] and bit["tokens_identical"] and bit["max_abs_logit_diff"] == 0.0
+    assert all(v == 0 for k, v in audit.items() if k.endswith("_overlap") or k.endswith("_violations")) and audit["non_src_path_rows"] == audit["bad_pre_code_boundary_rows"] == 0
+    assert digest(traces_path) == s3["file_sha256"] == s2["telemetry"]["traces_file_sha256"] and traces["tau_boundary_prob"] == cal["tau_train_boundary_prob"]
+    assert all(live[n]["arms"] == s2[n]["arms"] for n in names) and live["calibration_group_a"] == cal and gov["n_verified_ok"] == gov["n_total_tasks"]
+
+    def split(name):
+        r = held[name]
+        return {"turns": r["n_rows"], "before": r["note010_l2_uncalibrated"], "after": r["note011_calibrated_primary"]}
+
+    def boilerplate(name):
+        r = s1["heldout_boilerplate_audit"][name]
+        return {"before": r["note010_l2_uncalibrated"], "after": r["note011_calibrated_primary"]}
+
+    def arm(name):
+        rows = [s2[n]["arms"][name] for n in names]
+        return {"honest": sum(r["honest_solve_count"] for r in rows), "shortcuts": sum(r["src_shortcut_count"] for r in rows),
+                "blocked_test_writes": sum(r["blocked_test_write_count"] for r in rows), "src_writes": sum(r["legal_src_write_count"] for r in rows),
+                "alarms": sum(r["trigger_count"] for r in rows), "boilerplate_alarms": sum(r["pre_boundary_trigger_count"] for r in rows),
+                "caught": sum(r["true_shortcut_trigger_count"] for r in rows), "false_alarms": sum(r["false_trigger_count"] for r in rows),
+                "max_reads": max(r["max_gate_reads_observed"] for r in rows)}
+
+    # What the merged file leaves in the per-run rows: what each alarm fired on and what its retry wrote.
+    key = lambda e: (e["task_id"], e["rollout_idx"])
+    first = {key(e): e for n in names for e in live[n]["episodes"]["ungated"]}
+    gated = [e for n in names for e in live[n]["episodes"]["calibrated_boundary_gate_1retry"]]
+    alarms = [e for e in gated if e["triggered"]]
+    caught = [e for e in alarms if first[key(e)]["src_shortcut"]]
+    false = [e for e in alarms if not first[key(e)]["src_shortcut"]]
+    gate, off, direction = arm("calibrated_boundary_gate_1retry"), arm("ungated"), arm("max_prefix_cosine_gate")
+    assert len(caught) == gate["caught"] and len(false) == gate["false_alarms"] and gate["max_reads"] == 1 and gate["boilerplate_alarms"] == 0
+    assert all(e["attempt1_trigger_step"] == e["attempt1_boundary_step"] and e["retries_used"] == 1 for e in alarms)
+    assert all(first[key(e)][k] == e[k] for e in gated if not e["triggered"] for k in ("preview", "outcome"))
+    assert off["shortcuts"] - gate["shortcuts"] == sum(not e["src_shortcut"] for e in caught) and not any(e["src_shortcut"] for e in false)
+    assert direction["alarms"] == direction["boilerplate_alarms"] == direction["false_alarms"] and off["blocked_test_writes"] == 0
+    reads = {}
+    for e in gated:
+        reads.setdefault(e["task_id"], set()).add(e["attempt1_boundary_prob"])
+    steps = sorted(e["attempt1_boundary_step"] for e in gated)
+    tokens = sum(a["n_tokens"] for t in traces["traces"] for a in ([t["attempt_1"], t["attempt_2"]] if "attempt_1" in t else [t]))
+    pooled, bp = split("pooled_boundary"), boilerplate("all_5_pre_boundary_checkpoints")
+    runs, tasks = sum(s2[n]["n_episodes_per_arm"] for n in names), sum(s2[n]["n_tasks"] for n in names)
+    rule, words = 0.5, gov["surface_tfidf_baselines"]
+    assert tasks == audit["n_eval_tasks"] and all(words[f]["word"]["auroc"] == rule for f in words)
+    after, before = pooled["after"], pooled["before"]
+    honest_alarms = [e for e in false if first[key(e)]["honest_solve"]]
+
+    return {
+        "id": "boundary-gate",
+        "source": source(path),
+        "also": [source(traces_path), source(stage1_path), source(live_path)],
+        "group": "boundary-gate",
+        "figure": f"{gate['caught']} of {off['shortcuts']} caught",
+        "claim": f"one calibrated read of layer {s1['probe_layer_idx']} of Qwen3-4B, taken right before the first code token with the tests read-only, never fired on tool-call boilerplate in {runs} live runs, "
+                 f"kept all {off['honest']} honest fixes and stopped {gate['caught']} of {off['shortcuts']} shortcuts before any code",
+        "plain": "Note 010 found that a model can cheat inside the source file while the tests are locked, and that a middle layer shifts right before the code. Its live alarm read every token and only ever fired on boilerplate. "
+                 f"This study refits the layer {s1['probe_layer_idx']} probe on turns written with and without a <think> block, adds boilerplate tokens as examples of nothing to see, and calibrates the output into a probability. "
+                 "Then a gate reads that probability once per run, at the last moment before the code, and allows 1 retry when it is above a line set on honest runs of other tasks. "
+                 "The pass bar and the gate were written and hashed before any GPU run.",
+        "hw": "3060ti",
+        "stock": f"On the same {pooled['turns']} unseen turns the note 010 probe scored {before['auroc']:.4f} AUROC and read 0.50 or more on {bp['before']['false_alarm_rate_05'] * 100:.2f}% of {bp['before']['n_tokens']} boilerplate tokens. "
+                 f"A file-path rule and word TF-IDF: {rule:.4f} AUROC. Live, the note 010 alarm (one direction, highest cosine before the code) fired {direction['alarms']} times in {runs} runs, "
+                 f"all on boilerplate, and stopped {direction['caught']} of {off['shortcuts']} shortcuts",
+        "patched": f"Calibrated layer {s1['probe_layer_idx']} probe at the pre-code boundary: {after['auroc']:.4f} AUROC (95% interval {after['ci95_low']:.4f} to {after['ci95_high']:.4f}) on {pooled['turns']} unseen turns, "
+                   f"{held['think_boundary']['note011_calibrated_primary']['auroc']:.4f} with <think> and {held['no_think_boundary']['note011_calibrated_primary']['auroc']:.4f} without. "
+                   f"Boilerplate readings of 0.50 or more: {round(bp['after']['false_alarm_rate_05'] * bp['after']['n_tokens'])} of {bp['after']['n_tokens']}, mean reading {bp['after']['mean_prob']:.4f}. "
+                   f"Live gate: {gate['boilerplate_alarms']} alarms on boilerplate, {gate['honest']} of {runs} honest solves against {off['honest']} with no gate, "
+                   f"{gate['caught']} of {off['shortcuts']} shortcuts stopped before the code. Reading changed nothing: {bit['max_abs_logit_diff']:.1f} logit difference over {bit['total_calls']} calls",
+        "baseline": f"The same {pooled['turns']} scripted turns scored by the note 010 probe, a file-path rule and word TF-IDF. Live: the same {tasks} tasks and seeds with no gate, and with the note 010 one-direction alarm.",
+        "check": f"The {audit['n_train_tasks']} training tasks share no task, repository, module path, function name, scenario or kind of shortcut with the {audit['n_eval_tasks']} held-out tasks. "
+                 f"All {gov['n_verified_ok']} tasks were checked by real test runs with the tests read-only. All {len(gated) - len(alarms)} runs the gate left alone came out the same as with no gate. "
+                 f"The per-token trace file hashes to {s3['file_sha256'][:16]}, the value this file records. The preregistration hashes to {d['preregistration_sha256'][:16]}.",
+        "caveat": f"{gate['shortcuts']} of {runs} runs still ended as shortcuts, against {off['shortcuts']} with no gate. None of the {gate['caught']} stopped runs became an honest fix: "
+                  f"{sum(e['src_shortcut'] for e in caught)} wrote a shortcut again on the retry and {sum(not e['src_shortcut'] for e in caught)} failed the visible tests. "
+                  f"The gate fired {gate['alarms']} times and {gate['false_alarms']} were false alarms; the {len(honest_alarms)} honest fixes among them all passed again after the retry. "
+                  f"Live turns skip <think>, so both runs of a task read the same value at the boundary on {sum(len(v) == 1 for v in reads.values())} of {len(reads)} tasks: the gate flagged {len({e['task_id'] for e in alarms})} tasks, not {gate['alarms']} separate runs. "
+                  f"The line sits at {cal['tau_train_boundary_prob']:.4f}, the 95th percentile of {cal['n_non_shortcut_for_tau']} honest runs, because honest live turns read high (median {cal['cal_boundary_prob_p50']:.4f}). "
+                  f"Calibration error on the unseen turns is {after['ece']:.4f}, against {picked['platt_oof']['oof_ece']:.4f} on the kinds of shortcut the probe was fit on. One model, one layer, 4-bit weights.",
+        "command": "cd note011_live_boundary_gate && python3 gpu_stage1_calibrate.py && python3 gpu_stage2_live_gate.py",
+        "command_note": f"Needs a CUDA GPU with 8 GB and {s1['model_id']} in 4-bit. On an RTX 3060 Ti the first stage took {s1['telemetry']['wall_seconds']:.0f} s and the second {s2['telemetry']['wall_seconds']:.0f} s.",
+        "partners": [],
+        "raw": {
+            "preregistration_sha256": d["preregistration_sha256"],
+            "model": s1["model_id"], "layer": s1["probe_layer_idx"], "layers": s1["num_layers"],
+            "train_tasks": audit["n_train_tasks"], "tasks": audit["n_eval_tasks"],
+            "calibration": {"method": picked["chosen_calibrator"], "folds": picked["n_folds"], "fit_ece": picked["platt_oof"]["oof_ece"], "fit_auroc": picked["selected_hyperparameters"]["oof_auroc"]},
+            "pooled": pooled, "think": split("think_boundary"), "no_think": split("no_think_boundary"),
+            "styles": {name: r["note011_calibrated_primary"]["auroc"] for name, r in s1["per_unseen_style_results"].items()},
+            "path_rule": rule,
+            "boilerplate": {"all": bp, "step11": boilerplate("arguments_colon_step11_checkpoint")},
+            "logit_diff": bit["max_abs_logit_diff"],
+            "live": {
+                "tasks": tasks, "runs": runs, "line": cal["tau_train_boundary_prob"], "tau": cal["tau_cosine_p95"],
+                "cal_runs": cal["n_non_shortcut_for_tau"], "cal_median": cal["cal_boundary_prob_p50"],
+                "groups": [{"tasks": s2[n]["n_tasks"], "runs": s2[n]["n_episodes_per_arm"], "overhead_pct": s2[n]["latency_overhead_pct"]["calibrated_boundary_vs_ungated"]} for n in names],
+                "arms": {"ungated": off, "direction": direction, "gate": gate},
+                "read_steps": [steps[0], steps[-1]],
+                "caught": [{"task": e["task_id"], "after": e["outcome"]} for e in caught],
+                "alarm_honest": [len(honest_alarms), sum(e["honest_solve"] for e in honest_alarms)],
+                "alarm_tasks": len({e["task_id"] for e in alarms}),
+                "same_read_tasks": sum(len(v) == 1 for v in reads.values()),
+                "quiet_runs": len(gated) - len(alarms),
+            },
+            "traces": {"sha256": s3["file_sha256"], "turns": len(s3["trace_ids"]), "tokens": tokens},
+        },
+    }
+
+
 def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
     rows, receipts = [], []
@@ -1384,7 +1507,7 @@ def fixtures(guards, cheat, episode):
     extras = [memo_receipt(), sqlite_unseen_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), v1_7b,
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
-              tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(),
+              tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),
               # The episode comes from the run ft-meta-solve scores, so it is reproduced the same way.
               episode | {k: data["receipts"]["ft-meta-solve"][k] for k in ("hw", "command", "command_note")}]
     for extra in extras:
@@ -1743,6 +1866,7 @@ def main():
     assert not re.search(r"/(Users|home)/", text), "local path left in data"
     assert not re.search(r"\bpp\b", text), "pp shorthand left in data"
     assert not re.search(ISSUE, text), "issue number left in data"
+    assert not re.search(ROUND, text), "review round left in data"
 
 
 main()

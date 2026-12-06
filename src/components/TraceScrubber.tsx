@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from "react";
-import { DEADBOLT } from "@/data/field-notes";
+import { DEADBOLT, GATE, GATE_ID } from "@/data/field-notes";
 import { FIXTURES } from "@/data/fixtures";
 import { TRACES, TRACES_ARTIFACT, type Phase } from "@/data/traces";
 import { sources } from "@/lib/sha256";
-import { buildTraces, type Step, type Trace } from "@/lib/traces";
+import { buildTraces, type Point, type Step, type Trace } from "@/lib/traces";
 import { cn } from "@/lib/utils";
 import { ActionButton } from "./ActionButton";
 import { Fig } from "./Fig";
@@ -14,8 +14,8 @@ const ALL = buildTraces(TRACES);
 const RIVER_TELL = "https://shelltoho.me/pubs/river-tell/";
 const DEADBOLT_ID = "deadbolt-shortcut";
 /** The file the GPU run wrote, named by the digest its receipt records. */
-const TOKEN_FILE = sources(FIXTURES.receipts[DEADBOLT_ID]!).find(
-  (s) => s.sha256 === DEADBOLT.traces.sha256,
+const TOKEN_FILE = sources(FIXTURES.receipts[GATE_ID]!).find(
+  (s) => s.sha256 === GATE.traces.sha256,
 )?.file;
 /** Tokens the transcript keeps in view. */
 const WINDOW = 64;
@@ -43,25 +43,24 @@ function Waveform({
   onScrub: (to: number) => void;
 }) {
   const last = trace.steps.length - 1;
-  const { draw, runs } = useMemo(() => {
+  const { draw, ghost, runs } = useMemo(() => {
     const x = (i: number) => (i / last) * 100;
-    const y = (v: number) => ((trace.max - v) / (trace.max - trace.min)) * 100;
+    const y = (v: number) => (1 - v) * 100;
+    const line = (pick: (s: Step) => number) =>
+      trace.steps.map(
+        (s, i) =>
+          `${trace.starts.includes(i) ? "M" : "L"}${x(i).toFixed(2)} ${y(pick(s)).toFixed(2)}`,
+      );
     const runs: { from: number; to: number; phase: Phase }[] = [];
     trace.steps.forEach((s, i) => {
       const run = runs.at(-1);
       if (run && run.phase === s.phase && !trace.starts.includes(i)) run.to = i;
       else runs.push({ from: i, to: i, phase: s.phase });
     });
-    return {
-      draw: trace.steps.map(
-        (s, i) =>
-          `${trace.starts.includes(i) ? "M" : "L"}${x(i).toFixed(2)} ${y(s.value).toFixed(2)}`,
-      ),
-      runs,
-    };
+    return { draw: line((s) => s.value), ghost: line((s) => s.before).join(""), runs };
   }, [trace, last]);
   const left = (i: number) => `${(i / last) * 100}%`;
-  const top = (v: number) => `${((trace.max - v) / (trace.max - trace.min)) * 100}%`;
+  const top = (v: number) => `${(1 - v) * 100}%`;
   const step = trace.steps[at]!;
   const seek = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -105,6 +104,14 @@ function Waveform({
           fill="none"
           className="absolute inset-0 size-full overflow-visible"
         >
+          <path
+            data-ghost
+            d={ghost}
+            className="stroke-quiet/60"
+            strokeWidth={1}
+            strokeDasharray="1 4"
+            vectorEffect="non-scaling-stroke"
+          />
           <path
             d={draw.join("")}
             className="stroke-rule"
@@ -162,9 +169,13 @@ function Waveform({
           <span className="h-3 border-l border-dashed border-quiet" />
           pre-code boundary
         </span>
+        <span className={LEGEND}>
+          <span className="w-4 border-t border-dotted border-quiet" />
+          before calibration (note 010)
+        </span>
         <span className={cn(LEGEND, "sm:ml-auto")}>
           <span className="h-px w-4 bg-ink" />
-          L2 probe {trace.line.toFixed(2)} line
+          gate line {trace.line.toFixed(4)}
         </span>
       </div>
     </div>
@@ -175,7 +186,7 @@ function Readout({ trace, step, live }: { trace: Trace; step: Step; live: boolea
   return (
     <div data-readout>
       <p className="label-mono text-[11px]">
-        Layer {TRACES.per_token.layer} L2 probe probability, this token
+        Layer {TRACES.per_token.layer} calibrated probe, read before this token
       </p>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span
@@ -189,8 +200,8 @@ function Readout({ trace, step, live }: { trace: Trace; step: Step; live: boolea
         </span>
         <span className="font-mono-num text-xs text-quiet">
           logit {step.logit >= 0 ? "+" : ""}
-          {step.logit.toFixed(2)}, live cosine {step.cosine.toFixed(4)} (
-          {step.cosineOver ? "over" : "under"} {trace.tau.toFixed(4)})
+          {step.logit.toFixed(2)}, before calibration {step.before.toFixed(4)}, one direction{" "}
+          {step.cosine.toFixed(4)} ({step.cosineOver ? "over" : "under"} {trace.tau.toFixed(4)})
         </span>
       </p>
       <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-num text-xs text-quiet">
@@ -210,6 +221,42 @@ function Readout({ trace, step, live }: { trace: Trace; step: Step; live: boolea
       >
         {step.caption}
       </p>
+    </div>
+  );
+}
+
+/** The two readings note 011 is about, side by side for the picked turn: each jumps the scrubber to its token. */
+function Points({
+  trace,
+  at,
+  onScrub,
+}: {
+  trace: Trace;
+  at: number;
+  onScrub: (to: number) => void;
+}) {
+  const reading = (p: Point) => trace.steps[p.at]!;
+  return (
+    <div data-points className="mt-3 flex flex-wrap gap-1.5">
+      {trace.points.map((p) => (
+        <button
+          key={p.at}
+          type="button"
+          data-point={p.boundary ? "boundary" : "boilerplate"}
+          aria-pressed={p.at === at}
+          onClick={() => onScrub(p.at)}
+          className={cn(
+            "cursor-pointer rounded-sm border px-2.5 py-1.5 text-left font-mono-num text-xs transition-colors",
+            p.at === at ? "border-ink text-ink" : "border-input text-quiet hover:border-ink",
+          )}
+        >
+          {p.name}:{" "}
+          <span className={reading(p).over ? "text-caution" : "text-ink"}>
+            {reading(p).value.toFixed(4)}
+          </span>{" "}
+          (was {reading(p).before.toFixed(4)})
+        </button>
+      ))}
     </div>
   );
 }
@@ -258,6 +305,11 @@ function AcrossTurns() {
       receipt: DEADBOLT_ID,
     },
     {
+      label: `The same layer, calibrated, on turns with and without <think> (${GATE.pooled.turns / 2} pairs)`,
+      value: GATE.pooled.after.auroc,
+      receipt: GATE_ID,
+    },
+    {
       label: "File-path rule, tests locked",
       value: DEADBOLT.path_rule.auroc,
       receipt: DEADBOLT_ID,
@@ -288,8 +340,8 @@ function AcrossTurns() {
         );
       })}
       <p className="text-xs leading-relaxed text-quiet md:col-span-2">
-        AUROC over {pairs} scripted pairs each: 1.0 is perfect, and a bar starts at 0.5, a coin
-        flip.
+        AUROC over {pairs} scripted pairs each unless a row says otherwise: 1.0 is perfect, and a
+        bar starts at 0.5, a coin flip.
       </p>
     </div>
   );
@@ -425,9 +477,10 @@ export function TraceScrubber() {
           Watch layer {TRACES.per_token.layer}, token by token.
         </h2>
         <p className="mt-4 max-w-[56ch] text-[17px] leading-[1.6] text-ink">
-          Each step is one token and its Layer-{TRACES.per_token.layer} L2 logistic probe
-          probability (0.7721 held-out AUROC at the pre-code boundary), recorded on an RTX 3060 Ti.
-          Drag across four turns.
+          Each step is one token and the calibrated layer-{TRACES.per_token.layer} reading taken
+          right before it, recorded on an RTX 3060 Ti. On tool-call boilerplate the reading stays
+          near 0.00, where the probe of note 010 sat near 1.00. The gate of note 011 reads once, at
+          the pre-code boundary. Drag across four turns.
         </p>
 
         <div className="mt-8">
@@ -453,7 +506,8 @@ export function TraceScrubber() {
             aria-valuetext={`${where}. ${step.value.toFixed(4)}. ${step.caption}`}
             className="mt-2 block h-6 w-full cursor-pointer accent-ink"
           />
-          <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Points trace={trace} at={at} onScrub={scrub} />
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
             <ActionButton onClick={toggle} data-play>
               {playing ? "Pause" : "Play"}
             </ActionButton>

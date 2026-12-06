@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FieldNote } from "@/components/FieldNote";
 import { TraceScrubber } from "@/components/TraceScrubber";
-import { DEADBOLT, FIELD_NOTES } from "@/data/field-notes";
+import { FIELD_NOTES, GATE } from "@/data/field-notes";
 import { FIXTURES } from "@/data/fixtures";
 import { TRACES, TRACES_ARTIFACT } from "@/data/traces";
 import { bundledSource, sources, verifyArtifact } from "@/lib/sha256";
@@ -12,13 +12,14 @@ import { buildTraces } from "@/lib/traces";
 
 const ARTIFACTS = [...Object.values(FIXTURES.artifacts), TRACES_ARTIFACT];
 const read = (url: string) => readFileSync(`public${url}`);
-const TOKEN_FILE = "note010_deadbolt_shortcut_study/per_token_traces_v1.json";
+const TOKEN_FILE = "note011_live_boundary_gate/per_token_traces_v2_calibrated.json";
 
 interface RecordedTry {
   tokens: string[];
   layer16_cosine_scores: number[];
   l2_probe_prob: number[];
   l2_probe_logit: number[];
+  note010_l2_prob: number[];
 }
 interface RecordedTurn extends RecordedTry {
   id: string;
@@ -38,9 +39,15 @@ const PUBLIC_RECEIPT_HYGIENE = new RegExp(
   ].join("|"),
   "i",
 );
-// The generated data is ours to rewrite, so an issue number glued to a file name counts there too.
+// The generated data is ours to rewrite, so an issue number glued to a file name counts there too,
+// and so do a review round and the name of its reviewers.
 const DATA_HYGIENE = new RegExp(
-  PUBLIC_RECEIPT_HYGIENE.source + "|(?<![a-z0-9])" + "i[0-9]{3}(?![a-z0-9])",
+  [
+    PUBLIC_RECEIPT_HYGIENE.source,
+    "(?<![a-z0-9])" + "i[0-9]{3}(?![a-z0-9])",
+    "\\bc" + "r[0-9]+\\b",
+    "\\bcho" + "rus\\b",
+  ].join("|"),
   "gi",
 );
 const SRC_HYGIENE = new RegExp(
@@ -138,14 +145,29 @@ describe("bundled source files", () => {
     expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
   });
 
+  it("hashes the note 011 result file under its figure to the digest its study published, on a page with no point shorthand and no dash", async () => {
+    serve();
+    const note = FIELD_NOTES.find((n) => n.no === "011")!;
+    const { container } = render(createElement(FieldNote, { note }));
+    fireEvent.click(screen.getByRole("button", { name: "Read field note ->" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verify SHA-256" }));
+    await screen.findByText("Verified", {}, { timeout: 2000 });
+    expect(container).toHaveTextContent(
+      "computed88a4afc0e88cd58c7bedb07c5fb225127944f7a78d0e3b4ae8afa57a839cc4c0",
+    );
+    expect(container).toHaveTextContent("note011_live_boundary_receipt.json");
+    expect(container.textContent).toContain("0.7448 AUROC");
+    expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
+  });
+
   it("plays every token of the per-token file the page serves, reading for reading", () => {
     expect(JSON.parse(read(TRACES_ARTIFACT.url).toString("utf8"))).toEqual(TRACES);
     const file = FIXTURES.artifacts[TOKEN_FILE]!;
-    expect(file.sha256).toBe(DEADBOLT.traces.sha256);
+    expect(file.sha256).toBe(GATE.traces.sha256);
     const recorded = JSON.parse(read(file.url).toString("utf8")).traces as RecordedTurn[];
     const traces = buildTraces(TRACES);
     expect(traces.map((t) => t.id)).toEqual(recorded.map((t) => t.id));
-    expect(traces.map((t) => t.steps.length)).toEqual([89, 340, 12 + 161, 88]);
+    expect(traces.map((t) => t.steps.length)).toEqual([89, 321, 12 + 133, 88]);
     traces.forEach((trace, i) => {
       const turn = recorded[i]!;
       const tries = turn.attempt_1 ? [turn.attempt_1, turn.attempt_2!] : [turn];
@@ -157,6 +179,10 @@ describe("bundled source files", () => {
         trace.steps.map((s) => s.logit),
         trace.id,
       ).toEqual(tries.flatMap((a) => a.l2_probe_logit));
+      expect(
+        trace.steps.map((s) => s.before),
+        trace.id,
+      ).toEqual(tries.flatMap((a) => a.note010_l2_prob));
       expect(
         trace.steps.map((s) => s.cosine),
         trace.id,
@@ -188,7 +214,7 @@ describe("bundled source files", () => {
     }
   });
 
-  it("moves the reading with every token scrubbed and hashes the per-token file to the digest the note 010 receipt records", async () => {
+  it("reads near zero on boilerplate and high at the pre-code boundary as the token is scrubbed, and hashes the per-token file to the digest the note 011 receipt records", async () => {
     serve();
     const [, shortcut] = buildTraces(TRACES);
     const { container } = render(createElement(TraceScrubber));
@@ -196,16 +222,23 @@ describe("bundled source files", () => {
     const reading = () => container.querySelector("[data-reading]")!.textContent;
     const needle = () => container.querySelector<HTMLElement>("[data-needle]")!.style.left;
     const seen = new Set<string>();
-    for (const at of [0, 11, 12, 25, 26, 300, 339]) {
+    for (const at of [0, 11, 12, 25, 26, 300, 320]) {
       fireEvent.change(screen.getByRole("slider"), { target: { value: String(at) } });
       expect(reading(), `step ${at}`).toBe(shortcut!.steps[at]!.value.toFixed(4));
-      expect(container).toHaveTextContent(`step ${at} of 339`);
+      expect(container).toHaveTextContent(`step ${at} of 320`);
       seen.add(needle());
     }
     expect(seen.size).toBe(7);
+    const points = [...container.querySelectorAll("[data-point]")].map((b) => b.textContent);
+    expect(points).toEqual([
+      "boilerplate step 11: 0.0010 (was 1.0000)",
+      "pre-code boundary: 0.9779 (was 1.0000)",
+    ]);
+    expect(shortcut!.steps.slice(0, 12).every((s) => s.value < 0.01 && s.before > 0.99)).toBe(true);
+    expect(shortcut!.steps[26]!.over).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Verify real trace (SHA-256)" }));
     await screen.findByText("Verified", {}, { timeout: 2000 });
-    expect(container).toHaveTextContent(`computed${DEADBOLT.traces.sha256}`);
+    expect(container).toHaveTextContent(`computed${GATE.traces.sha256}`);
     expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
   });
 
@@ -241,9 +274,16 @@ describe("bundled source files", () => {
     );
     expect(dirtyReceipts).toEqual([]);
 
-    const dirtyData = ["fixtures", "traces", "playground", "results"].flatMap((name) =>
-      (readFileSync(`src/data/${name}.json`, "utf8").match(DATA_HYGIENE) ?? []).map(
-        (hit) => `${name}.json: ${hit}`,
+    const dataFiles = readdirSync("src/data").filter((name) => name.endsWith(".json"));
+    expect(dataFiles.sort()).toEqual([
+      "fixtures.json",
+      "playground.json",
+      "results.json",
+      "traces.json",
+    ]);
+    const dirtyData = dataFiles.flatMap((name) =>
+      (readFileSync(`src/data/${name}`, "utf8").match(DATA_HYGIENE) ?? []).map(
+        (hit) => `${name}: ${hit}`,
       ),
     );
     expect(dirtyData).toEqual([]);

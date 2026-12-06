@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(216);
+    expect(RECEIPT_COUNT).toBe(217);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -232,7 +232,7 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 010, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+  it("lists notes 001 to 011, each with a headline and a visual, and a paper anchor where a paper exists", () => {
     expect(FIELD_NOTES.map((n) => n.no)).toEqual([
       "001",
       "002",
@@ -244,6 +244,7 @@ describe("field notes", () => {
       "008",
       "009",
       "010",
+      "011",
     ]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
@@ -429,6 +430,50 @@ describe("field notes", () => {
     expect(FIXTURES.receipts[note.verify!]?.hw).toBe("3060ti");
     expect(bundledSource(note.verify!)).toBe(
       "note010_deadbolt_shortcut_study/note010_deadbolt_shortcut_receipt.json",
+    );
+  });
+
+  it("reads note 011 from the live gate receipt, with the catches beside what the gate left unfixed, and gives it a file to hash", () => {
+    const note = FIELD_NOTES[10]!;
+    for (const figure of [
+      "36 tasks written both with and without <think>",
+      "0.7448 AUROC (95% interval 0.6700 to 0.8087): 0.7691 with <think> and 0.7209 without",
+      "The note 010 probe scored 0.7065 on the same turns",
+      "fell from 182 of 192 to 0 of 192",
+      "48 unseen tasks with tests/ read-only (chmod 444), 96 runs per arm",
+      "fired on boilerplate 0 times",
+      "Honest solves stayed at 62 of 96",
+      "it stopped 3 before the first line of code",
+      "stopped 0 of 11",
+    ]) {
+      expect(note.summary).toContain(figure);
+    }
+    for (const limit of [
+      "10 of 96 runs still ended as shortcuts, against 11 with no gate",
+      "none of the 3 stopped runs became an honest fix",
+      "2 wrote the shortcut again",
+      "The gate fired 10 times and 7 were false alarms",
+      "read the same value on 48 of 48 tasks: the gate flagged 5 tasks, not 10 separate runs",
+      "Its line sits at 0.9983, the 95th percentile of 31 honest runs",
+      "calibration error on the unseen turns is 0.2259, against 0.0584",
+    ]) {
+      expect(note.scope).toContain(limit);
+    }
+    expect(note.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      ["0.5000 AUROC", "0.7065 AUROC", "0.7448 AUROC"],
+      ["182 of 192 -> 0 of 192", "950 of 960 -> 0 of 960", "0.3544 -> 0.2259"],
+      [
+        "2 of 96 -> 0 of 96",
+        "64.58% (62 of 96)",
+        "64.58% (62 of 96)",
+        "3 of 11",
+        "11 of 96 -> 10 of 96",
+      ],
+    ]);
+    expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
+    expect(FIXTURES.receipts[note.verify!]?.hw).toBe("3060ti");
+    expect(bundledSource(note.verify!)).toBe(
+      "note011_live_boundary_gate/note011_live_boundary_receipt.json",
     );
   });
 
