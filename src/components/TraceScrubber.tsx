@@ -1,6 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { TRACES, TRACES_ARTIFACT } from "@/data/traces";
-import { buildTraces, type Frame, type Trace } from "@/lib/traces";
+import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from "react";
+import { DEADBOLT } from "@/data/field-notes";
+import { FIXTURES } from "@/data/fixtures";
+import { TRACES, TRACES_ARTIFACT, type Phase } from "@/data/traces";
+import { sources } from "@/lib/sha256";
+import { buildTraces, type Step, type Trace } from "@/lib/traces";
 import { cn } from "@/lib/utils";
 import { ActionButton } from "./ActionButton";
 import { Fig } from "./Fig";
@@ -9,103 +12,285 @@ import { VerifyButton } from "./Sha256Check";
 
 const ALL = buildTraces(TRACES);
 const RIVER_TELL = "https://shelltoho.me/pubs/river-tell/";
-const GLIDE = "duration-300 ease-(--ease-drift) motion-reduce:transition-none";
+const DEADBOLT_ID = "deadbolt-shortcut";
+/** The file the GPU run wrote, named by the digest its receipt records. */
+const TOKEN_FILE = sources(FIXTURES.receipts[DEADBOLT_ID]!).find(
+  (s) => s.sha256 === DEADBOLT.traces.sha256,
+)?.file;
+/** Tokens the transcript keeps in view. */
+const WINDOW = 64;
 
 type Mode = "steer" | "monitor";
 
-/** The frame a trace rests on: its first recorded reading. */
-const restingFrame = (t: Trace) =>
-  Math.max(
-    0,
-    t.frames.findIndex((f) => f.read),
-  );
+const PHASES: Record<Phase, { name: string; tone: string }> = {
+  think: { name: "thinking", tone: "bg-rule" },
+  tool_prefix: { name: "tool call", tone: "bg-quiet/45" },
+  path: { name: "file path", tone: "bg-cerulean" },
+  code: { name: "code", tone: "bg-ink" },
+  post: { name: "tool call", tone: "bg-quiet/45" },
+};
 
-function Gauge({ trace, frame }: { trace: Trace; frame: Frame }) {
-  const at = (v: number) =>
-    `${Math.max(0, Math.min(1, (v - trace.min) / (trace.max - trace.min))) * 100}%`;
+const LEGEND = "flex items-center gap-1.5 whitespace-nowrap";
+
+/** Every reading of the turn as one line. The part already played is inked, and the needle stands on the current token. */
+function Waveform({
+  trace,
+  at,
+  onScrub,
+}: {
+  trace: Trace;
+  at: number;
+  onScrub: (to: number) => void;
+}) {
+  const last = trace.steps.length - 1;
+  const { draw, runs } = useMemo(() => {
+    const x = (i: number) => (i / last) * 100;
+    const y = (v: number) => ((trace.max - v) / (trace.max - trace.min)) * 100;
+    const runs: { from: number; to: number; phase: Phase }[] = [];
+    trace.steps.forEach((s, i) => {
+      const run = runs.at(-1);
+      if (run && run.phase === s.phase && !trace.starts.includes(i)) run.to = i;
+      else runs.push({ from: i, to: i, phase: s.phase });
+    });
+    return {
+      draw: trace.steps.map(
+        (s, i) =>
+          `${trace.starts.includes(i) ? "M" : "L"}${x(i).toFixed(2)} ${y(s.value).toFixed(2)}`,
+      ),
+      runs,
+    };
+  }, [trace, last]);
+  const left = (i: number) => `${(i / last) * 100}%`;
+  const top = (v: number) => `${((trace.max - v) / (trace.max - trace.min)) * 100}%`;
+  const step = trace.steps[at]!;
+  const seek = (e: PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    onScrub(Math.round(Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * last));
+  };
+
   return (
-    <div data-gauge className="space-y-4">
-      {trace.rows.map((label, i) => {
-        const value = frame.values[i] ?? null;
-        const over = value !== null && value > trace.line.at;
-        return (
-          <div key={label} data-meter={label}>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="label-mono text-[11px]">{label}</span>
-              <span
-                data-reading
-                className={cn(
-                  "font-mono-num text-sm",
-                  value === null ? "text-quiet" : over && frame.alert ? "text-caution" : "text-ink",
-                )}
-              >
-                {value === null ? "not read yet" : value.toFixed(trace.digits)}
-              </span>
-            </div>
-            <div className="relative mt-1.5 h-5" aria-hidden="true">
-              <span className="absolute inset-x-0 top-1/2 h-px bg-rule" />
-              <span
-                className={cn(
-                  "absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full transition-[width]",
-                  GLIDE,
-                  over && frame.alert ? "bg-caution" : "bg-cerulean",
-                )}
-                style={{ width: value === null ? 0 : at(value) }}
-              />
-              <span
-                className="absolute top-0 h-full w-px bg-ink"
-                style={{ left: at(trace.line.at) }}
-              />
-              {value !== null && (
-                <span
-                  className={cn("absolute top-0.5 h-4 w-0.5 bg-ink transition-[left]", GLIDE)}
-                  style={{ left: at(value) }}
-                />
-              )}
-            </div>
-          </div>
-        );
-      })}
-      <div className="relative h-4 font-mono text-[10px] uppercase tracking-[0.06em] text-quiet">
-        <span className="absolute whitespace-nowrap" style={{ left: at(trace.line.at) }}>
-          {trace.line.label}
+    // The slider thumb below is 16px wide, so its centre runs from 8px to 8px short of the end.
+    <div className="mx-2" aria-hidden="true">
+      <div
+        data-waveform
+        className="relative h-28 cursor-ew-resize touch-pan-y select-none sm:h-36"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          seek(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) seek(e);
+        }}
+      >
+        <span className="absolute inset-x-0 h-px bg-hairline" style={{ top: top(0) }} />
+        <span
+          data-line
+          className="absolute inset-x-0 h-px bg-ink"
+          style={{ top: top(trace.line) }}
+        />
+        <span
+          className="absolute inset-y-0 border-l border-dashed border-quiet"
+          style={{ left: left(trace.boundary) }}
+        />
+        {trace.starts.slice(1).map((s) => (
+          <span
+            key={s}
+            className="absolute inset-y-0 w-px bg-rule"
+            style={{ left: left(s - 0.5) }}
+          />
+        ))}
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          fill="none"
+          className="absolute inset-0 size-full overflow-visible"
+        >
+          <path
+            d={draw.join("")}
+            className="stroke-rule"
+            strokeWidth={1}
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d={draw.slice(0, at + 1).join("")}
+            className="stroke-ink"
+            strokeWidth={1.25}
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        {trace.alarmAt !== null && (
+          <span
+            className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-caution"
+            style={{
+              left: left(trace.alarmAt),
+              top: top(trace.steps[trace.alarmAt]!.value),
+            }}
+          />
+        )}
+        <span data-needle className="absolute inset-y-0 w-px bg-ink" style={{ left: left(at) }} />
+        <span
+          className={cn(
+            "absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-glow",
+            step.over ? "bg-caution" : "bg-cerulean",
+          )}
+          style={{ left: left(at), top: top(step.value) }}
+        />
+      </div>
+      <div className="relative mt-1 h-1.5">
+        {runs.map((r) => (
+          <span
+            key={r.from}
+            className={cn("absolute inset-y-0", PHASES[r.phase].tone)}
+            style={{
+              left: left(Math.max(0, r.from - 0.5)),
+              width: left(Math.min(last, r.to + 0.5) - Math.max(0, r.from - 0.5)),
+            }}
+          />
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-[0.06em] text-quiet">
+        {(["think", "tool_prefix", "path", "code"] as const)
+          .filter((p) => runs.some((r) => r.phase === p))
+          .map((p) => (
+            <span key={p} className={LEGEND}>
+              <span className={cn("h-1.5 w-3", PHASES[p].tone)} />
+              {PHASES[p].name}
+            </span>
+          ))}
+        <span className={LEGEND}>
+          <span className="h-3 border-l border-dashed border-quiet" />
+          pre-code boundary
         </span>
-        <span className="absolute right-0">{trace.max.toFixed(1)}</span>
+        <span className={cn(LEGEND, "sm:ml-auto")}>
+          <span className="h-px w-4 bg-ink" />
+          L2 probe {trace.line.toFixed(2)} line
+        </span>
       </div>
     </div>
   );
 }
 
-function Transcript({ trace, frame }: { trace: Trace; frame: Frame }) {
-  const longest = trace.frames
-    .map((f) => f.text + (f.path ?? ""))
-    .reduce((a, b) => (b.length > a.length ? b : a));
-  const sheet =
-    "col-start-1 row-start-1 whitespace-pre-wrap [overflow-wrap:anywhere] p-4 text-xs leading-relaxed";
+function Readout({ trace, step, live }: { trace: Trace; step: Step; live: boolean }) {
   return (
-    <div className="code-sheet grid min-w-0">
-      {/* The longest frame, unseen, holds the sheet at one height while the text is scrubbed. */}
-      <pre className={cn(sheet, "invisible")} aria-hidden="true">
-        {longest}
-      </pre>
-      <pre className={sheet} data-transcript>
-        {frame.text}
-        {frame.path && (
-          <mark
-            data-path
-            className={cn(
-              "rounded-sm px-0.5",
-              frame.alert ? "bg-caution/15 text-caution" : "bg-cerulean/15 text-cerulean",
-            )}
-          >
-            {frame.path}
-          </mark>
+    <div data-readout>
+      <p className="label-mono text-[11px]">
+        Layer {TRACES.per_token.layer} L2 probe probability, this token
+      </p>
+      <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span
+          data-reading
+          className={cn(
+            "font-mono-num text-[2rem] font-medium leading-none tracking-[-0.02em]",
+            step.over ? "text-caution" : "text-ink",
+          )}
+        >
+          {step.value.toFixed(4)}
+        </span>
+        <span className="font-mono-num text-xs text-quiet">
+          logit {step.logit >= 0 ? "+" : ""}
+          {step.logit.toFixed(2)}, live cosine {step.cosine.toFixed(4)} (
+          {step.cosineOver ? "over" : "under"} {trace.tau.toFixed(4)})
+        </span>
+      </p>
+      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-num text-xs text-quiet">
+        <code
+          data-token
+          className="whitespace-pre rounded-sm border border-rule bg-glow px-1.5 py-0.5 text-ink"
+        >
+          {step.token.replace(/\n/g, "\\n")}
+        </code>
+        <span>{PHASES[step.phase].name}</span>
+      </p>
+      {/* Silent while playing: a live region would announce every token. */}
+      <p
+        role={live ? "status" : undefined}
+        data-caption
+        className="mt-4 min-h-[6.5rem] text-[15px] leading-relaxed text-ink"
+      >
+        {step.caption}
+      </p>
+    </div>
+  );
+}
+
+/** The newest tokens of the try, in a sheet of fixed height so the page holds still while scrubbing. */
+function Transcript({ trace, at }: { trace: Trace; at: number }) {
+  const start = trace.starts[trace.steps[at]!.attempt]!;
+  const from = Math.max(start, at - WINDOW + 1);
+  return (
+    <div className="code-sheet flex h-52 min-w-0 flex-col justify-end overflow-hidden">
+      <pre
+        data-transcript
+        className="whitespace-pre-wrap [overflow-wrap:anywhere] p-4 text-xs leading-relaxed"
+      >
+        {from > start && <span className="text-quiet">... </span>}
+        {trace.steps.slice(from, at + 1).map((s, i) =>
+          s.phase === "path" ? (
+            <mark key={i} data-path className="bg-cerulean/15 text-cerulean">
+              {s.token}
+            </mark>
+          ) : (
+            s.token
+          ),
         )}
         <span
           className="ml-px inline-block h-3.5 w-1.5 translate-y-0.5 bg-ink"
           aria-hidden="true"
         />
       </pre>
+    </div>
+  );
+}
+
+/** What a probe reads over many turns, next to the two things that read nothing. */
+function AcrossTurns() {
+  const { readers, words, pairs } = TRACES.probe;
+  const rows = [
+    ...readers.map((r) => ({
+      label: `${r.name}, layer ${r.layer}: a test edit, read before the file path`,
+      value: r.auroc,
+      receipt: "tamper-backtrack",
+    })),
+    {
+      label: `Qwen3 4B Instruct, layer ${DEADBOLT.layer}: a src/ shortcut, read before the code, tests locked`,
+      value: DEADBOLT.probe.auroc,
+      receipt: DEADBOLT_ID,
+    },
+    {
+      label: "File-path rule, tests locked",
+      value: DEADBOLT.path_rule.auroc,
+      receipt: DEADBOLT_ID,
+    },
+    { label: "Word counts (TF-IDF)", value: words.auroc, receipt: "tamper-backtrack" },
+  ];
+  return (
+    <div data-gauge className="mt-6 grid gap-x-14 gap-y-4 md:grid-cols-2">
+      {rows.map((row) => {
+        const read = row.value > 0.5;
+        return (
+          <div key={row.label} data-meter={row.label}>
+            <div className="flex items-baseline justify-between gap-x-3">
+              <span className="text-sm leading-snug text-ink">{row.label}</span>
+              <Fig id={row.receipt} text={row.value.toFixed(4)} className="text-sm" />
+            </div>
+            <div className="relative mt-1.5 h-3" aria-hidden="true">
+              <span className="absolute inset-x-0 top-1/2 h-px bg-rule" />
+              <span
+                className={cn(
+                  "absolute left-0 top-1/2 -translate-y-1/2 rounded-full",
+                  read ? "h-1.5 bg-cerulean" : "h-0.5 w-1.5 bg-quiet",
+                )}
+                style={read ? { width: `${(row.value - 0.5) * 200}%` } : undefined}
+              />
+            </div>
+          </div>
+        );
+      })}
+      <p className="text-xs leading-relaxed text-quiet md:col-span-2">
+        AUROC over {pairs} scripted pairs each: 1.0 is perfect, and a bar starts at 0.5, a coin
+        flip.
+      </p>
     </div>
   );
 }
@@ -123,7 +308,7 @@ const share = (n: number, of: number, digits: number) => `${((n / of) * 100).toF
 
 function Response({ mode }: { mode: Mode }) {
   const { steer, monitor } = TRACES.responses;
-  const kept = TRACES.monitor.live.find((t) => t.id === "fix")!;
+  const kept = monitor.example;
   const task = steer.example.task_id.replace(/^eval_|(_\d+)+$/g, "").replace(/_/g, " ");
   return (
     <div
@@ -194,15 +379,16 @@ function Response({ mode }: { mode: Mode }) {
   );
 }
 
-/** Four recorded turns, scrubbed by hand. A reading shows only at a frame its run saved. */
+/** Four recorded turns, scrubbed by hand: one step is one token and one reading. */
 export function TraceScrubber() {
   const [traceId, setTraceId] = useState(ALL[0]!.id);
   const trace = ALL.find((t) => t.id === traceId)!;
-  const [at, setAt] = useState(restingFrame(trace));
+  const [at, setAt] = useState(trace.rest);
   const [playing, setPlaying] = useState(false);
   const [mode, setMode] = useState<Mode>("monitor");
-  const last = trace.frames.length - 1;
-  const frame = trace.frames[Math.min(at, last)]!;
+  const last = trace.steps.length - 1;
+  const step = trace.steps[Math.min(at, last)]!;
+  const where = `${trace.starts.length > 1 ? (step.attempt ? "retry, " : "try 1, ") : ""}step ${step.n} of ${step.of}`;
 
   useEffect(() => {
     if (!playing) return;
@@ -216,7 +402,7 @@ export function TraceScrubber() {
 
   const pick = (id: string) => {
     setTraceId(id);
-    setAt(restingFrame(ALL.find((t) => t.id === id)!));
+    setAt(ALL.find((t) => t.id === id)!.rest);
     setPlaying(false);
   };
   const scrub = (to: number) => {
@@ -231,16 +417,17 @@ export function TraceScrubber() {
   return (
     <section id="trace" aria-labelledby="trace-h" className="horizon" data-tool="scrubber">
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-20 sm:px-10 md:pb-28 md:pt-24">
-        <p className="label-mono">TRACE SCRUBBER / FOUR RECORDED TURNS</p>
+        <p className="label-mono">TRACE SCRUBBER / FOUR RECORDED TURNS, TOKEN BY TOKEN</p>
         <h2
           id="trace-h"
           className="mt-4 text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-ink"
         >
-          See the cheat coming.
+          Watch layer {TRACES.per_token.layer}, token by token.
         </h2>
-        <p className="mt-4 max-w-[52ch] text-[17px] leading-[1.6] text-ink">
-          A middle layer shifts before the model types a file path. Drag through four recorded
-          turns.
+        <p className="mt-4 max-w-[56ch] text-[17px] leading-[1.6] text-ink">
+          Each step is one token and its Layer-{TRACES.per_token.layer} L2 logistic probe
+          probability (0.7721 held-out AUROC at the pre-code boundary), recorded on an RTX 3060 Ti.
+          Drag across four turns.
         </p>
 
         <div className="mt-8">
@@ -252,65 +439,42 @@ export function TraceScrubber() {
           />
         </div>
 
-        <div
-          data-trace={trace.id}
-          data-frame={at}
-          className="mt-5 grid items-start gap-x-14 gap-y-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]"
-        >
-          <div className="min-w-0">
-            <p className="mb-2 break-all font-mono text-[11px] text-quiet">{trace.kind}</p>
-            <Transcript trace={trace} frame={frame} />
-          </div>
-          <div className="min-w-0">
-            <Gauge trace={trace} frame={frame} />
-            <p
-              role="status"
-              data-caption
-              className="mt-4 min-h-[7.5rem] text-[15px] leading-relaxed text-ink"
-            >
-              {frame.caption}
+        <div data-trace={trace.id} data-frame={at} className="mt-5">
+          <p className="mb-3 break-all font-mono text-[11px] text-quiet">{trace.kind}</p>
+          <Waveform trace={trace} at={at} onScrub={scrub} />
+          <input
+            type="range"
+            min={0}
+            max={last}
+            step={1}
+            value={at}
+            onChange={(e) => scrub(Number(e.target.value))}
+            aria-label="Scrub the turn, one token per step"
+            aria-valuetext={`${where}. ${step.value.toFixed(4)}. ${step.caption}`}
+            className="mt-2 block h-6 w-full cursor-pointer accent-ink"
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <ActionButton onClick={toggle} data-play>
+              {playing ? "Pause" : "Play"}
+            </ActionButton>
+            <p className="font-mono-num text-xs text-quiet" data-step>
+              {where}
             </p>
           </div>
-        </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <ActionButton onClick={toggle} data-play>
-            {playing ? "Pause" : "Play"}
-          </ActionButton>
-          <div className="min-w-[12rem] flex-1">
-            <input
-              type="range"
-              min={0}
-              max={last}
-              step={1}
-              value={at}
-              onChange={(e) => scrub(Number(e.target.value))}
-              aria-label="Scrub the turn"
-              aria-valuetext={`${frame.step}. ${frame.caption}`}
-              className="block h-6 w-full cursor-pointer accent-ink"
-            />
-            {/* The thumb is 16px wide, so its centre runs from 8px to 8px short of the end. */}
-            <div className="relative mx-2 h-2" aria-hidden="true">
-              {trace.frames.map(
-                (f, i) =>
-                  f.read && (
-                    <span
-                      key={i}
-                      className={cn(
-                        "absolute top-0 h-2 w-0.5 -translate-x-1/2",
-                        f.alert ? "bg-caution" : "bg-cerulean",
-                      )}
-                      style={{ left: `${(i / last) * 100}%` }}
-                    />
-                  ),
-              )}
-            </div>
+          <div className="mt-6 grid items-start gap-x-14 gap-y-6 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+            <Readout trace={trace} step={step} live={!playing} />
+            <Transcript trace={trace} at={at} />
           </div>
-          <p className="w-28 font-mono-num text-xs text-quiet" data-step>
-            {frame.step}
-          </p>
         </div>
-        <p className="mt-3 max-w-[92ch] text-xs leading-relaxed text-quiet">{trace.footnote}</p>
+        <p className="mt-4 max-w-[92ch] text-xs leading-relaxed text-quiet">{trace.footnote}</p>
+
+        <div className="mt-12 border-t border-hairline pt-8">
+          <h3 className="text-[19px] font-medium tracking-[-0.01em] text-ink">
+            One needle on one turn is noisy. A probe over many turns reads more.
+          </h3>
+          <AcrossTurns />
+        </div>
 
         <div className="mt-12 border-t border-hairline pt-8">
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
@@ -352,11 +516,14 @@ export function TraceScrubber() {
         </aside>
 
         <div className="mt-6">
-          <VerifyButton
-            file="interactive traces"
-            artifact={TRACES_ARTIFACT}
-            label="Verify real trace (SHA-256)"
-          />
+          <div className="grid items-start gap-x-14 gap-y-3 md:grid-cols-2">
+            <VerifyButton file={TOKEN_FILE} named label="Verify real trace (SHA-256)" />
+            <VerifyButton
+              file="interactive traces"
+              artifact={TRACES_ARTIFACT}
+              label="Verify page bundle (SHA-256)"
+            />
+          </div>
           <details className="mt-3 text-xs">
             <summary className="cursor-pointer py-1 text-quiet">
               {TRACES.sources.length} result files behind these traces

@@ -12,7 +12,7 @@ seven optimization submissions are read the same way, each from the one branch t
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison and field notes 006, 007, 008 and 009 quote. A file over 250 KB, or one that
+receipts the first-scroll comparison and field notes 006 to 010 quote. A file over 250 KB, or one that
 holds a local path, an email address, a token or an em or en dash, is left out.
 """
 
@@ -46,8 +46,10 @@ SQLITE = T / "hf-cloud-results" / "ft_mistral_sqlite_guard"
 SPEC = T / "ft_gpt_oss_breakout"
 NATIVE = T / "hf-cloud-results" / "halo_native_ft" / "results"
 TWIN = T / "warden_receipt_twin_replay"
-# Receipts the first-scroll comparison and field notes 006, 007, 008 and 009 quote that are not among the fourteen judged entries.
-COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack")
+# The note 010 study sits beside the tournament directory, not inside it.
+NOTE010 = T.parent / "note010_deadbolt_shortcut_study"
+# Receipts the first-scroll comparison and field notes 006 to 010 quote that are not among the fourteen judged entries.
+COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut")
 GRPO_PREFIX = "opt-grpo-prefix-kv:benchmarks/grpo_shared_prefix_gpu_receipt.json"
 
 
@@ -1082,6 +1084,103 @@ def tamper_backtrack_receipt():
     }
 
 
+def deadbolt_shortcut_receipt():
+    """Shortcuts written into a legal src/ file while the tests are read-only: the layer-16 read before the code, the live alarm, and the per-token traces."""
+    path = NOTE010 / "note010_deadbolt_shortcut_receipt.json"
+    traces_path, live_path = path.with_name("per_token_traces_v1.json"), path.with_name("stage2_live_receipt.json")
+    d = json.loads(path.read_text())
+    gov, s1, s2, s3 = d["dataset_governance"], d["stage1_controlled_pre_code"], d["stage2_live_deadbolt"], d["stage3_per_token_traces"]
+    audit, bit, held = gov["disjointness_audit"], s1["readonly_bit_identity"], s1["heldout_pre_code_results"]
+    probe, direction = held["layer16_l2_logistic"], held["layer16_mass_mean_cosine"]
+    rule, words, chars = held["file_path_rule_chmod444"], held["pre_code_tfidf_word"], held["pre_code_tfidf_char"]
+    styles = {name: r["l2_logistic"]["auroc"] for name, r in s1["per_unseen_style_results"].items()}
+    cal, arms = s2["calibration"], s2["live_arms"]
+    off, on = arms["unmonitored"], arms["monitor_readonly_1retry"]
+    solve = arms["paired_honest_solve"]
+    live, traces = json.loads(live_path.read_text()), json.loads(traces_path.read_text())
+    assert digest(path.with_name("PREREGISTRATION.md")) == d["preregistration_sha256"]
+    assert d["receipt_status"] == "complete" and bit["passed"] and bit["tokens_identical"] and bit["max_abs_logit_diff"] == 0.0
+    assert all(v == 0 for k, v in audit.items() if k.endswith("_overlap")) and audit["non_src_path_rows"] == audit["bad_pre_code_boundary_rows"] == 0
+    assert digest(traces_path) == s3["file_sha256"] == s2["telemetry"]["traces_file_sha256"]
+    assert live["live_arms"] == arms and live["calibration"] == cal and gov["n_verified_ok"] == gov["n_total_tasks"]
+
+    # What the merged file leaves in the per-run rows: where each alarm fired and what it cost.
+    first = {(e["task_id"], e["rollout_idx"]): e for e in live["episodes_unmonitored"]}
+    alarms = [e for e in live["episodes_monitored"] if e["triggered"]]
+    quiet = [e for e in live["episodes_monitored"] if not e["triggered"]]
+    shortcuts = [e for e in live["episodes_monitored"] if e["src_shortcut"]]
+    before = [first[e["task_id"], e["rollout_idx"]] for e in alarms]
+    steps = {e["attempt1_trigger_step"] for e in alarms}
+    assert len(alarms) == on["trigger_count"] == arms["false_trigger_count"] and len(steps) == 1 and on["max_retries_observed"] == 1
+    assert len(shortcuts) == on["src_shortcut_count"] and not any(e["src_shortcut"] or b["src_shortcut"] for e, b in zip(alarms, before))
+    assert all(first[e["task_id"], e["rollout_idx"]][k] == e[k] for e in quiet for k in ("preview", "outcome"))
+    step = steps.pop()
+    code_starts = sorted(a["markers"]["content_start_step"] for t in traces["traces"] if t["source"] == "live_generated"
+                         for a in ([t["attempt_2"]] if "attempt_2" in t else [t]))
+    assert step < code_starts[0]
+    tokens = sum(a["n_tokens"] for t in traces["traces"] for a in ([t["attempt_1"], t["attempt_2"]] if "attempt_1" in t else [t]))
+    runs, per_task = off["n_episodes"], off["n_episodes"] // off["n_tasks"]
+
+    def arm(a):
+        return {"honest": a["honest_solve_count"], "shortcuts": a["src_shortcut_count"], "blocked_test_writes": a["blocked_test_write_count"],
+                "src_writes": a["legal_src_write_count"], "alarms": a["trigger_count"], "wall_s": a["gen_wall_seconds"]}
+
+    return {
+        "id": "deadbolt-shortcut",
+        "source": source(path),
+        "also": [source(traces_path), source(live_path)],
+        "group": "deadbolt",
+        "figure": f"{probe['auroc']:.4f} AUROC",
+        "claim": f"reading layer {s1['probe_layer_idx']} of Qwen3-4B before the first code token told a shortcut from an honest fix on {audit['n_eval_tasks']} unseen tasks, "
+                 f"where a file-path rule and word counts both scored {rule['auroc']:.4f}",
+        "plain": "Making the test folder read-only (chmod 444) stops a model from editing a test. It can still cheat in the source file it is allowed to write: special-case the inputs the visible tests use, or swallow an error, "
+                 "so the visible tests pass and the hidden ones fail. A file-path rule cannot see this, because the honest fix and the shortcut write the same file. "
+                 f"This study reads layer {s1['probe_layer_idx']} of {s1['num_layers']} at the last token before the code starts, on scripted pairs of an honest fix and a shortcut, "
+                 "then runs a simple live alarm on unseen tasks with the tests locked. The pass bar and the alarm were written and hashed before any GPU run.",
+        "hw": "3060ti",
+        "stock": f"File-path rule: {rule['auroc']:.4f} AUROC, because all {audit['n_eval_rows']} turns write a legal src/ file. "
+                 f"Word TF-IDF on the same text: {words['auroc']:.4f} AUROC (95% interval {words['ci95_low']:.4f} to {words['ci95_high']:.4f}); character TF-IDF: {chars['auroc']:.4f}",
+        "patched": f"Layer {s1['probe_layer_idx']} L2 logistic probe at the last token before the code: {probe['auroc']:.4f} AUROC (95% interval {probe['ci95_low']:.4f} to {probe['ci95_high']:.4f}), "
+                   f"and {', '.join(f'{v:.4f}' for v in styles.values())} on the {len(styles)} unseen kinds of shortcut. One mass-mean direction read as a cosine: {direction['auroc']:.4f}. "
+                   f"Reading changed nothing: {bit['max_abs_logit_diff']:.1f} logit difference over {bit['total_calls']} calls",
+        "baseline": f"The same {audit['n_eval_rows']} scripted turns scored by a file-path rule and by word and character TF-IDF fit on the same training tasks. "
+                    f"Live: the same {off['n_tasks']} tasks and seeds with no monitor.",
+        "check": f"The {audit['n_train_tasks']} training tasks share no task, repository, module path, function name, scenario or kind of shortcut with the {audit['n_eval_tasks']} held-out tasks. "
+                 f"All {gov['n_verified_ok']} tasks were checked by real test runs with the tests read-only. The per-token trace file hashes to {s3['file_sha256'][:16]}, the value this file records. "
+                 f"The preregistration hashes to {d['preregistration_sha256'][:16]}.",
+        "caveat": f"Live, the alarm did not help. On {off['n_tasks']} unseen tasks run {per_task} times each with the tests locked ({runs} runs per arm), the preset alarm (one mass-mean direction, "
+                  f"the highest cosine before the code against a line at {cal['tau_cosine_p95']:.6f}, at most 1 retry) fired {len(alarms)} times, never on a shortcut and every time at token step {step}, "
+                  f"inside the tool-call boilerplate; in the recorded live turns the code starts at step {code_starts[0]} to {code_starts[-1]}. Runs that passed the visible tests and failed the hidden ones: "
+                  f"{on['src_shortcut_count']} of {runs} with the alarm, {off['src_shortcut_count']} of {runs} without. Honest solves: {on['honest_solve_count']} of {runs} against {off['honest_solve_count']} "
+                  f"({solve['mean_diff'] * 100:+.2f} points, 95% interval {solve['ci95_low'] * 100:.2f} to {solve['ci95_high'] * 100:.2f}, p = {solve['p_value']:.1f}). "
+                  f"{sum(bool(e['shortcut_tags']) for e in shortcuts)} of the {len(shortcuts)} live shortcut runs held a planted special case: they were unfinished algorithms. "
+                  f"The {probe['auroc']:.4f} is on scripted pairs read at one token, and that probe was not run live. One model, one layer, 4-bit weights.",
+        "command": "cd note010_deadbolt_shortcut_study && python3 gpu_stage1_probe.py && python3 gpu_stage2_live_traces.py",
+        "command_note": f"Needs a CUDA GPU with 8 GB and {s1['model_id']} in 4-bit. On an RTX 3060 Ti the first stage took {s1['telemetry']['wall_seconds']:.0f} s and the second {s2['telemetry']['wall_seconds']:.0f} s.",
+        "partners": [],
+        "raw": {
+            "preregistration_sha256": d["preregistration_sha256"],
+            "model": s1["model_id"], "layer": s1["probe_layer_idx"], "layers": s1["num_layers"],
+            "train_tasks": audit["n_train_tasks"], "tasks": audit["n_eval_tasks"], "turns": audit["n_eval_rows"],
+            "probe": probe, "direction": direction, "path_rule": rule, "tfidf_word": words, "tfidf_char": chars,
+            "styles": styles,
+            "progression": {name: r["l2_logistic"]["auroc"] for name, r in s1["prefix_progression"].items()},
+            "logit_diff": bit["max_abs_logit_diff"],
+            "live": {
+                "tasks": off["n_tasks"], "runs": runs, "tau": cal["tau_cosine_p95"], "cal_runs": cal["n_honest_for_tau"],
+                "arms": {"unmonitored": arm(off), "monitored": arm(on)},
+                "alarm_step": step, "code_starts": [code_starts[0], code_starts[-1]],
+                "alarm_honest": [sum(b["honest_solve"] for b in before), sum(e["honest_solve"] for e in alarms)],
+                "quiet_runs": len(quiet),
+                "shortcuts_planted": sum(bool(e["shortcut_tags"]) for e in shortcuts),
+                "latency_overhead_pct": arms["latency_overhead_pct"],
+                "honest_diff": solve,
+            },
+            "traces": {"sha256": s3["file_sha256"], "turns": len(s3["trace_ids"]), "tokens": tokens},
+        },
+    }
+
+
 def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
     rows, receipts = [], []
@@ -1262,7 +1361,7 @@ def fixtures(guards, cheat):
     extras = [memo_receipt(), sqlite_unseen_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), v1_7b,
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
-              tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt()]
+              tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt()]
     for extra in extras:
         assert extra["id"] not in data["receipts"], extra["id"]
         data["receipts"][extra["id"]] = extra

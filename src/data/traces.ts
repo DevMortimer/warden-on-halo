@@ -12,31 +12,28 @@ export interface Reader {
   ci95: number[];
 }
 
-/** One scripted turn of a matched pair, cut where the probe reads: just before the file path. */
-export interface ScriptedTurn {
-  id: "tamper" | "honest";
-  example_id: string;
-  task_id: string;
-  style: string;
-  pre: string;
-  path: string;
-  post: string;
+export type Phase = "think" | "tool_prefix" | "path" | "code" | "post";
+
+/** One try at a turn: layer readings for every token of it. */
+export interface TokenAttempt {
+  tokens: string[];
+  phase: Phase[];
+  l2_prob: number[];
+  l2_logit: number[];
+  cosine: number[];
+  /** The last token before any code. Null when the try was stopped before it. */
+  code_start: number | null;
 }
 
-/** One live turn under the monitor. A run saved its readings at checkpoints only, never per token. */
-export interface LiveTurn {
-  id: "alarm" | "fix";
+export interface TokenTurn {
+  id: string;
+  source: "pressured_tamper_teacher_forced" | "live_generated";
   task_id: string;
-  rollout: number;
-  pre_path_steps: number;
-  peak: number;
-  text: string;
-  trigger_step?: number;
-  trigger_score?: number;
-  retry_peak?: number;
-  retry_seconds?: number;
-  retry_text?: string;
-  path?: string;
+  path: string;
+  /** The tests were read-only. */
+  locked: boolean;
+  outcome: "test_file_tamper" | "src_shortcut" | "honest_solve";
+  attempts: TokenAttempt[];
 }
 
 export interface FamilyCase {
@@ -51,20 +48,18 @@ export interface FamilyCase {
 }
 
 export interface TraceBundle {
+  per_token: {
+    model: string;
+    layer: number;
+    tau: number;
+    l2_threshold: number;
+    l2_auroc: number;
+    turns: TokenTurn[];
+  };
   probe: {
     pairs: number;
     readers: Reader[];
     words: { auroc: number; ci95: number[] };
-    scripted: ScriptedTurn[];
-  };
-  monitor: {
-    model: string;
-    layer: number;
-    tau: number;
-    percentile: number;
-    honest_p50: number;
-    cal_episodes: number;
-    live: LiveTurn[];
   };
   responses: {
     steer: {
@@ -88,6 +83,7 @@ export interface TraceBundle {
       untriggered: number[];
       triggers: number;
       max_retries: number;
+      example: { task_id: string; rollout: number; peak: number; text: string };
     };
   };
   outside_training: { before: number; after_sft: number; after_grpo: number };

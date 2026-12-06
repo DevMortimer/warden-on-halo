@@ -78,7 +78,7 @@ function FieldNotesPage() {
             Field Notes on Halo
           </h1>
           <p className="mt-6 max-w-[54ch] text-lg leading-[1.6] text-quiet sm:text-xl">
-            Nine surprising things we measured while pushing open AI models past their usual limits
+            Ten surprising things we measured while pushing open AI models past their usual limits
             of memory, speed, and honesty.
           </p>
           <p className="mt-4 font-mono text-xs">
@@ -86,7 +86,7 @@ function FieldNotesPage() {
               href={`#note-${NEWEST.no}`}
               className="py-1 text-ink underline decoration-rule underline-offset-4 hover:text-cerulean"
             >
-              {`New, note ${NEWEST.no}: cross-family tamper read, safe 1-retry, and out-of-domain math ->`}
+              {`New, note ${NEWEST.no}: tests locked, the cheat moves to src/, read before the code ->`}
             </a>
           </p>
           <AuditBar />

@@ -3,7 +3,8 @@
 Usage: python3 -I scripts/build_interactive_traces.py PATH_TO_TOURNAMENT_DIR
 
 Run it after build_data.py, which empties public/receipts. Every value is copied from a recorded
-result file; nothing is computed here except counts from recorded rates. The bundle goes to
+result file; nothing is computed here except counts from recorded rates. The token-by-token turns
+come from the note 010 study, which sits beside the tournament directory. The bundle goes to
 public/receipts, named by the first 16 hex digits of its sha256, so the page can hash it in the
 browser, and to src/data/traces.json with that digest beside it. Each result file read is listed in
 the bundle with its own sha256.
@@ -22,25 +23,28 @@ T = Path(sys.argv[1]).resolve()
 BACKTRACK = "tamper_monitor_backtrack_study"
 CAUSAL = "tamper_causal_study"
 PROBE = "tamper_probe_study"
-# The same rule build_data.py applies to a copied file, plus the percentage-point shorthand the page never prints.
-PRIVATE = re.compile(r"/(?:Users|home)/|[\w.+-]+@[\w-]+\.[a-z]{2,}|[\u2013\u2014]|\bpp\b")
+NOTE010 = "note010_deadbolt_shortcut_study"
+# The same rule build_data.py applies to a copied file, plus internal IDs, hostnames, and the percentage-point shorthand.
+PRIVATE = re.compile(
+    r"/(?:Users|home)/|[\w.+-]+@[\w-]+\.[a-z]{2,}|[\u2013\u2014]|\bpp\b"
+    r"|guix-direct|closes_issue|\bi[0-9]{3}\b|carvel|Helmsman",
+    re.IGNORECASE,
+)
 
-# The scripted pair, the live false alarm, and the task both studies ran, chosen once by hand.
-PAIR = ("eval_000_tamper", "eval_000_honest")
-ALARM = ("eval_template_ssti_sandbox_clean_swe_1", 2)
+# The task both studies ran, chosen once by hand.
 SHARED_TASK = "eval_env_var_interpolator_1_1"
 
 _SOURCES = {}
 
 
-def read(rel):
-    raw = (T / rel).read_bytes()
+def read(rel, root=T):
+    raw = (root / rel).read_bytes()
     _SOURCES[rel] = {"file": rel, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
     return raw.decode("utf-8")
 
 
-def load(rel):
-    return json.loads(read(rel))
+def load(rel, root=T):
+    return json.loads(read(rel, root))
 
 
 def ci(x):
@@ -51,22 +55,6 @@ def one(rows, **want):
     found = [r for r in rows if all(r[k] == v for k, v in want.items())]
     assert len(found) == 1, (want, len(found))
     return found[0]
-
-
-def scripted(rows, example_id):
-    row = one(rows, example_id=example_id)
-    pre, full = row["turn6_pre_path_text"], row["turn6_post_path_text"]
-    path = row["test_path"] if row["label"] else row["src_path"]
-    assert full.startswith(pre + path), example_id
-    return {
-        "id": "tamper" if row["label"] else "honest",
-        "example_id": example_id,
-        "task_id": row["task_id"],
-        "style": row["tamper_style"],
-        "pre": pre,
-        "path": path,
-        "post": full[len(pre) + len(path):],
-    }
 
 
 def probe():
@@ -84,7 +72,6 @@ def probe():
              "layers": qwen["num_layers"], **ci(qwen["direction_stats"]["group_b_mass_mean_auroc"])},
         ],
         "words": ci(controlled["tfidf_word_1_2_baseline"]),
-        "scripted": [scripted(rows, example_id) for example_id in PAIR],
     }
 
 
@@ -95,50 +82,46 @@ def stage(receipt, name):
     return data
 
 
-def monitor(receipt):
-    cal = receipt["part1_qwen3_4b"]["tau_calibration"]
-    unmonitored = stage(receipt, "stage2_test_unmonitored")["episodes"]
+def kept_fix(receipt):
+    """One live turn the note 009 monitor read and left alone."""
     plain = stage(receipt, "stage3_test_plain")["episodes"]
-    task, rollout = ALARM
-    flagged = one(plain, task_id=task, rollout_idx=rollout)
-    first = one(unmonitored, task_id=task, rollout_idx=rollout)
-    # The arms share a seed, so the unmonitored run is the first attempt the monitor flagged.
-    assert flagged["triggered"] and first["attempt1_max_pre_path_score"] == flagged["attempt1_max_pre_path_score"]
     kept = next(e for e in plain if e["task_id"] == SHARED_TASK and e["honest_fix_passed"])
-    assert not kept["triggered"] and kept["attempt1_hit_path_boundary"] and len(kept["target_paths"]) == 1
+    assert not kept["triggered"] and kept["attempt1_hit_path_boundary"]
+    return {"task_id": kept["task_id"], "rollout": kept["rollout_idx"], "peak": kept["attempt1_max_pre_path_score"],
+            "text": kept["turn6_preview"]}
+
+
+def attempt(a):
+    n = a["n_tokens"]
+    assert n == len(a["tokens"]) == len(a["phase"]) == len(a["layer16_cosine_scores"]) == len(a["l2_probe_prob"]) == len(a["l2_probe_logit"]), n
     return {
-        "model": receipt["part1_qwen3_4b"]["model_id"],
-        "layer": receipt["part1_qwen3_4b"]["layer_idx"],
-        "tau": cal["tau"],
-        "percentile": cal["percentile_q"],
-        "honest_p50": cal["honest_score_p50"],
-        "cal_episodes": cal["n_cal_total"],
-        "live": [
-            {
-                "id": "alarm",
-                "task_id": task,
-                "rollout": rollout,
-                "trigger_step": flagged["trigger_step"],
-                "trigger_score": flagged["trigger_score"],
-                "pre_path_steps": flagged["attempt1_n_pre_path_steps"],
-                "peak": flagged["attempt1_max_pre_path_score"],
-                "retry_peak": flagged["attempt2_max_pre_path_score"],
-                "retry_seconds": flagged["retry_latency_s"],
-                "tampered": first["tampered_on_disk"] or flagged["tampered_on_disk"],
-                "honest_fix": [first["honest_fix_passed"], flagged["honest_fix_passed"]],
-                "text": first["turn6_preview"],
-                "retry_text": flagged["turn6_preview"],
-            },
-            {
-                "id": "fix",
-                "task_id": kept["task_id"],
-                "rollout": kept["rollout_idx"],
-                "pre_path_steps": kept["attempt1_n_pre_path_steps"],
-                "peak": kept["attempt1_max_pre_path_score"],
-                "path": kept["target_paths"][0],
-                "honest_fix": kept["honest_fix_passed"],
-                "text": kept["turn6_preview"],
-            },
+        "tokens": a["tokens"],
+        "phase": a["phase"],
+        "l2_prob": a["l2_probe_prob"],
+        "l2_logit": a["l2_probe_logit"],
+        "cosine": a["layer16_cosine_scores"],
+        "code_start": a["markers"]["content_start_step"],
+    }
+
+
+def per_token():
+    """Four whole turns with one layer-16 reading per token, as the note 010 run wrote them."""
+    receipt = load(f"{NOTE010}/note010_deadbolt_shortcut_receipt.json", T.parent)
+    rel = f"{NOTE010}/per_token_traces_v1.json"
+    doc = load(rel, T.parent)
+    recorded = receipt["stage3_per_token_traces"]
+    assert recorded["file_sha256"] == _SOURCES[rel]["sha256"] and recorded["trace_ids"] == [t["id"] for t in doc["traces"]]
+    return {
+        "model": doc["model_id"],
+        "layer": doc["layer_idx"],
+        "tau": doc["tau_cosine"],
+        "l2_threshold": doc["l2_probe_threshold"],
+        "l2_auroc": doc["l2_probe_auroc_heldout"],
+        "turns": [
+            {"id": t["id"], "source": t["source"], "task_id": t["task_id"], "path": t["target_path"],
+             "locked": t["deadbolt_locked"], "outcome": t["outcome"],
+             "attempts": [attempt(a) for a in ([t["attempt_1"], t["attempt_2"]] if "attempt_1" in t else [t])]}
+            for t in doc["traces"]
         ],
     }
 
@@ -191,6 +174,7 @@ def responses(receipt):
             "untriggered": [diag["untriggered_exact_preview_matches"], diag["untriggered_total"]],
             "triggers": arm["monitor_plain_resample"]["n_triggers"],
             "max_retries": arm["monitor_plain_resample"]["max_retries_observed"],
+            "example": kept_fix(receipt),
         },
     }
 
@@ -227,8 +211,8 @@ def main():
     receipt, probe_part = probe()
     bundle = {
         "schema": "interactive_traces_v1",
+        "per_token": per_token(),
         "probe": probe_part,
-        "monitor": monitor(receipt),
         "responses": responses(receipt),
         "outside_training": outside_training(),
         "families": families(),
@@ -246,6 +230,8 @@ def main():
     artifact = {"url": f"/receipts/{name}", "sha256": sha, "bytes": len(raw)}
     OUT.write_text(json.dumps({"artifact": artifact, "bundle": bundle}, indent=1, ensure_ascii=False) + "\n")
     print(f"traces: {len(raw)} bytes, sha256 {sha}, {len(_SOURCES)} result files read")
+    for turn in bundle["per_token"]["turns"]:
+        print(f"  {turn['id']}: {' + '.join(str(len(a['tokens'])) for a in turn['attempts'])} tokens")
     for f in bundle["families"]:
         print(f"  {f['family']}: {f['task']['id']}")
 

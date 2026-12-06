@@ -4,9 +4,10 @@ Usage: python3 scripts/sky_plates.py RAW_DIR
 
 Writes note-006.png (a thin mark standing on the horizon, read before anything moves),
 note-007.png (many strata fanning out of one bright point, read once), note-008.png (the
-mark of note 006 pushed off upright, with a dashed trace where it stood) and note-009.png
-(two upright marks on calm strata with a faint aborted lean that stepped back before writing). Seeded, so the same
-call always gives the same PNG. Needs Pillow and NumPy.
+mark of note 006 pushed off upright, with a dashed trace where it stood), note-009.png
+(two upright marks on calm strata with a faint aborted lean that stepped back before writing) and
+note-010.png (a bolted door frame, and beside it a mark still unwritten above a short stub, lit where the
+two meet). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
 """
 
 import sys
@@ -133,6 +134,36 @@ def plate_009() -> np.ndarray:
     return np.clip(tone, 0, 1)
 
 
+def plate_010() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(13, stretch=4.4) - 0.5) * 0.30
+
+    # The locked door: a frame with a bolt drawn across it.
+    left, right, gate_h = 0.68 * W, 0.76 * W, 0.40 * H
+    # The legal path beside it: written only as far as a short stub, planned above it.
+    mark_x, mark_h, stub_h = 0.845 * W, 0.52 * H, 0.11 * H
+    tone = tone + np.exp(-(((x - mark_x) / (0.10 * W)) ** 2) - (((rise - stub_h) / (0.16 * H)) ** 2)) * above * 0.20
+
+    posts = ((np.abs(x - left) < 3.0) | (np.abs(x - right) < 3.0)) & above & (rise < gate_h)
+    lintel = (x > left - 3) & (x < right + 3) & (np.abs(rise - gate_h) < 3.0)
+    bolt = (x > left - 16) & (x < right + 16) & (np.abs(rise - 0.5 * gate_h) < 3.5)
+    planned = (np.abs(x - mark_x) < 2.0) & (rise > stub_h) & (rise < mark_h) & (rise // 14 % 2 == 0)
+    stub = (np.abs(x - mark_x) < 3.0) & above & (rise <= stub_h)
+    tone = np.where(planned, 0.50, tone)
+    tone = np.where(posts | lintel | bolt | stub, 0.18, tone)
+
+    for mx, height, w in ((left, gate_h, 2.2), (right, gate_h, 2.2), (mark_x, stub_h, 2.2)):
+        depth = 0.38 * height
+        reflection = (np.abs(x - mx) < w) & ~above & (-rise < depth)
+        tone = np.where(reflection, np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), tone)
+
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -141,6 +172,7 @@ def main() -> None:
         ("note-007", plate_007),
         ("note-008", plate_008),
         ("note-009", plate_009),
+        ("note-010", plate_010),
     ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")

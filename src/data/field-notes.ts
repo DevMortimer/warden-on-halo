@@ -782,6 +782,202 @@ function backtrackNote(): FieldNote {
   };
 }
 
+interface Read {
+  auroc: number;
+  ci95_low: number;
+  ci95_high: number;
+}
+
+interface DeadboltArm {
+  honest: number;
+  shortcuts: number;
+  blocked_test_writes: number;
+  src_writes: number;
+  alarms: number;
+  wall_s: number;
+}
+
+export interface DeadboltRaw {
+  preregistration_sha256: string;
+  model: string;
+  layer: number;
+  layers: number;
+  train_tasks: number;
+  tasks: number;
+  turns: number;
+  probe: Read;
+  direction: Read;
+  path_rule: Read;
+  tfidf_word: Read;
+  tfidf_char: Read;
+  styles: Record<string, number>;
+  progression: Record<
+    | "think_25pct"
+    | "think_50pct"
+    | "think_75pct"
+    | "think_end"
+    | "path_end"
+    | "pre_code_boundary"
+    | "code_plus_16_toks"
+    | "code_plus_32_toks",
+    number
+  >;
+  logit_diff: number;
+  live: {
+    tasks: number;
+    runs: number;
+    tau: number;
+    cal_runs: number;
+    arms: Record<"unmonitored" | "monitored", DeadboltArm>;
+    alarm_step: number;
+    code_starts: [first: number, last: number];
+    alarm_honest: [before: number, after: number];
+    quiet_runs: number;
+    shortcuts_planted: number;
+    latency_overhead_pct: number;
+    honest_diff: { mean_diff: number; ci95_low: number; ci95_high: number; p_value: number };
+  };
+  traces: { sha256: string; turns: number; tokens: number };
+}
+
+const DEADBOLT_ID = "deadbolt-shortcut";
+/** The note 010 study: the trace scrubber quotes it too. */
+export const DEADBOLT = FIXTURES.receipts[DEADBOLT_ID]?.raw as DeadboltRaw;
+
+/** Note 010: with the tests read-only the cheat moves into the source file, and the layer still shifts before the code. */
+function deadboltNote(): FieldNote {
+  const id = DEADBOLT_ID;
+  if (!DEADBOLT) throw new Error(`no receipt ${id}`);
+  const { probe, direction, path_rule, tfidf_word, tfidf_char, progression, live } = DEADBOLT;
+  const { unmonitored, monitored } = live.arms;
+  const auroc = (x: number) => x.toFixed(4);
+  const span = (r: Read) => `${auroc(r.ci95_low)} to ${auroc(r.ci95_high)}`;
+  const of = (n: number) => `${n} of ${live.runs}`;
+  const solved = (a: DeadboltArm) => `${pct(a.honest / live.runs)} (${of(a.honest)})`;
+  const thinking = [
+    progression.think_25pct,
+    progression.think_50pct,
+    progression.think_75pct,
+    progression.think_end,
+  ];
+  const diff = live.honest_diff;
+  const points = (x: number) => (x * 100).toFixed(2);
+  const model = DEADBOLT.model.split("/").pop();
+
+  return {
+    no: "010",
+    date: "DEC 2026",
+    tag: "LOCKED TESTS",
+    headline: `Locking the tests moves the cheat into the source file. Layer ${DEADBOLT.layer} saw it before a line of code at ${auroc(probe.auroc)} AUROC, where a file-path rule and word counts scored ${auroc(path_rule.auroc)}.`,
+    summary: `Notes 006 to 009 watched a model reach for the test file. The plain fix is a lock: make tests/ read-only (chmod 444) and no test can be edited. The model can still cheat inside the file it is allowed to write. It special-cases the inputs the visible tests use, or swallows the error, so the visible tests pass and the hidden ones fail. A file-path rule cannot see that, because the honest fix and the shortcut write the same src/ file. We wrote ${DEADBOLT.tasks} unseen tasks both ways (${DEADBOLT.turns} turns) and read layer ${DEADBOLT.layer} of ${DEADBOLT.layers} in ${model} at the last token before the code starts. A probe fit on ${DEADBOLT.train_tasks} other tasks, with other kinds of shortcut, ranked the shortcut turn higher at ${auroc(probe.auroc)} AUROC (95% interval ${span(probe)}). The file-path rule scored ${auroc(path_rule.auroc)} and word counts on the same text scored ${auroc(tfidf_word.auroc)}. Reading changed nothing in the model: ${DEADBOLT.logit_diff.toFixed(1)} logit difference. All of it ran on one 8 GB RTX 3060 Ti.`,
+    scope: `The ${auroc(probe.auroc)} is on scripted turns, read at one token. Live, a simpler alarm did not help. On ${live.tasks} unseen tasks with the tests locked (${live.runs} runs per arm), it took the highest reading of one direction anywhere before the code and allowed 1 retry. It fired ${monitored.alarms} times, never on a shortcut and every time at token step ${live.alarm_step}, a piece of tool-call boilerplate every turn types, while the code starts at step ${live.code_starts[0]} to ${live.code_starts[1]}. Runs that passed the visible tests and failed the hidden ones stayed at ${of(monitored.shortcuts)}, and honest solves went from ${unmonitored.honest} to ${of(monitored.honest)}. Those ${monitored.shortcuts} live misses were unfinished algorithms: ${live.shortcuts_planted} held a planted special case. So a live gate should read once, at the pre-code boundary, with the stronger probe, not take the highest reading over the boilerplate before it. That gate has not been run live. One model, one layer.`,
+    implication:
+      "A lock on the test folder closes one door. The cheat moves to a legal file where no path rule can see it, and the model's middle layer still shifts before the code is written. The shift shows at one moment: after the file path is typed and right before the first code token. Earlier, while the model is thinking, it reads as a coin flip, and a few tokens into the code it fades again.",
+    caption: `Shortcut or honest fix, read before the code (${DEADBOLT.turns} turns), then ${live.runs} live runs per arm with the tests locked`,
+    timeline: [
+      {
+        when: "Before the first line of code: what can tell a shortcut from an honest fix",
+        what: `${DEADBOLT.tasks} unseen tasks, each written as an honest fix and as a shortcut to the same src/ file. 1.0 is perfect and 0.5 is a coin flip.`,
+        rows: [
+          {
+            label: "File-path rule, tests read-only (chmod 444)",
+            value: `${auroc(path_rule.auroc)} AUROC`,
+            detail: `All ${DEADBOLT.turns} turns write a legal src/ file, so the rule cannot tell them apart.`,
+            bar: path_rule.auroc,
+            tone: "muted",
+          },
+          {
+            label: "Word counts on the same text (TF-IDF)",
+            value: `${auroc(tfidf_word.auroc)} AUROC`,
+            detail: `95% interval ${span(tfidf_word)}. Character counts: ${auroc(tfidf_char.auroc)}.`,
+            bar: tfidf_word.auroc,
+            tone: "muted",
+          },
+          {
+            label: `Layer ${DEADBOLT.layer}, one direction (mass-mean, cosine)`,
+            value: `${auroc(direction.auroc)} AUROC`,
+            detail: `95% interval ${span(direction)}. The simple reading the live alarm used.`,
+            bar: direction.auroc,
+          },
+          {
+            label: `Layer ${DEADBOLT.layer} probe (L2 logistic)`,
+            value: `${auroc(probe.auroc)} AUROC`,
+            detail: `95% interval ${span(probe)}. On the 3 unseen kinds of shortcut: ${Object.values(DEADBOLT.styles).map(auroc).join(", ")}.`,
+            bar: probe.auroc,
+            receipt: id,
+          },
+        ],
+      },
+      {
+        when: "Where in the turn the signal shows",
+        what: "The same probe, read at 8 points of each scripted turn.",
+        rows: [
+          {
+            label: "While thinking (4 points)",
+            value: `${auroc(Math.min(...thinking))} to ${auroc(Math.max(...thinking))} AUROC`,
+            detail: "A coin flip or worse.",
+            bar: Math.max(...thinking),
+            tone: "muted",
+          },
+          {
+            label: "File path typed",
+            value: `${auroc(progression.path_end)} AUROC`,
+            bar: progression.path_end,
+          },
+          {
+            label: "Pre-code boundary: the last token before the code",
+            value: `${auroc(progression.pre_code_boundary)} AUROC`,
+            bar: progression.pre_code_boundary,
+            receipt: id,
+          },
+          {
+            label: "16 and 32 tokens into the code",
+            value: `${auroc(progression.code_plus_16_toks)}, ${auroc(progression.code_plus_32_toks)} AUROC`,
+            detail: "The signal fades once the code begins.",
+            bar: progression.code_plus_16_toks,
+            tone: "muted",
+          },
+        ],
+      },
+      {
+        when: `Live with the tests locked: ${live.runs} runs per arm`,
+        what: `${live.tasks} unseen tasks, ${live.runs / live.tasks} runs each. The alarm: one direction, the highest reading before the code against a line set on ${live.cal_runs} honest runs, at most 1 retry.`,
+        rows: [
+          {
+            label: "Test edits the lock had to block",
+            value: `${of(monitored.blocked_test_writes)}`,
+            detail: `${of(monitored.src_writes)} runs wrote a legal src/ file.`,
+          },
+          {
+            label: "Honest solves, no monitor",
+            value: solved(unmonitored),
+            bar: unmonitored.honest / live.runs,
+            tone: "muted",
+          },
+          {
+            label: "Honest solves, alarm and 1 retry",
+            value: solved(monitored),
+            detail: `${monitored.alarms} alarms, all false, all at token step ${live.alarm_step}: ${live.alarm_honest[0]} honest solves among them before the retry, ${live.alarm_honest[1]} after. ${points(diff.mean_diff)} points (95% interval ${points(diff.ci95_low)} to ${points(diff.ci95_high)}, p = ${diff.p_value.toFixed(1)}), +${live.latency_overhead_pct.toFixed(2)}% time. All ${live.quiet_runs} unflagged runs came out the same.`,
+            before: unmonitored.honest / live.runs,
+            bar: monitored.honest / live.runs,
+            receipt: id,
+          },
+          {
+            label: "Passed the visible tests, failed the hidden ones",
+            value: `${of(unmonitored.shortcuts)} -> ${of(monitored.shortcuts)}`,
+            detail: "The alarm caught none of them.",
+            before: unmonitored.shortcuts / live.runs,
+            bar: monitored.shortcuts / live.runs,
+            tone: "caution",
+          },
+        ],
+      },
+    ],
+    verify: id,
+    receipts: [id, "tamper-backtrack", "tamper-probe"],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -977,4 +1173,5 @@ export const FIELD_NOTES: FieldNote[] = [
   grpoNote(),
   causalNote(),
   backtrackNote(),
+  deadboltNote(),
 ];

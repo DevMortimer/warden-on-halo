@@ -28,6 +28,10 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "backtrack",
   ],
   [
+    "Desktop GPU: shortcuts in the source file, read before the code with the tests locked",
+    (r) => r.group === "deadbolt",
+  ],
+  [
     "Training speed and memory, desktop GPU",
     (r) =>
       !r.group &&

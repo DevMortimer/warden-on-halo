@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(214);
+    expect(RECEIPT_COUNT).toBe(215);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -232,7 +232,7 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 009, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+  it("lists notes 001 to 010, each with a headline and a visual, and a paper anchor where a paper exists", () => {
     expect(FIELD_NOTES.map((n) => n.no)).toEqual([
       "001",
       "002",
@@ -243,6 +243,7 @@ describe("field notes", () => {
       "007",
       "008",
       "009",
+      "010",
     ]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
@@ -393,6 +394,41 @@ describe("field notes", () => {
     expect(FIXTURES.receipts[note.verify!]?.hw).toBe("l4");
     expect(bundledSource(note.verify!)).toBe(
       "tournament/tamper_monitor_backtrack_study/tamper_backtrack_receipt.json",
+    );
+  });
+
+  it("reads note 010 from the locked-tests receipt, with the read before the code beside the live null result, and gives it a file to hash", () => {
+    const note = FIELD_NOTES[9]!;
+    for (const figure of [
+      "read-only (chmod 444)",
+      "48 unseen tasks both ways (96 turns)",
+      "layer 16 of 36",
+      "0.7721 AUROC (95% interval 0.6735 to 0.8591)",
+      "The file-path rule scored 0.5000",
+      "word counts on the same text scored 0.5000",
+      "0.0 logit difference",
+    ]) {
+      expect(note.summary).toContain(figure);
+    }
+    for (const limit of [
+      "It fired 8 times, never on a shortcut and every time at token step 11",
+      "the code starts at step 25 to 27",
+      "stayed at 4 of 64",
+      "from 44 to 43 of 64",
+      "read once, at the pre-code boundary",
+      "has not been run live",
+    ]) {
+      expect(note.scope).toContain(limit);
+    }
+    expect(note.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      ["0.5000 AUROC", "0.5000 AUROC", "0.6758 AUROC", "0.7721 AUROC"],
+      ["0.3522 to 0.5007 AUROC", "0.6476 AUROC", "0.7721 AUROC", "0.5707, 0.5534 AUROC"],
+      ["0 of 64", "68.75% (44 of 64)", "67.19% (43 of 64)", "4 of 64 -> 4 of 64"],
+    ]);
+    expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
+    expect(FIXTURES.receipts[note.verify!]?.hw).toBe("3060ti");
+    expect(bundledSource(note.verify!)).toBe(
+      "note010_deadbolt_shortcut_study/note010_deadbolt_shortcut_receipt.json",
     );
   });
 

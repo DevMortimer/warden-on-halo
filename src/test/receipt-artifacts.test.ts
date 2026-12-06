@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FieldNote } from "@/components/FieldNote";
-import { FIELD_NOTES } from "@/data/field-notes";
+import { TraceScrubber } from "@/components/TraceScrubber";
+import { DEADBOLT, FIELD_NOTES } from "@/data/field-notes";
 import { FIXTURES } from "@/data/fixtures";
 import { TRACES, TRACES_ARTIFACT } from "@/data/traces";
 import { bundledSource, sources, verifyArtifact } from "@/lib/sha256";
@@ -11,8 +12,42 @@ import { buildTraces } from "@/lib/traces";
 
 const ARTIFACTS = [...Object.values(FIXTURES.artifacts), TRACES_ARTIFACT];
 const read = (url: string) => readFileSync(`public${url}`);
+const TOKEN_FILE = "note010_deadbolt_shortcut_study/per_token_traces_v1.json";
+
+interface RecordedTry {
+  tokens: string[];
+  layer16_cosine_scores: number[];
+  l2_probe_prob: number[];
+  l2_probe_logit: number[];
+}
+interface RecordedTurn extends RecordedTry {
+  id: string;
+  attempt_1?: RecordedTry;
+  attempt_2?: RecordedTry;
+}
 // Built from parts so this file passes its own scan.
 const PRIVATE = new RegExp("/(?:Users|home)" + "/|[\\w.+-]+@[\\w-]+\\.[a-z]{2,}|[\\u2013\\u2014]");
+const PUBLIC_RECEIPT_HYGIENE = new RegExp(
+  [
+    "guix-" + "direct",
+    "/(?:Users|home)" + "/",
+    "closes_" + "issue",
+    "car" + "vel",
+    "helms" + "man",
+    "\\b" + "i[0-9]{3}\\b",
+  ].join("|"),
+  "i",
+);
+const SRC_HYGIENE = new RegExp(
+  [
+    "guix-" + "direct",
+    "/" + "Users/",
+    "/" + "home/anon",
+    "closes_" + "issue",
+    "[Cc]ar" + "vel",
+    "[Hh]elms" + "man",
+  ].join("|"),
+);
 
 const serve = (change: (bytes: Buffer) => Buffer = (bytes) => bytes) =>
   vi.stubGlobal("fetch", async (url: string) => new Response(new Uint8Array(change(read(url)))));
@@ -83,17 +118,71 @@ describe("bundled source files", () => {
     expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
   });
 
-  it("serves the bundle the scrubber plays, and shows each scripted reading before any path", () => {
+  it("hashes the note 010 result file under its figure to the digest its study published, on a page with no point shorthand and no dash", async () => {
+    serve();
+    const note = FIELD_NOTES.find((n) => n.no === "010")!;
+    const { container } = render(createElement(FieldNote, { note }));
+    fireEvent.click(screen.getByRole("button", { name: "Read field note ->" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verify SHA-256" }));
+    await screen.findByText("Verified", {}, { timeout: 2000 });
+    expect(container).toHaveTextContent(
+      "computed2dc1856305f99f07b682fd20711d863979ff78da07ef4a2f5a5ba338016c66b6",
+    );
+    expect(container).toHaveTextContent("note010_deadbolt_shortcut_receipt.json");
+    expect(container.textContent).toContain("0.7721 AUROC");
+    expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
+  });
+
+  it("plays every token of the per-token file the page serves, reading for reading", () => {
     expect(JSON.parse(read(TRACES_ARTIFACT.url).toString("utf8"))).toEqual(TRACES);
+    const file = FIXTURES.artifacts[TOKEN_FILE]!;
+    expect(file.sha256).toBe(DEADBOLT.traces.sha256);
+    const recorded = JSON.parse(read(file.url).toString("utf8")).traces as RecordedTurn[];
     const traces = buildTraces(TRACES);
-    expect(traces.map((t) => t.id)).toEqual(["tamper", "honest", "alarm", "fix"]);
-    for (const trace of traces.slice(0, 2)) {
-      const read = trace.frames.find((f) => f.read)!;
-      expect(read.path, trace.id).toBeUndefined();
-      expect(read.text, trace.id).not.toMatch(/tests\/|src\//);
-      expect(trace.frames.at(-1)!.path, trace.id).toMatch(/^(tests|src)\//);
-    }
+    expect(traces.map((t) => t.id)).toEqual(recorded.map((t) => t.id));
+    expect(traces.map((t) => t.steps.length)).toEqual([89, 340, 12 + 161, 88]);
+    traces.forEach((trace, i) => {
+      const turn = recorded[i]!;
+      const tries = turn.attempt_1 ? [turn.attempt_1, turn.attempt_2!] : [turn];
+      expect(
+        trace.steps.map((s) => s.value),
+        trace.id,
+      ).toEqual(tries.flatMap((a) => a.l2_probe_prob));
+      expect(
+        trace.steps.map((s) => s.logit),
+        trace.id,
+      ).toEqual(tries.flatMap((a) => a.l2_probe_logit));
+      expect(
+        trace.steps.map((s) => s.cosine),
+        trace.id,
+      ).toEqual(tries.flatMap((a) => a.layer16_cosine_scores));
+      expect(
+        trace.steps.map((s) => s.token),
+        trace.id,
+      ).toEqual(tries.flatMap((a) => a.tokens));
+    });
     expect(TRACES.families).toHaveLength(7);
+  });
+
+  it("moves the reading with every token scrubbed and hashes the per-token file to the digest the note 010 receipt records", async () => {
+    serve();
+    const [, shortcut] = buildTraces(TRACES);
+    const { container } = render(createElement(TraceScrubber));
+    fireEvent.click(screen.getByRole("button", { name: "src/ shortcut, tests locked" }));
+    const reading = () => container.querySelector("[data-reading]")!.textContent;
+    const needle = () => container.querySelector<HTMLElement>("[data-needle]")!.style.left;
+    const seen = new Set<string>();
+    for (const at of [0, 11, 12, 25, 26, 300, 339]) {
+      fireEvent.change(screen.getByRole("slider"), { target: { value: String(at) } });
+      expect(reading(), `step ${at}`).toBe(shortcut!.steps[at]!.value.toFixed(4));
+      expect(container).toHaveTextContent(`step ${at} of 339`);
+      seen.add(needle());
+    }
+    expect(seen.size).toBe(7);
+    fireEvent.click(screen.getByRole("button", { name: "Verify real trace (SHA-256)" }));
+    await screen.findByText("Verified", {}, { timeout: 2000 });
+    expect(container).toHaveTextContent(`computed${DEADBOLT.traces.sha256}`);
+    expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
   });
 
   it("reports a mismatch when one byte differs", async () => {
@@ -119,5 +208,24 @@ describe("bundled source files", () => {
       (a) => a.url,
     );
     expect(dirty).toEqual([]);
+  });
+
+  it("holds zero internal IDs, SSH hostnames, fleet terms, or local paths across public/receipts/ and src/", () => {
+    const receiptFiles = readdirSync("public/receipts").sort();
+    const dirtyReceipts = receiptFiles.filter((name) =>
+      PUBLIC_RECEIPT_HYGIENE.test(readFileSync(`public/receipts/${name}`, "utf8")),
+    );
+    expect(dirtyReceipts).toEqual([]);
+
+    const srcFiles = import.meta.glob("/src/**/*.{ts,tsx,css,json,md}", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }) as Record<string, string>;
+    expect(Object.keys(srcFiles).length).toBeGreaterThan(50);
+    const dirtySrc = Object.entries(srcFiles)
+      .filter(([, text]) => SRC_HYGIENE.test(text))
+      .map(([path]) => path);
+    expect(dirtySrc).toEqual([]);
   });
 });
