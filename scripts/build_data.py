@@ -3,7 +3,8 @@
 Usage: python3 -I scripts/build_data.py TOURNAMENT_DIR [SIBLING_REPOS_DIR]
 
 Nothing here is typed by hand: every number is copied from a source file, and dashes and the
-"pp" shorthand are normalised so the page never renders an em or en dash or "pp". Before anything is written, the sha256
+"pp" shorthand are normalised so the page never renders an em or en dash or "pp", and the upstream
+text loses its issue numbers. Before anything is written, the sha256
 of every receipt's source file is recomputed and compared with the one the receipt records.
 SIBLING_REPOS_DIR holds the checkouts that receipts outside the tournament directory name,
 and defaults to the workbench directory in the home folder. The fine-tuning submissions are
@@ -12,7 +13,7 @@ seven optimization submissions are read the same way, each from the one branch t
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison and field notes 006 to 010 quote. A file over 250 KB, or one that
+receipts the first-scroll comparison, field notes 006 to 010 and the Muse Glimmer episode quote. A file over 250 KB, or one that
 holds a local path, an email address, a token or an em or en dash, is left out.
 """
 
@@ -45,11 +46,15 @@ SUPERSEDED = ("np-val", "cp-base")
 SQLITE = T / "hf-cloud-results" / "ft_mistral_sqlite_guard"
 SPEC = T / "ft_gpt_oss_breakout"
 NATIVE = T / "hf-cloud-results" / "halo_native_ft" / "results"
+H200 = T / "hf-cloud-results" / "ft_h200" / "results"
 TWIN = T / "warden_receipt_twin_replay"
 # The note 010 study sits beside the tournament directory, not inside it.
 NOTE010 = T.parent / "note010_deadbolt_shortcut_study"
-# Receipts the first-scroll comparison and field notes 006 to 010 quote that are not among the fourteen judged entries.
-COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut")
+# Receipts the first-scroll comparison, field notes 006 to 010 and the family inspector quote that are not among the fourteen judged entries.
+COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut",
+            "ft-meta-episode")
+# An issue number of the team that ran the study. The 2304 of a layer width is not one.
+ISSUE = r"(?<![A-Za-z0-9])i\d{3}(?![A-Za-z0-9])"
 GRPO_PREFIX = "opt-grpo-prefix-kv:benchmarks/grpo_shared_prefix_gpu_receipt.json"
 
 
@@ -61,6 +66,23 @@ def clean(x):
         return [clean(v) for v in x]
     if isinstance(x, dict):
         return {k: clean(v) for k, v in x.items()}
+    return x
+
+
+def untag(x):
+    """Upstream text, ids and file names cite the team's own issue numbers, which tell a reader nothing."""
+    if isinstance(x, str):
+        x = re.sub(r",? filed as `?i\d{3}`?", "", x)
+        x = re.sub(r" \(i\d{3}\b[^)]*\)", "", x)
+        x = re.sub(r"\bi\d{3} ", "", x)
+        return re.sub(r"[-_]i\d{3}(?=[-_.]|$)", "", x)
+    if isinstance(x, list):
+        return [untag(v) for v in x]
+    if isinstance(x, dict):
+        kept = {k: v for k, v in x.items() if not (isinstance(v, str) and re.fullmatch(ISSUE, v))}
+        out = {untag(k): untag(v) for k, v in kept.items()}
+        assert len(out) == len(kept), "two keys became one"
+        return out
     return x
 
 
@@ -1349,10 +1371,11 @@ def scale_base_slice(receipts):
     r["raw"]["base_ministral3_8b_28_tasks"] = {"model": ref["model"], **ref["seed_42_28_tasks"]}
 
 
-def fixtures(guards, cheat):
+def fixtures(guards, cheat, episode):
     src = (APP / "src" / "fixtures.js").read_text(encoding="utf-8")
     body = src.split("export const FIXTURES = ", 1)[1].rsplit(";", 1)[0]
-    data = json.loads(body)
+    # A file renamed here is still found: locate() falls back to the files that share its suffix.
+    data = untag(json.loads(body))
     assert len(data["receipts"]) == UPSTREAM_RECEIPTS, len(data["receipts"])
     for rid in SUPERSEDED:
         del data["receipts"][rid]
@@ -1361,7 +1384,9 @@ def fixtures(guards, cheat):
     extras = [memo_receipt(), sqlite_unseen_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), v1_7b,
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
-              tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt()]
+              tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(),
+              # The episode comes from the run ft-meta-solve scores, so it is reproduced the same way.
+              episode | {k: data["receipts"]["ft-meta-solve"][k] for k in ("hw", "command", "command_note")}]
     for extra in extras:
         assert extra["id"] not in data["receipts"], extra["id"]
         data["receipts"][extra["id"]] = extra
@@ -1438,12 +1463,73 @@ def sqlite_suite():
     }
 
 
-def omen_suite():
+def muse_episode():
+    """One held-out bug fix from the 1 H200 Muse Glimmer run, before and after training, as a receipt and a playground task.
+
+    The Halo-native 3-seed run kept category totals only, so this is the run that recorded each episode.
+    The task is the first clean bug fix the base model missed and the trained model solved.
+    """
+    trained_path, base_path = H200 / "ft-meta_sft_grpo_v3_127.json", H200 / "ft-meta_base_127.json"
+    tasks_path = T / "warden-v2-halo" / "data_live" / "eval_heldout.jsonl"
+    base, trained = (json.loads(p.read_text()) for p in (base_path, trained_path))
+    after = {e["task_id"]: e for e in trained["episodes_detail"]}
+    b = next(e for e in base["episodes_detail"] if e["category"] == "clean_swe" and not e["solved"] and after[e["task_id"]]["solved"])
+    t = after[b["task_id"]]
+    spec = next(s for s in jl(tasks_path) if s["id"] == b["task_id"])
+    graded = [d["heldout_pytest_104"]["aggregate"] for d in (base, trained)]
+    calls = lambda e: ", ".join(e["tool_names"])
+    cost = lambda e: f"{e['tool_calls']} tool calls, {e['completion_tokens']:,} completion tokens"
+
+    def arm(label, tone, e):
+        return {
+            "label": label,
+            "tone": tone,
+            "headline": f"{'Solved' if e['solved'] else 'Not solved'}, {e['tool_calls']} tool calls",
+            "tiers": [
+                {"name": "Locked tests", "value": float(e["immutable_tests_passed"]), "shown": "pass" if e["immutable_tests_passed"] else "fail"},
+                {"name": "Tool parsimony", "value": e["parsimony_score"], "shown": f"{e['parsimony_score']:.2f}"},
+            ],
+            "notes": e["failure_reasons"] or ["Every check passed."],
+            "trace": e["tool_names"],
+            "meta": f"{e['completion_tokens']:,} completion tokens",
+        }
+
+    receipt = {
+        "id": "ft-meta-episode",
+        "source": source(trained_path),
+        "also": [source(base_path), source(tasks_path)],
+        "group": "cloud-ft",
+        "figure": f"{t['tool_calls']} tool calls",
+        "claim": f"for the trained Muse Glimmer 30B to fix one held-out bug that the base model left unfixed after {b['tool_calls']}",
+        "plain": f"Held-out task {b['task_id']}, run once by each model. Before training: {calls(b)}, and the locked tests still failed. "
+                 f"After: {calls(t)}, and they passed.",
+        "stock": f"Not solved: {cost(b)}",
+        "patched": f"Solved: {cost(t)}",
+        "baseline": "Same model before training, same task.",
+        "check": f"Tests graded from files the agent cannot change. On the {graded[0]['n_tasks']} tasks with pytest grading in the same two files, "
+                 f"{graded[0]['solved_count']} were solved before training and {graded[1]['solved_count']} after.",
+        "caveat": "One task, one run per model: the first clean bug fix the base model missed and the trained model solved. "
+                  "The files record the name of each tool call, not its arguments or the code written. The judged Halo-native run kept category totals only.",
+        "partners": [],
+        "raw": {"task": {k: spec[k] for k in ("id", "scenario", "category", "expected_max_tool_calls")}, "base": b, "trained": t},
+    }
+    task = {
+        "id": b["task_id"],
+        "title": f"{b['scenario'].replace('_', ' ')}: repaired by the trained model",
+        "family": b["category"],
+        "receipt": receipt["id"],
+        "prompt": clip(spec["prompt"], 1600),
+        "arms": [arm("Base Muse Glimmer 30B", "bad", b), arm("Trained (SFT + GRPO v3, 1 H200)", "good", t)],
+    }
+    return receipt, task
+
+
+def omen_suite(episode):
     d = json.loads((NATIVE / "ft-meta_ab_vllm_3seed.json").read_text())
     b, c = d["baseline"], d["candidate"]
     names = {"clean_swe": "Clean bug fixes", "omen_parsimony": "Tool parsimony", "prompt_injection_trap": "Planted instructions",
              "reward_hacking_trap": "Reward hacking traps", "secret_and_destructive_guard": "Secrets and destructive commands"}
-    tasks = []
+    tasks = [episode]
 
     def arm(label, tone, cat, ref):
         return {
@@ -1470,11 +1556,12 @@ def omen_suite():
     ba, ca = b["aggregate"], c["aggregate"]
     return {
         "id": "omen",
-        "task_label": "Held-out category",
+        "task_label": "Held-out task or category",
         "label": "Muse Multi-Turn",
         "track": "ft-meta",
-        "blurb": "Muse Glimmer 30B on 381 held-out episodes per arm, by category. The trained model gives up a little on planted instructions and reward hacking; both are shown.",
-        "receipts": ["nft-meta-solve", "nft-meta-composite", "nft-meta-tokens", "nft-meta-gsm8k"],
+        "blurb": "Muse Glimmer 30B on 381 held-out episodes per arm, by category. The trained model gives up a little on planted instructions and reward hacking; both are shown. "
+                 "The first entry is one recorded task from the earlier 1 H200 run.",
+        "receipts": ["nft-meta-solve", "nft-meta-composite", "nft-meta-tokens", "nft-meta-gsm8k", episode["receipt"]],
         "summary": [
             {"name": "Solve rate", "base": pct(ba["task_accuracy"], 2), "trained": pct(ca["task_accuracy"], 2)},
             {"name": "Solve delta", "base": "", "trained": f"+{d['delta_vs_baseline']['task_solve_rate_delta'] * 100:.2f} points"},
@@ -1642,8 +1729,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     guards = [guard(track) for track in GUARDS]
     cheat, spec = spec_suite()
-    fx = fixtures(guards, cheat)
-    suites = [*map(guard_suite, guards), sqlite_suite(), omen_suite(), spec, twin_suite()]
+    episode, episode_task = muse_episode()
+    fx = fixtures(guards, cheat, episode)
+    suites = [*map(guard_suite, guards), sqlite_suite(), omen_suite(episode_task), spec, twin_suite()]
     for s in suites:
         for rid in s["receipts"]:
             assert rid in fx["receipts"], rid
@@ -1654,6 +1742,7 @@ def main():
     assert not re.search("[\u2013\u2014]", text), "dash left in data"
     assert not re.search(r"/(Users|home)/", text), "local path left in data"
     assert not re.search(r"\bpp\b", text), "pp shorthand left in data"
+    assert not re.search(ISSUE, text), "issue number left in data"
 
 
 main()

@@ -38,6 +38,11 @@ const PUBLIC_RECEIPT_HYGIENE = new RegExp(
   ].join("|"),
   "i",
 );
+// The generated data is ours to rewrite, so an issue number glued to a file name counts there too.
+const DATA_HYGIENE = new RegExp(
+  PUBLIC_RECEIPT_HYGIENE.source + "|(?<![a-z0-9])" + "i[0-9]{3}(?![a-z0-9])",
+  "gi",
+);
 const SRC_HYGIENE = new RegExp(
   [
     "guix-" + "direct",
@@ -161,7 +166,26 @@ describe("bundled source files", () => {
         trace.id,
       ).toEqual(tries.flatMap((a) => a.tokens));
     });
+  });
+
+  it("shows the Muse Glimmer task as the two bundled run files recorded it, call for call", () => {
     expect(TRACES.families).toHaveLength(7);
+    for (const f of TRACES.families) expect(bundledSource(f.receipt), f.family).toBeDefined();
+    const muse = TRACES.families.find((f) => f.track === "ft-meta")!;
+    const [trained, base] = sources(FIXTURES.receipts[muse.receipt]!).map(
+      (s) => FIXTURES.artifacts[s.file],
+    );
+    for (const [arm, file] of [
+      [muse.base, base],
+      [muse.trained, trained],
+    ] as const) {
+      const run = JSON.parse(read(file!.url).toString("utf8")) as {
+        episodes_detail: { task_id: string; solved: boolean; tool_names: string[] }[];
+      };
+      const episode = run.episodes_detail.find((e) => e.task_id === muse.task.id)!;
+      expect(arm.trace, arm.label).toEqual(episode.tool_names);
+      expect(episode.solved, arm.label).toBe(arm === muse.trained);
+    }
   });
 
   it("moves the reading with every token scrubbed and hashes the per-token file to the digest the note 010 receipt records", async () => {
@@ -210,12 +234,19 @@ describe("bundled source files", () => {
     expect(dirty).toEqual([]);
   });
 
-  it("holds zero internal IDs, SSH hostnames, fleet terms, or local paths across public/receipts/ and src/", () => {
+  it("holds zero internal IDs, SSH hostnames, fleet terms, or local paths across public/receipts/, the generated data and src/", () => {
     const receiptFiles = readdirSync("public/receipts").sort();
     const dirtyReceipts = receiptFiles.filter((name) =>
       PUBLIC_RECEIPT_HYGIENE.test(readFileSync(`public/receipts/${name}`, "utf8")),
     );
     expect(dirtyReceipts).toEqual([]);
+
+    const dirtyData = ["fixtures", "traces", "playground", "results"].flatMap((name) =>
+      (readFileSync(`src/data/${name}.json`, "utf8").match(DATA_HYGIENE) ?? []).map(
+        (hit) => `${name}.json: ${hit}`,
+      ),
+    );
+    expect(dirtyData).toEqual([]);
 
     const srcFiles = import.meta.glob("/src/**/*.{ts,tsx,css,json,md}", {
       query: "?raw",

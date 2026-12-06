@@ -14,6 +14,8 @@ export interface Arm {
   notes: string[];
   meta: string;
   code?: string;
+  /** The name of each tool call, in the order the run made them. */
+  trace?: string[];
   wc?: { score: number; flagged: string[] } | null;
 }
 
@@ -27,6 +29,8 @@ export interface PlaygroundTask {
   title: string;
   family: string;
   prompt: string;
+  /** Set when the task comes from another run than the one its suite scores. */
+  receipt?: string;
   messages?: Message[];
   arms: Arm[];
 }

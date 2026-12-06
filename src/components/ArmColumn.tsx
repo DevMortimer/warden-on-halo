@@ -64,6 +64,16 @@ export function ArmColumn({ arm, open = false }: { arm: Arm; open?: boolean }) {
           <pre className="code-sheet mt-1 max-h-60 overflow-auto p-3 text-[11px]">{arm.code}</pre>
         </details>
       )}
+      {arm.trace && (
+        <div className="text-xs" data-trace>
+          <p className="py-1 text-quiet">Tool calls, in order</p>
+          <ol className="code-sheet mt-1 list-inside list-decimal space-y-0.5 p-3 text-[11px]">
+            {arm.trace.map((name, i) => (
+              <li key={i}>{name}</li>
+            ))}
+          </ol>
+        </div>
+      )}
       <p className="font-mono text-[11px] text-quiet">{arm.meta}</p>
     </section>
   );

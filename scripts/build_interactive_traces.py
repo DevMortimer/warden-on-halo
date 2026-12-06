@@ -200,7 +200,7 @@ def families():
         suite = next(s for s in suites if s["track"] == t["track"] and s["tasks"])
         task = next(x for x in suite["tasks"] if [a["tone"] for a in x["arms"]] == ["bad", "good"])
         base, trained = task["arms"]
-        out.append({"track": t["track"], "family": t["family"], "skill": t["skill"], "receipt": t["receipt"],
+        out.append({"track": t["track"], "family": t["family"], "skill": t["skill"], "receipt": task.get("receipt", t["receipt"]),
                     "suite": suite["id"], "task": {"id": task["id"], "title": task["title"]},
                     "base": base, "trained": trained})
     assert len(out) == 7
