@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(213);
+    expect(RECEIPT_COUNT).toBe(214);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -232,7 +232,7 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 008, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+  it("lists notes 001 to 009, each with a headline and a visual, and a paper anchor where a paper exists", () => {
     expect(FIELD_NOTES.map((n) => n.no)).toEqual([
       "001",
       "002",
@@ -242,6 +242,7 @@ describe("field notes", () => {
       "006",
       "007",
       "008",
+      "009",
     ]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
@@ -359,6 +360,39 @@ describe("field notes", () => {
     expect(FIXTURES.receipts[note.verify!]?.hw).toBe("t4l4");
     expect(bundledSource(note.verify!)).toBe(
       "tournament/tamper_causal_study/tamper_causal_receipt.json",
+    );
+  });
+
+  it("reads note 009 from the backtrack receipt, covers cross-family replication, 1-retry preservation, and OOD GSM8K, and gives it a file to hash", () => {
+    const note = FIELD_NOTES[8]!;
+    for (const figure of [
+      "layer 19 of 42",
+      "0.9792 AUROC",
+      "0.9492 to 0.9987",
+      "0.5000 for lexical TF-IDF",
+      "0.8424 AUROC",
+      "40.83% (49 of 120 runs)",
+      "0.0 forward logit diff",
+      "1.67% in-domain false triggers (2 of 120)",
+      "+4.0% latency",
+      "36.6% to 8.9%",
+      "200 of 200 times",
+      "92.0% against 89.5% greedy",
+      "77.5% clamping drop",
+    ]) {
+      expect(note.summary).toContain(figure);
+    }
+    expect(note.scope).toContain("0/96 live test edits");
+    expect(note.scope).toContain("<tool_call> or write_file prefixes and norm-normalize");
+    expect(note.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      ["0.5000 AUROC", "0.8424 AUROC", "0.9792 AUROC", "0 of 96 test edits"],
+      ["40.83% (49 of 120)", "40.83% (49 of 120)", "40.83% (49 of 120)", "36.6% -> 8.9%"],
+      ["89.5% (179 of 200)", "92.0% (184 of 200)", "88.0% (176 of 200)", "92.5% -> 77.5%"],
+    ]);
+    expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
+    expect(FIXTURES.receipts[note.verify!]?.hw).toBe("l4");
+    expect(bundledSource(note.verify!)).toBe(
+      "tournament/tamper_monitor_backtrack_study/tamper_backtrack_receipt.json",
     );
   });
 

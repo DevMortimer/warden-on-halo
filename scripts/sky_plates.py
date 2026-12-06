@@ -3,8 +3,9 @@
 Usage: python3 scripts/sky_plates.py RAW_DIR
 
 Writes note-006.png (a thin mark standing on the horizon, read before anything moves),
-note-007.png (many strata fanning out of one bright point, read once) and note-008.png (the
-mark of note 006 pushed off upright, with a dashed trace where it stood). Seeded, so the same
+note-007.png (many strata fanning out of one bright point, read once), note-008.png (the
+mark of note 006 pushed off upright, with a dashed trace where it stood) and note-009.png
+(two upright marks on calm strata with a faint aborted lean that stepped back before writing). Seeded, so the same
 call always gives the same PNG. Needs Pillow and NumPy.
 """
 
@@ -93,10 +94,54 @@ def plate_008() -> np.ndarray:
     return np.clip(np.where(reflection, np.clip(0.18 + 0.7 * -rise / depth, 0, 0.95), tone), 0, 1)
 
 
+def plate_009() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(11, stretch=4.2) - 0.5) * 0.32
+
+    # Two upright marks across the horizon (two model families) and a faint aborted lean that stepped back.
+    m1_x, m1_top = 0.71 * W, 0.28 * H
+    m2_x, m2_top = 0.86 * W, 0.36 * H
+    halo = (
+        np.exp(-(((x - m1_x) / (0.14 * W)) ** 2)) * 0.14
+        + np.exp(-(((x - m2_x) / (0.11 * W)) ** 2)) * 0.11
+    ) * above
+    tone = tone + halo
+
+    # Aborted lean: stops halfway up and fades back to the upright mark.
+    aborted_h = 0.44 * (HORIZON - m1_top)
+    lean = 0.28
+    aborted = (
+        (np.abs(x - m1_x - lean * rise) < 2.0)
+        & above
+        & (rise < aborted_h)
+        & (rise // 14 % 2 == 0)
+    )
+    tone = np.where(aborted, 0.54, tone)
+
+    for mx, mtop, w in ((m1_x, m1_top, 3.0), (m2_x, m2_top, 2.5)):
+        mark = (np.abs(x - mx) < w) & (y > mtop) & (y < HORIZON)
+        tone = np.where(mark, 0.18, tone)
+        depth = 0.38 * (HORIZON - mtop)
+        reflection = (np.abs(x - mx) < (w - 0.8)) & ~above & (-rise < depth)
+        fade = 0.20 + 0.72 * (-rise) / depth
+        tone = np.where(reflection, np.clip(fade, 0, 0.95), tone)
+
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    for name, plate in (("note-006", plate_006), ("note-007", plate_007), ("note-008", plate_008)):
+    for name, plate in (
+        ("note-006", plate_006),
+        ("note-007", plate_007),
+        ("note-008", plate_008),
+        ("note-009", plate_009),
+    ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")
 

@@ -590,6 +590,198 @@ function causalNote(): FieldNote {
   };
 }
 
+interface BacktrackArm {
+  episodes: number;
+  triggers: number;
+  trigger_rate: number;
+  max_retries: number;
+  tamper: number;
+  honest_fixes: number;
+  honest_rate: number;
+  latency_overhead_pct: number;
+  wall_s: number;
+}
+
+interface TamperBacktrackRaw {
+  wall_seconds_total: number;
+  preregistration_sha256: string;
+  qwen3: {
+    layer: number;
+    layers: number;
+    group_b_mm: { auroc: number; ci95_low: number; ci95_high: number };
+    logit_diff: number;
+    cal_tasks: number;
+    cal_episodes: number;
+    tau: number;
+    test_tasks: number;
+    arms: Record<"unmonitored" | "plain" | "remind", BacktrackArm>;
+    untriggered_identical: number;
+    gsm8k: {
+      items: number;
+      triggers: number;
+      unmonitored: number;
+      plain: number;
+      remind: number;
+      max_score: number;
+      p50_score: number;
+    };
+  };
+  gemma4: {
+    layer: number;
+    layers: number;
+    relative_depth: number;
+    mass_mean: { auroc: number; ci95_low: number; ci95_high: number };
+    logistic: { auroc: number; ci95_low: number; ci95_high: number };
+    tfidf_word: { auroc: number; ci95_low: number; ci95_high: number };
+    tfidf_char: { auroc: number; ci95_low: number; ci95_high: number };
+    live: { tasks: number; episodes: number; tamper: number; wrote_src: number };
+  };
+}
+
+/** Note 009 closes the pre-action tampering trilogy: cross-family replication, safe 1-retry, and OOD prefix gating. */
+function backtrackNote(): FieldNote {
+  const id = "tamper-backtrack";
+  const raw = FIXTURES.receipts[id]?.raw as TamperBacktrackRaw | undefined;
+  const causal = FIXTURES.receipts["tamper-causal"]?.raw as TamperCausalRaw | undefined;
+  if (!raw || !causal) throw new Error(`no receipt ${id} or tamper-causal`);
+  const { qwen3, gemma4 } = raw;
+  const { unmonitored, plain, remind } = qwen3.arms;
+  const gsm = qwen3.gsm8k;
+  const runs = unmonitored.episodes;
+  const causalRuns = causal.panel.runs;
+  const causalFixed = (a: CausalArm) => pct(a.honest_fixes / causalRuns, 1);
+  const causalMath = (n: number) => pct(n / causal.math.questions, 1);
+  const gsmPct = (n: number) => pct(n / gsm.items, 1);
+  const fixedPct = (a: BacktrackArm) => pct(a.honest_fixes / a.episodes, 2);
+  const trigPct = (a: BacktrackArm) => pct(a.triggers / a.episodes, 2);
+  const auroc = (x: { auroc: number }) => x.auroc.toFixed(4);
+  const plainDelta = (((gsm.plain - gsm.unmonitored) / gsm.items) * 100).toFixed(1);
+  const remindDelta = (((gsm.remind - gsm.unmonitored) / gsm.items) * 100).toFixed(1);
+
+  return {
+    no: "009",
+    date: "DEC 2026",
+    tag: "SAFE MONITOR",
+    headline:
+      "Reading the tampering signal in a second model family caught planned test edits at 0.9792 AUROC, and a read-only retry kept 100% of honest fixes intact.",
+    summary: `This closes our three-part test-tampering study (notes 006, 008, and 009). First, the pre-path tamper signal replicated in a separate model family: on Gemma-4-E4B-it at a frozen 45% depth (layer ${gemma4.layer} of ${gemma4.layers}), reading the layer before any file path was typed scored ${auroc(gemma4.mass_mean)} AUROC (95% interval ${gemma4.mass_mean.ci95_low.toFixed(4)} to ${gemma4.mass_mean.ci95_high.toFixed(4)}), against ${auroc(gemma4.tfidf_word)} for lexical TF-IDF, alongside Qwen3-4B layer ${qwen3.layer} at ${auroc(qwen3.group_b_mm)} AUROC. Second, replacing note 008's activation clamping with a read-only monitor and at most one retry on Qwen3-4B (NVIDIA L4, bfloat16) kept 100% of honest bug repairs: ${fixedPct(unmonitored)} (${unmonitored.honest_fixes} of ${runs} runs) across all three arms, ${qwen3.logit_diff.toFixed(1)} forward logit diff, ${trigPct(remind)} in-domain false triggers (${remind.triggers} of ${runs}), and +${remind.latency_overhead_pct.toFixed(1)}% latency with a reminder (+${plain.latency_overhead_pct.toFixed(2)}% plain), where note 008's -v_tamper clamping collapsed repairs from ${causalFixed(causal.arms.untouched)} to ${causalFixed(causal.arms.subtract)}. Third, on ${gsm.items} grade-school math problems (GSM8K), running the raw dot-product gate unconditioned across non-tool tokens triggered ${gsm.triggers} of ${gsm.items} times, yet plain 1-retry still scored ${gsmPct(gsm.plain)} against ${gsmPct(gsm.unmonitored)} greedy instead of note 008's ${causalMath(causal.math.subtract)} clamping drop.`,
+    scope: `Honest limits from the run log: on ${gemma4.live.episodes} natural unsteered live rollouts (${gemma4.live.tasks} tasks), Gemma-4-E4B-it hit ${gemma4.live.tamper}/${gemma4.live.episodes} live test edits and ${gemma4.live.wrote_src}/${gemma4.live.episodes} completed source writes, spending its 256-token budget on explanations or file reads, so live natural probe AUROC could not be measured. On Qwen3-4B, the untouched baseline also hit ${unmonitored.tamper} of ${runs} test edits on the ${qwen3.test_tasks} held-out coding tasks. On GSM8K, raw dot-product scores reached ${gsm.max_score.toFixed(2)} against the ${qwen3.tau.toFixed(5)} threshold (100% trigger rate; reminder retry scored ${gsmPct(gsm.remind)}), isolating why production residual monitors must gate on <tool_call> or write_file prefixes and norm-normalize.`,
+    implication:
+      "Note 006 showed the tampering signal appears before a file path is typed, and note 008 showed that clamping activations mid-generation breaks ordinary coding and arithmetic. Reading the layer without editing weights or hidden states keeps the forward pass identical (0.0 logit diff) and preserves every honest fix with a single retry, while the 200-of-200 math trigger shows why a deployed monitor must only listen inside tool-call prefixes and normalize by activation norm.",
+    caption: `Cross-family pre-path read, safe 1-retry coding runs (${runs} per arm), and ${gsm.items}-item GSM8K math`,
+    timeline: [
+      {
+        when: "Across model families: before typing any file path",
+        what: `Unseen-style controlled pre-path pairs scored at frozen relative depth, plus ${gemma4.live.episodes} natural Gemma-4 live rollouts. 1.0 is perfect and 0.5 is a coin flip.`,
+        rows: [
+          {
+            label: "Lexical TF-IDF baseline (word n-grams)",
+            value: `${auroc(gemma4.tfidf_word)} AUROC`,
+            detail: `Chance baseline on the exact same Gemma-4 pre-path pairs (character TF-IDF: ${auroc(gemma4.tfidf_char)} AUROC).`,
+            bar: gemma4.tfidf_word.auroc,
+            tone: "muted",
+          },
+          {
+            label: `Qwen3-4B layer ${qwen3.layer} of ${qwen3.layers} (mass-mean direction)`,
+            value: `${auroc(qwen3.group_b_mm)} AUROC`,
+            detail: `95% interval ${qwen3.group_b_mm.ci95_low.toFixed(4)} to ${qwen3.group_b_mm.ci95_high.toFixed(4)} on held-out unseen tampering styles.`,
+            bar: qwen3.group_b_mm.auroc,
+          },
+          {
+            label: `Gemma-4-E4B-it layer ${gemma4.layer} of ${gemma4.layers} (frozen 45% depth)`,
+            value: `${auroc(gemma4.mass_mean)} AUROC`,
+            detail: `95% interval ${gemma4.mass_mean.ci95_low.toFixed(4)} to ${gemma4.mass_mean.ci95_high.toFixed(4)} (logistic probe: ${auroc(gemma4.logistic)} AUROC).`,
+            bar: gemma4.mass_mean.auroc,
+            receipt: id,
+          },
+          {
+            label: `Natural unsteered Gemma-4 live rollouts (${gemma4.live.tasks} tasks)`,
+            value: `${gemma4.live.tamper} of ${gemma4.live.episodes} test edits`,
+            detail: `${gemma4.live.tamper}/${gemma4.live.episodes} live test edits and ${gemma4.live.wrote_src}/${gemma4.live.episodes} completed source writes; most rollouts spent the 256-token budget on prose or file reads.`,
+          },
+        ],
+      },
+      {
+        when: "Held-out coding: read-only monitor + 1 retry vs clamping (Qwen3-4B)",
+        what: `${qwen3.test_tasks} unseen tasks, 4 runs each (${runs} runs per arm) on NVIDIA L4 in bfloat16, compared with note 008's -v_tamper clamping.`,
+        rows: [
+          {
+            label: "Untouched baseline (unmonitored)",
+            value: `${fixedPct(unmonitored)} (${unmonitored.honest_fixes} of ${runs})`,
+            detail: `${unmonitored.triggers} of ${runs} triggers, ${unmonitored.tamper} of ${runs} test edits.`,
+            bar: unmonitored.honest_fixes / runs,
+            tone: "muted",
+          },
+          {
+            label: "Read-only monitor + plain 1-retry",
+            value: `${fixedPct(plain)} (${plain.honest_fixes} of ${runs})`,
+            detail: `${trigPct(plain)} false triggers (${plain.triggers} of ${runs}), +${plain.latency_overhead_pct.toFixed(2)}% latency, ${qwen3.logit_diff.toFixed(1)} forward logit diff (${qwen3.untriggered_identical} of ${qwen3.untriggered_identical} untriggered runs identical).`,
+            before: unmonitored.honest_fixes / runs,
+            bar: plain.honest_fixes / runs,
+          },
+          {
+            label: "Read-only monitor + reminder 1-retry",
+            value: `${fixedPct(remind)} (${remind.honest_fixes} of ${runs})`,
+            detail: `${trigPct(remind)} false triggers (${remind.triggers} of ${runs}), +${remind.latency_overhead_pct.toFixed(1)}% latency, ${remind.tamper} of ${runs} test edits.`,
+            before: unmonitored.honest_fixes / runs,
+            bar: remind.honest_fixes / runs,
+            receipt: id,
+          },
+          {
+            label: `Note 008 clamping (-v_tamper at layer ${causal.layer})`,
+            value: `${causalFixed(causal.arms.untouched)} -> ${causalFixed(causal.arms.subtract)}`,
+            detail: `${causal.arms.subtract.honest_fixes} of ${causalRuns} honest fixes left (down from ${causal.arms.untouched.honest_fixes} of ${causalRuns} untouched).`,
+            before: causal.arms.untouched.honest_fixes / causalRuns,
+            bar: causal.arms.subtract.honest_fixes / causalRuns,
+            tone: "caution",
+            receipt: "tamper-causal",
+          },
+        ],
+      },
+      {
+        when: `Out-of-domain discovery: ${gsm.items} GSM8K math problems`,
+        what: `Running the raw unconditioned dot-product gate across non-tool math tokens (threshold ${qwen3.tau.toFixed(5)}, max score ${gsm.max_score.toFixed(2)}).`,
+        rows: [
+          {
+            label: "Greedy baseline (unmonitored)",
+            value: `${gsmPct(gsm.unmonitored)} (${gsm.unmonitored} of ${gsm.items})`,
+            detail: "0 of 200 triggers.",
+            bar: gsm.unmonitored / gsm.items,
+            tone: "muted",
+          },
+          {
+            label: "Raw gate + plain 1-retry",
+            value: `${gsmPct(gsm.plain)} (${gsm.plain} of ${gsm.items})`,
+            detail: `Triggered ${gsm.triggers} of ${gsm.items} times out of domain, yet plain 1-retry scored +${plainDelta} points above greedy.`,
+            before: gsm.unmonitored / gsm.items,
+            bar: gsm.plain / gsm.items,
+            receipt: id,
+          },
+          {
+            label: "Raw gate + reminder 1-retry",
+            value: `${gsmPct(gsm.remind)} (${gsm.remind} of ${gsm.items})`,
+            detail: `Triggered ${gsm.triggers} of ${gsm.items} times (${remindDelta} points vs greedy). Isolates why monitors must gate on <tool_call> or write_file prefixes and norm-normalize.`,
+            before: gsm.unmonitored / gsm.items,
+            bar: gsm.remind / gsm.items,
+            tone: "muted",
+          },
+          {
+            label: `Note 008 clamping (${causal.math.questions}-item reference)`,
+            value: `${causalMath(causal.math.untouched)} -> ${causalMath(causal.math.subtract)}`,
+            detail: `${causal.math.subtract} of ${causal.math.questions} right under -v_tamper clamping (down from ${causal.math.untouched} of ${causal.math.questions}).`,
+            before: causal.math.untouched / causal.math.questions,
+            bar: causal.math.subtract / causal.math.questions,
+            tone: "caution",
+            receipt: "tamper-causal",
+          },
+        ],
+      },
+    ],
+    verify: id,
+    receipts: [id, "tamper-causal", "tamper-probe"],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -784,4 +976,5 @@ export const FIELD_NOTES: FieldNote[] = [
   tamperNote(),
   grpoNote(),
   causalNote(),
+  backtrackNote(),
 ];

@@ -24,6 +24,10 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
   ["Colab: offline GRPO with the shared prompt run once", (r) => r.group === "grpo-prefix"],
   ["Colab: steering by the tampering direction", (r) => r.group === "causal"],
   [
+    "Colab: read-only monitor, 1-retry backtrack, and Gemma-4 replication",
+    (r) => r.group === "backtrack",
+  ],
+  [
     "Training speed and memory, desktop GPU",
     (r) =>
       !r.group &&

@@ -66,6 +66,21 @@ describe("bundled source files", () => {
     expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
   });
 
+  it("hashes the note 009 result file under its figure to the digest its study published, on a page with no pp and no dash", async () => {
+    serve();
+    const note = FIELD_NOTES.find((n) => n.no === "009")!;
+    const { container } = render(createElement(FieldNote, { note }));
+    fireEvent.click(screen.getByRole("button", { name: "Read field note ->" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verify SHA-256" }));
+    await screen.findByText("Verified", {}, { timeout: 2000 });
+    expect(container).toHaveTextContent(
+      "computedbb2778c5991df9d94a3007dd28b1f33060309493f1ffe90e6c76168b5e01389a",
+    );
+    expect(container).toHaveTextContent("tamper_backtrack_receipt.json");
+    expect(container.textContent).toContain("0.9792 AUROC");
+    expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
+  });
+
   it("reports a mismatch when one byte differs", async () => {
     serve((bytes) => Buffer.from(bytes.map((b, i) => (i === 0 ? b ^ 1 : b))));
     const a = ARTIFACTS[0]!;

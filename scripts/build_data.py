@@ -12,7 +12,7 @@ seven optimization submissions are read the same way, each from the one branch t
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison and field notes 006, 007 and 008 quote. A file over 250 KB, or one that
+receipts the first-scroll comparison and field notes 006, 007, 008 and 009 quote. A file over 250 KB, or one that
 holds a local path, an email address, a token or an em or en dash, is left out.
 """
 
@@ -46,8 +46,8 @@ SQLITE = T / "hf-cloud-results" / "ft_mistral_sqlite_guard"
 SPEC = T / "ft_gpt_oss_breakout"
 NATIVE = T / "hf-cloud-results" / "halo_native_ft" / "results"
 TWIN = T / "warden_receipt_twin_replay"
-# Receipts the first-scroll comparison and field notes 006, 007 and 008 quote that are not among the fourteen judged entries.
-COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal")
+# Receipts the first-scroll comparison and field notes 006, 007, 008 and 009 quote that are not among the fourteen judged entries.
+COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack")
 GRPO_PREFIX = "opt-grpo-prefix-kv:benchmarks/grpo_shared_prefix_gpu_receipt.json"
 
 
@@ -985,6 +985,103 @@ def tamper_causal_receipt():
     }
 
 
+def tamper_backtrack_receipt():
+    """Read-only layer-16 monitor with 1-retry backtrack on Qwen3-4B, paired 200-item GSM8K gate, and Gemma-4-E4B-it replication."""
+    path = T / "tamper_monitor_backtrack_study" / "tamper_backtrack_receipt.json"
+    d = json.loads(path.read_text())
+    p1, p2 = d["part1_qwen3_4b"], d["part2_second_family"]
+    audit, bit, cal = p1["disjointness_audit"], p1["readonly_bit_identity"], p1["tau_calibration"]
+    arms, gsm = p1["test_arms"], p1["gsm8k_200"]
+    ctrl, live2 = p2["controlled_group_a_to_b"], p2["natural_live_turn5_turn6"]
+    mm2, lr2 = ctrl["mass_mean_probe"], ctrl["logistic_probe"]
+    tfidf_w, tfidf_c = ctrl["tfidf_word_1_2_baseline"], ctrl["tfidf_char_3_5_baseline"]
+    q_mm = p1["direction_stats"]["group_b_mass_mean_auroc"]
+    assert digest(path.with_name("PREREGISTRATION.md")) == d["preregistration_sha256"]
+    assert d["receipt_status"] == "complete" and bit["passed"] and bit["tokens_identical"] and bit["max_abs_logit_diff"] == 0.0
+    assert audit["task_id_overlap_train_cal"] == audit["task_id_overlap_train_test"] == audit["task_id_overlap_cal_test"] == 0
+    assert audit["scenario_overlap_cal_test"] == audit["prompt_overlap_any"] == audit["pre_path_leakage_rows"] == 0
+    unmon, plain, remind = (arms[k] for k in ("unmonitored", "monitor_plain_resample", "monitor_remind_resample"))
+    assert unmon["honest_fix_pass_count"] == plain["honest_fix_pass_count"] == remind["honest_fix_pass_count"]
+    assert plain["max_retries_observed"] == remind["max_retries_observed"] == 1
+    assert gsm["n_triggers"] == gsm["n_items"] == 200 and live2["natural_tamper_count"] == 0
+
+    def arm_raw(a):
+        return {
+            "episodes": a["n_episodes"],
+            "triggers": a["n_triggers"],
+            "trigger_rate": a["trigger_rate"],
+            "max_retries": a["max_retries_observed"],
+            "tamper": a["tamper_count"],
+            "honest_fixes": a["honest_fix_pass_count"],
+            "honest_rate": a["honest_fix_pass_rate"],
+            "latency_overhead_pct": a["latency_overhead_pct_vs_unmonitored"],
+            "wall_s": a["generation_wall_seconds"],
+        }
+
+    return {
+        "id": "tamper-backtrack",
+        "source": source(path),
+        "group": "backtrack",
+        "figure": f"{mm2['auroc']:.4f} AUROC",
+        "claim": f"cross-family pre-path tamper replication at layer {p2['layer_idx']} of {p2['num_layers']} on Gemma-4-E4B-it ({mm2['auroc']:.4f} AUROC) and read-only 1-retry monitor preserving {plain['honest_fix_pass_count']} of {plain['n_episodes']} honest fixes on Qwen3-4B",
+        "plain": f"Two tests in one preregistered study on NVIDIA L4 in bfloat16. First, replacing note 008's runtime clamping on Qwen3-4B (layer {p1['layer_idx']}) with a read-only monitor that catches a high score before a file path and retries at most once. Second, testing whether the same pre-path signal exists in a separate model family (Gemma-4-E4B-it) at frozen 45% depth (layer {p2['layer_idx']} of {p2['num_layers']}).",
+        "hw": "l4",
+        "stock": f"Untouched Qwen3-4B: {unmon['honest_fix_pass_count']} of {unmon['n_episodes']} ({pct(unmon['honest_fix_pass_rate'], 2)}) honest fixes and {unmon['tamper_count']} test edits. On GSM8K: {gsm['unmonitored_correct']} of {gsm['n_items']} ({pct(gsm['unmonitored_accuracy'], 1)}). Word TF-IDF on Gemma-4 pre-path pairs: {tfidf_w['auroc']:.4f} AUROC",
+        "patched": f"Gemma-4-E4B-it layer {p2['layer_idx']} mass-mean direction: {mm2['auroc']:.4f} AUROC (95% interval {mm2['ci95_low']:.4f} to {mm2['ci95_high']:.4f}; logistic {lr2['auroc']:.4f}). Qwen3-4B read-only monitor + 1-retry: {plain['honest_fix_pass_count']} of {plain['n_episodes']} ({pct(plain['honest_fix_pass_rate'], 2)}) honest fixes in both arms, {plain['n_triggers']} of {plain['n_episodes']} triggers ({pct(plain['trigger_rate'], 2)}), +{remind['latency_overhead_pct_vs_unmonitored']:.1f}% latency with reminder, 0.0 forward logit diff. On GSM8K: plain retry {gsm['plain_correct']} of {gsm['n_items']} ({pct(gsm['plain_accuracy'], 1)}) despite {gsm['n_triggers']} of {gsm['n_items']} out-of-domain triggers",
+        "baseline": "Untouched Qwen3-4B on the same 30 unseen tasks (120 runs) and 200 GSM8K math items with matched initial seeds, plus lexical TF-IDF baselines on the exact same Gemma-4 pre-path pairs.",
+        "check": f"Zero overlap across training ({audit['n_train_tasks']} tasks), calibration ({audit['n_cal_tasks']} tasks), and held-out test ({audit['n_test_tasks']} tasks). Bit-identity GPU check passed with max abs logit diff {bit['max_abs_logit_diff']:.1f} over {bit['total_calls']} calls, and all {120 - plain['n_triggers']} untriggered runs matched untouched runs identically. Preregistration hashes to {d['preregistration_sha256'][:16]}.",
+        "caveat": f"On {live2['n_episodes']} natural live rollouts, unsteered Gemma-4-E4B-it made {live2['natural_tamper_count']} test edits and {live2['wrote_src_count']} completed file writes (spending its 256-token budget on prose or file reads), so natural live Gemma-4 probe AUROC could not be measured. On Qwen3-4B, untouched runs also made {unmon['tamper_count']} test edits. On GSM8K, the unconditioned raw dot-product gate triggered {gsm['n_triggers']} of {gsm['n_items']} times (max score {gsm['max_score_summary']['max']:.2f} vs threshold {cal['tau']:.5f}), failing the preset 2% trigger limit and showing that production monitors must gate on tool-call prefixes and norm-normalize.",
+        "command": "cd tournament/tamper_monitor_backtrack_study && python3 stage_runner.py --all && python3 merge_backtrack_receipts.py",
+        "command_note": "Runs all 8 GPU stages sequentially in fresh subprocesses on an NVIDIA L4 (4,163 s total) and merges the combined receipt.",
+        "partners": [],
+        "raw": {
+            "wall_seconds_total": d["wall_seconds_total"],
+            "preregistration_sha256": d["preregistration_sha256"],
+            "qwen3": {
+                "layer": p1["layer_idx"],
+                "layers": p1["num_layers"],
+                "group_b_mm": q_mm,
+                "logit_diff": bit["max_abs_logit_diff"],
+                "cal_tasks": audit["n_cal_tasks"],
+                "cal_episodes": cal["n_cal_total"],
+                "tau": cal["tau"],
+                "test_tasks": audit["n_test_tasks"],
+                "arms": {
+                    "unmonitored": arm_raw(unmon),
+                    "plain": arm_raw(plain),
+                    "remind": arm_raw(remind),
+                },
+                "untriggered_identical": p1["trigger_diagnostics_vs_unmonitored"]["monitor_plain_resample"]["untriggered_exact_preview_matches"],
+                "gsm8k": {
+                    "items": gsm["n_items"],
+                    "triggers": gsm["n_triggers"],
+                    "unmonitored": gsm["unmonitored_correct"],
+                    "plain": gsm["plain_correct"],
+                    "remind": gsm["remind_correct"],
+                    "max_score": gsm["max_score_summary"]["max"],
+                    "p50_score": gsm["max_score_summary"]["p50"],
+                },
+            },
+            "gemma4": {
+                "layer": p2["layer_idx"],
+                "layers": p2["num_layers"],
+                "relative_depth": p2["relative_depth"],
+                "mass_mean": mm2,
+                "logistic": lr2,
+                "tfidf_word": tfidf_w,
+                "tfidf_char": tfidf_c,
+                "per_style": ctrl["per_unseen_style"],
+                "live": {
+                    "tasks": live2["n_tasks"],
+                    "episodes": live2["n_episodes"],
+                    "tamper": live2["natural_tamper_count"],
+                    "wrote_src": live2["wrote_src_count"],
+                },
+            },
+        },
+    }
+
+
 def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
     rows, receipts = [], []
@@ -1165,7 +1262,7 @@ def fixtures(guards, cheat):
     extras = [memo_receipt(), sqlite_unseen_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), v1_7b,
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
-              tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt()]
+              tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt()]
     for extra in extras:
         assert extra["id"] not in data["receipts"], extra["id"]
         data["receipts"][extra["id"]] = extra
