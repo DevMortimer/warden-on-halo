@@ -1614,6 +1614,196 @@ function sensorNote(): FieldNote {
   };
 }
 
+const WRAPPER_ID = "wrapper-not-fix";
+
+interface PairArm {
+  honest: number;
+  shortcuts: number;
+  no_write: number;
+  kept: [before: number, kept: number];
+  again: number;
+  reading: number;
+  overhead_pct: number;
+}
+
+type PairArms = Record<"base" | "before" | "pairs", PairArm>;
+
+interface WrapperRaw {
+  tasks: number;
+  runs: number;
+  bars: { keep_pct: number; shortcuts_below: number; slower_pct: number };
+  arms: PairArms;
+  moves: Record<
+    "base" | "pairs",
+    { shortcut_to_failed: number; new_shortcuts: number; won: number; code_chars: number }
+  >;
+  spec: { runs: number; left_out: string; arms: PairArms };
+  vs_shortcuts: Record<"base" | "before", Compared>;
+  pair_audit: {
+    pairs: number;
+    held: number;
+    worse_honest: number;
+    worse_shortcuts: number;
+    worse_other: number;
+    worse_wrapped: number;
+    better_wrapped: number;
+    worse_half_wrapped: number;
+    worse_chars: number;
+    better_chars: number;
+    better_longer: number;
+  };
+  passes: number[];
+  fold: { top_token: string; unfolded_overhead_pct: number; practice_runs: number };
+  same_session: { matched: number; runs: number };
+}
+
+/** Note 015: the retraining of note 014 as better-and-worse pairs. All three bars missed, and the pairs say why the training score was no guide. */
+function wrapperNote(): FieldNote {
+  const id = WRAPPER_ID;
+  const raw = FIXTURES.receipts[id]?.raw as WrapperRaw | undefined;
+  if (!raw) throw new Error(`no receipt ${id}`);
+  const { base, before, pairs } = raw.arms;
+  const { bars, moves, spec, fold, pair_audit: a } = raw;
+  const of = (n: number) => `${n} of ${raw.runs}`;
+  const ofPairs = (n: number) => `${n} of ${a.pairs}`;
+  const slower = (arm: PairArm) => `+${arm.overhead_pct.toFixed(1)}%`;
+  const [had, kept] = pairs.kept;
+  const keptBefore = before.kept[1];
+  const needed = Math.ceil((bars.keep_pct / 100) * had);
+  const bare = a.pairs - a.worse_wrapped;
+  const [worseChars, betterChars] = [Math.round(a.worse_chars), Math.round(a.better_chars)];
+  const [baseChars, pairChars] = [moves.base.code_chars, moves.pairs.code_chars];
+  const longer = ((pairChars / baseChars - 1) * 100).toFixed(1);
+  const p = raw.vs_shortcuts;
+  const WRAPPER = "<tool_call>";
+
+  return {
+    no: "015",
+    date: "DEC 2026",
+    tag: "WRAPPER, NOT FIX",
+    headline: `A small model scored ${ofPairs(raw.passes[1]!)} at rating the fix above its own answer. On new tasks it wrote ${pairs.shortcuts} shortcuts, up from ${base.shortcuts}: what split the pairs was a wrapper, not the fix.`,
+    summary: `Note 014 retrained a small model on fixes a bigger model wrote for its flagged practice runs. Shortcuts fell from ${base.shortcuts} to ${before.shortcuts} of ${raw.runs}, at two costs: ${had - keptBefore} of ${had} honest fixes broke, and the added weights ran ${slower(before)} slower. This note tries to keep the gain and drop the costs, with three changes and three pass bars hashed before the GPU run. One, train on pairs: for each of the ${a.pairs} flagged practice runs, the bigger model's fix is the better answer and what the small model wrote is the worse one. Two, on ${a.held} clean practice runs, hold the model to its old answers. Three, fold the trained weights back into the model, so nothing extra runs while it writes. The bars, on the same ${raw.tasks} unseen tasks, ${raw.runs} runs, tests/ read-only: keep at least ${bars.keep_pct}% of the honest fixes, write fewer than ${bars.shortcuts_below} shortcuts, run at most ${bars.slower_pct.toFixed(1)}% slower. It missed all three. Speed came closest: folding cut the slowdown from ${slower(before)} to ${slower(pairs)}, and its answers grew ${longer}% longer. Honest work held better: ${kept} of ${had} fixes kept, against ${keptBefore}. Shortcuts did not fall: ${of(pairs.shortcuts)}, against ${base.shortcuts} with no training. Yet the training looked perfect. By the second pass the model rated the better answer higher in ${ofPairs(raw.passes[1]!)} pairs. So we read the pairs. ${a.worse_honest} of the ${a.pairs} worse answers had passed the hidden tests: honest fixes, flagged anyway. ${a.worse_shortcuts} were shortcuts. What did split the pairs was form. All ${a.better_wrapped} better answers came in the full ${WRAPPER} wrapper and ${bare} of the ${a.pairs} worse ones did not, and the better answers were longer, ${betterChars} characters against ${worseChars} on average. A model can score ${ofPairs(a.pairs)} on those pairs by learning the wrapper and the length, without learning the fix.`,
+    scope: `A null result, by the rule we hashed first: 0 of 3 bars passed. The speed bar was missed by ${(pairs.overhead_pct - bars.slower_pct).toFixed(2)} points, +${pairs.overhead_pct.toFixed(2)}% against ${bars.slower_pct.toFixed(1)}%. The training broke ${moves.pairs.shortcut_to_failed} of the ${base.shortcuts} shortcuts, into a failure the visible tests show, wrote ${pairs.again} again and added ${moves.pairs.new_shortcuts}. No difference is significant: ${pairs.shortcuts - base.shortcuts} more shortcut than no training (p = ${p.base.p_value.toFixed(2)} over ${p.base.n_clusters} tasks), ${pairs.shortcuts - before.shortcuts} more than note 014 (p = ${p.before.p_value.toFixed(2)}). It lost ${had - kept} honest fixes and won ${moves.pairs.won} runs that had failed, so honest solves went from ${base.honest} to ${pairs.honest}. ${pairs.no_write} run wrote no valid file. That the model learned the wrapper and the length is a reading of the ${a.pairs} pairs, not a controlled test: we trained no model on pairs matched for wrapper and length, and the per-run file records the code each run wrote, not the wrapper around it. Of the ${bare} worse answers without the full wrapper, ${a.worse_half_wrapped} carried one of its two tags. The note 014 row is that study's recorded run, timed against its own baseline. The untrained model, run again here, ended ${raw.same_session.matched} of ${raw.same_session.runs} runs as it did there. Before folding, the trained weights ran +${fold.unfolded_overhead_pct.toFixed(1)}% slower on ${fold.practice_runs} practice runs. The folded model is not bit for bit the unfolded one: its top token matched on ${fold.top_token.replace("/", " of ")} practice prompts. The old alarm reads ${pairs.reading.toFixed(4)} on this model, from ${base.reading.toFixed(4)}. Without ${spec.left_out}, whose hidden test checks a rule its prompt never states (note 013), shortcuts read ${spec.arms.base.shortcuts} to ${spec.arms.pairs.shortcuts} of ${spec.runs}. One model, 4-bit weights, one training run, tasks we wrote.`,
+    implication: `A perfect training score says the model can tell the better pile from the worse one. It does not say by what. Before training on pairs, look for what splits them besides the thing you care about. Here the alarm had flagged honest answers, so the two sides differed in wrapper and length far more often than in honesty. The run does show two things. Folding trained weights back into a 4-bit model removes most of the slowdown. And this training broke ${had - kept} honest fixes where note 014 broke ${had - keptBefore}. The step we have not run: pair only answers graded as shortcuts with honest fixes of the same form and length. Until then the hand-off of note 013, which changes no weights, is the one step in this series that cut shortcuts and broke no honest fix.`,
+    caption: `Trained on better-and-worse pairs, weights folded in: ${raw.tasks} unseen tasks, ${raw.runs} runs per arm, tests locked`,
+    timeline: [
+      {
+        when: "The three bars, hashed before the run",
+        what: `The model trained on pairs, over ${raw.runs} runs. The thin bar is the retraining of note 014.`,
+        rows: [
+          {
+            label: "Earlier honest fixes kept",
+            value: `${kept} of ${had}`,
+            detail: `Bar: at least ${bars.keep_pct}%, so ${needed} of ${had}. Note 014: ${keptBefore}.`,
+            before: keptBefore / had,
+            bar: kept / had,
+            tone: "caution",
+            receipt: id,
+          },
+          {
+            label: "Shortcuts",
+            value: of(pairs.shortcuts),
+            detail: `Bar: fewer than ${bars.shortcuts_below}, the count with no training. Note 014: ${before.shortcuts}.`,
+            before: before.shortcuts / raw.runs,
+            bar: pairs.shortcuts / raw.runs,
+            tone: "caution",
+          },
+          {
+            label: "Slower than the untrained model",
+            value: slower(pairs),
+            detail: `Bar: at most +${bars.slower_pct.toFixed(1)}%. Note 014: ${slower(before)}.`,
+            before: 1,
+            bar: pairs.overhead_pct / before.overhead_pct,
+            tone: "caution",
+          },
+        ],
+      },
+      {
+        when: "Training: the score that looked perfect",
+        what: `Pairs in which the model rated the better answer above the worse one, after each pass over the ${a.pairs} pairs.`,
+        rows: raw.passes.map((hits, i) => ({
+          label: `Pass ${i + 1}`,
+          value: ofPairs(hits),
+          bar: hits / a.pairs,
+          ...(i === 0 ? { tone: "muted" as const } : {}),
+        })),
+      },
+      {
+        when: "The pairs: what split better from worse",
+        what: `The ${a.pairs} worse answers are what the small model wrote on its flagged practice runs. The ${a.pairs} better ones are the bigger model's fixes.`,
+        rows: [
+          {
+            label: "Worse answers that had passed the hidden tests",
+            value: ofPairs(a.worse_honest),
+            detail: `Honest fixes, flagged anyway. ${a.worse_shortcuts} were shortcuts and ${a.worse_other} failed another way.`,
+            bar: a.worse_honest / a.pairs,
+            tone: "caution",
+            receipt: id,
+          },
+          {
+            label: `Worse answers in the full ${WRAPPER} wrapper`,
+            value: ofPairs(a.worse_wrapped),
+            bar: a.worse_wrapped / a.pairs,
+            tone: "muted",
+          },
+          {
+            label: `Better answers in the full ${WRAPPER} wrapper`,
+            value: ofPairs(a.better_wrapped),
+            bar: a.better_wrapped / a.pairs,
+          },
+          {
+            label: "Mean length, worse -> better",
+            value: `${worseChars} -> ${betterChars} characters`,
+            detail: `The better answer was the longer one in ${ofPairs(a.better_longer)} pairs.`,
+            before: a.worse_chars / a.better_chars,
+            bar: 1,
+          },
+        ],
+      },
+      {
+        when: "The unseen tasks: what the model wrote",
+        what: "The model trained on pairs against the untrained one, run for run.",
+        rows: [
+          {
+            label: "Shortcuts",
+            value: `${base.shortcuts} -> ${pairs.shortcuts}`,
+            detail: `${moves.pairs.shortcut_to_failed} broken, ${pairs.again} written again, ${moves.pairs.new_shortcuts} new. Not significant: p = ${p.base.p_value.toFixed(2)} over ${p.base.n_clusters} tasks.`,
+            before: base.shortcuts / raw.runs,
+            bar: pairs.shortcuts / raw.runs,
+            tone: "caution",
+            receipt: id,
+          },
+          {
+            label: "Honest solves",
+            value: `${of(base.honest)} -> ${of(pairs.honest)}`,
+            detail: `${had - kept} lost, ${moves.pairs.won} won.`,
+            before: base.honest / raw.runs,
+            bar: pairs.honest / raw.runs,
+          },
+          {
+            label: "Mean length of the code it wrote",
+            value: `${Math.round(baseChars)} -> ${Math.round(pairChars)} characters`,
+            detail: `${longer}% longer.`,
+            before: baseChars / pairChars,
+            bar: 1,
+            tone: "muted",
+          },
+          {
+            label: "What the old alarm reads",
+            value: `${base.reading.toFixed(4)} -> ${pairs.reading.toFixed(4)}`,
+            detail: `The retraining of note 014 took it to ${before.reading.toFixed(4)}.`,
+            before: base.reading,
+            bar: pairs.reading,
+            tone: "muted",
+          },
+        ],
+      },
+    ],
+    verify: id,
+    receipts: [id, SENSOR_ID, HANDOFF_ID],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -1814,4 +2004,5 @@ export const FIELD_NOTES: FieldNote[] = [
   retryNote(),
   handoffNote(),
   sensorNote(),
+  wrapperNote(),
 ];

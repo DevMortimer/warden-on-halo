@@ -48,6 +48,10 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "sensor-not-switch",
   ],
   [
+    "Desktop GPU: retrained on better-and-worse pairs, with the weights folded back in",
+    (r) => r.group === "wrapper-not-fix",
+  ],
+  [
     "Training speed and memory, desktop GPU",
     (r) =>
       !r.group &&

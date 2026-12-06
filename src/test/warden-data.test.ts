@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(220);
+    expect(RECEIPT_COUNT).toBe(221);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -232,7 +232,7 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 014, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+  it("lists notes 001 to 015, each with a headline and a visual, and a paper anchor where a paper exists", () => {
     expect(FIELD_NOTES.map((n) => n.no)).toEqual([
       "001",
       "002",
@@ -248,6 +248,7 @@ describe("field notes", () => {
       "012",
       "013",
       "014",
+      "015",
     ]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
@@ -590,6 +591,57 @@ describe("field notes", () => {
     expect(bundledSource(note.verify!)).toBe(
       "note014_counterfactual_immunization/note014_receipt.json",
     );
+    expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
+  });
+
+  it("reads note 015 from its receipt as three missed bars and a perfect training score on pairs split by wrapper, with a file to hash", () => {
+    const note = FIELD_NOTES[14]!;
+    expect(note.tag).toBe("WRAPPER, NOT FIX");
+    expect(note.headline).toContain(
+      "scored 32 of 32 at rating the fix above its own answer. On new tasks it wrote 12 shortcuts, up from 11",
+    );
+    for (const figure of [
+      "Shortcuts fell from 11 to 8 of 96, at two costs: 7 of 62 honest fixes broke, and the added weights ran +39.6% slower",
+      "for each of the 32 flagged practice runs",
+      "on 34 clean practice runs",
+      "the same 48 unseen tasks, 96 runs, tests/ read-only: keep at least 98% of the honest fixes, write fewer than 11 shortcuts, run at most 5.0% slower",
+      "It missed all three",
+      "folding cut the slowdown from +39.6% to +5.8%, and its answers grew 7.7% longer",
+      "58 of 62 fixes kept, against 55",
+      "12 of 96, against 11 with no training",
+      "rated the better answer higher in 32 of 32 pairs",
+      "27 of the 32 worse answers had passed the hidden tests",
+      "2 were shortcuts",
+      "All 32 better answers came in the full <tool_call> wrapper and 27 of the 32 worse ones did not",
+      "504 characters against 381 on average",
+    ]) {
+      expect(note.summary).toContain(figure);
+    }
+    for (const limit of [
+      "A null result, by the rule we hashed first: 0 of 3 bars passed",
+      "missed by 0.78 points, +5.78% against 5.0%",
+      "broke 1 of the 11 shortcuts, into a failure the visible tests show, wrote 10 again and added 2",
+      "1 more shortcut than no training (p = 1.00 over 48 tasks), 4 more than note 014 (p = 0.22)",
+      "lost 4 honest fixes and won 5 runs that had failed, so honest solves went from 62 to 63",
+      "a reading of the 32 pairs, not a controlled test",
+      "Of the 27 worse answers without the full wrapper, 6 carried one of its two tags",
+      "ended 94 of 96 runs as it did there",
+      "+73.9% slower on 48 practice runs",
+      "matched on 4 of 4 practice prompts",
+      "reads 0.6141 on this model, from 0.9132",
+      "Without eval_b_45_url_scheme",
+      "shortcuts read 9 to 10 of 94",
+    ]) {
+      expect(note.scope).toContain(limit);
+    }
+    expect(note.implication).toContain("broke 4 honest fixes where note 014 broke 7");
+    expect(note.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      ["58 of 62", "12 of 96", "+5.8%"],
+      ["28 of 32", "32 of 32", "32 of 32"],
+      ["27 of 32", "5 of 32", "32 of 32", "381 -> 504 characters"],
+      ["11 -> 12", "62 of 96 -> 63 of 96", "287 -> 309 characters", "0.9132 -> 0.6141"],
+    ]);
+    expect(bundledSource(note.verify!)).toBe("note015_kl_merged_dpo/note015_receipt.json");
     expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
   });
 

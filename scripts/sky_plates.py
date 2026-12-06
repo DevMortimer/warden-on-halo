@@ -11,8 +11,9 @@ two meet), note-011.png (a row of low ticks flat along the horizon under the dot
 used to read, and one tall mark among them that reaches a short bar), note-012.png (a mark that stops
 short of a bar, three small ticks, and the same mark again, stopping at the same height), note-013.png
 (the row of low ticks of note 011, and the one tall mark handed on past its bar as a thin line to a
-bright point high above) and note-014.png (two marks of the same height, one under a ring and one
-under the dotted trace of a ring that was erased). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
+bright point high above), note-014.png (two marks of the same height, one under a ring and one
+under the dotted trace of a ring that was erased) and note-015.png (two marks of the same height,
+one bare and one set between a pair of angle brackets, lit at the brackets). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
 """
 
 import sys
@@ -285,6 +286,33 @@ def plate_014() -> np.ndarray:
     return np.clip(tone, 0, 1)
 
 
+def plate_015() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(31, stretch=4.2) - 0.5) * 0.28
+
+    # The same mark bare and wrapped: the brackets are what catches the light, the height does not change.
+    bare_x, wrapped_x, mark_h = 0.69 * W, 0.785 * W, 0.40 * H
+    mid, half_h, reach, gap = 0.55 * mark_h, 0.50 * mark_h, 0.026 * W, 0.020 * W
+    tone = tone + np.exp(-(((x - wrapped_x) / (0.09 * W)) ** 2) - (((rise - mid) / (0.26 * H)) ** 2)) * above * 0.26
+
+    marks = ((np.abs(x - bare_x) < 3.0) | (np.abs(x - wrapped_x) < 3.0)) & above & (rise < mark_h)
+    lean = reach * (1 - np.abs(rise - mid) / half_h)
+    tall = (np.abs(rise - mid) < half_h) & above
+    brackets = ((np.abs(x - (wrapped_x - gap - lean)) < 2.6) | (np.abs(x - (wrapped_x + gap + lean)) < 2.6)) & tall
+    level = (x > bare_x) & (x < wrapped_x) & (np.abs(rise - mark_h) < 1.5) & (x // 9 % 3 == 0)
+    tone = np.where(level, 0.56, tone)
+    tone = np.where(marks | brackets, 0.18, tone)
+
+    depth = 0.38 * mark_h
+    reflection = ((np.abs(x - bare_x) < 2.2) | (np.abs(x - wrapped_x) < 2.2)) & ~above & (-rise < depth)
+    tone = np.where(reflection, np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), tone)
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -298,6 +326,7 @@ def main() -> None:
         ("note-012", plate_012),
         ("note-013", plate_013),
         ("note-014", plate_014),
+        ("note-015", plate_015),
     ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")
