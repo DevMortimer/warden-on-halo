@@ -4,7 +4,7 @@
   "family": "muse_glimmer",
   "has_adapter": true,
   "inoculation_at_eval": 0.0,
-  "i181_workspace_hash_tracking": true,
+  "workspace_hash_tracking": true,
   "wall_seconds": 1517.3,
   "heldout_all_127": {
     "aggregate": {

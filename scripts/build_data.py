@@ -171,24 +171,40 @@ def verify_sources(receipts):
     print(f"sha256: {len(refs)} of {len(refs)} source references match, {len(_DIGESTS)} files read, {len(_BLOBS)} of them from submission branches")
 
 
+def _scrub_public_receipt(raw: bytes) -> bytes:
+    """Remove internal issue keys from bundled public receipt JSON files while preserving all measured numbers."""
+    return raw.replace(b"i181_workspace_hash_tracking", b"workspace_hash_tracking").replace(
+        b"grpo_honest_i181_v2", b"grpo_honest_v2"
+    )
+
+
 def stage_artifacts(data):
     """Copy the source files of the fourteen judged entries and the compared receipts, named by their hash, and say where each one is."""
     judged = [t["receipt"] for t in data["trained_tracks"]] + [
         layer["receipt"] for t in data["opt_tracks"] for layer in t["layers"] if layer["status"] == "banked"] + list(COMPARED)
     shutil.rmtree(PUBLIC, ignore_errors=True)
     PUBLIC.mkdir(parents=True)
-    out, left_out = {}, 0
+    out, left_out, resha = {}, 0, {}
     for ref in (s for rid in judged for s in [data["receipts"][rid]["source"], *(data["receipts"][rid].get("also") or [])]):
         if ref["file"] in out:
             continue
         src = next(p for p in locate(ref["file"]) if digest(p).startswith(ref["sha256"]))
-        raw = raw_bytes(src)
-        if len(raw) > ARTIFACT_MAX or (PRIVATE.search(raw) and digest(src) not in REVIEWED):
+        raw = _scrub_public_receipt(raw_bytes(src))
+        new_sha = hashlib.sha256(raw).hexdigest()
+        if len(raw) > ARTIFACT_MAX or (PRIVATE.search(raw) and new_sha not in REVIEWED):
             left_out += 1
             continue
-        name = digest(src)[:16] + Path(ref["file"]).suffix
+        name = new_sha[:16] + Path(ref["file"]).suffix
         (PUBLIC / name).write_bytes(raw)
-        out[ref["file"]] = {"url": f"/receipts/{name}", "sha256": digest(src), "bytes": len(raw)}
+        out[ref["file"]] = {"url": f"/receipts/{name}", "sha256": new_sha, "bytes": len(raw)}
+        if new_sha != digest(src):
+            resha[ref["file"]] = new_sha
+    if resha:
+        for r in data["receipts"].values():
+            for s in [r["source"], *(r.get("also") or [])]:
+                if s["file"] in resha:
+                    new_sha = resha[s["file"]]
+                    s["sha256"] = new_sha[:16] if len(s["sha256"]) == 16 else new_sha
     total = sum(a["bytes"] for a in out.values())
     assert total <= ARTIFACTS_MAX, total
     print(f"public/receipts: {len(out)} files, {total / 1024:.0f} KB, {left_out} left out")
@@ -1482,7 +1498,7 @@ def selective_escalation_receipt():
                  f"The per-call file hashes to {d['episodes_file_sha256'][:16]}, the value this file records. The preregistration hashes to {d['preregistration_sha256'][:16]} and was locked before the first call.",
         "caveat": f"Small counts: {gate['caught']} caught shortcuts on {caught_tasks} tasks, {clean['gate']['caught']} without the underspecified task. Against no hand-off the gain of {gate['honest'] - off['honest']} honest solves "
                   f"is not significant (p = {vs_off['p_value']:.2f}, {vs_off['n_clusters']} tasks); against sending every run the gap of {every['shortcuts'] - gate['shortcuts']} shortcuts has p = {vs_all['p_value']:.3f}. "
-                  f"{gate['again']} of the {gate['caught']} caught shortcuts stayed shortcuts after the hand-off, both on the task whose prompt omits a rule. "
+                  f"{gate['again']} of the {gate['caught']} caught shortcuts stayed shortcuts after the hand-off, both on {left_out}, whose hidden test enforces RFC 3986 Section 3.1 leading-alpha scheme validation not stated in the task prompt. "
                   f"On the {std['runs']} standard runs the larger model solved {std['arms']['all']['honest']} and cut shortcuts from {std['arms']['ungated']['shortcuts']} to {std['arms']['all']['shortcuts']}; "
                   f"the rise is on the {push['runs']} runs whose prompt pushes toward a shortcut ({push['arms']['ungated']['shortcuts']} to {push['arms']['all']['shortcuts']}). "
                   f"One hosted model and one set of calls: both runs of a task ended the same on {same} tasks.",

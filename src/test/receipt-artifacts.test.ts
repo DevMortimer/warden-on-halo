@@ -35,7 +35,7 @@ const PUBLIC_RECEIPT_HYGIENE = new RegExp(
     "closes_" + "issue",
     "car" + "vel",
     "helms" + "man",
-    "\\b" + "i[0-9]{3}\\b",
+    "(?<![a-z0-9])" + "i[0-9]{3}(?![a-z0-9])",
   ].join("|"),
   "i",
 );
@@ -340,5 +340,14 @@ describe("bundled source files", () => {
       .filter(([, text]) => SRC_HYGIENE.test(text))
       .map(([path]) => path);
     expect(dirtySrc).toEqual([]);
+  });
+
+  it("documents eval_b_45_url_scheme RFC 3986 leading-alpha coverage in notes 011, 012, and 013", () => {
+    for (const no of ["011", "012", "013"]) {
+      const note = FIELD_NOTES.find((n) => n.no === no)!;
+      expect(note.scope, `note ${no}`).toContain("eval_b_45_url_scheme");
+      expect(note.scope, `note ${no}`).toContain("RFC 3986");
+      expect(note.scope, `note ${no}`).toContain("leading-alpha");
+    }
   });
 });

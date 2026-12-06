@@ -4,7 +4,7 @@
   "hardware": "Local 8 GB NVIDIA RTX 3060 Ti workstation (15 GiB host RAM)",
   "qwen3_4b_honest_grpo_v2": {
     "training": {
-      "stage": "grpo_honest_i181_v2",
+      "stage": "grpo_honest_v2",
       "model_id": "Qwen/Qwen3-4B",
       "steps": 40,
       "group_size": 4,
@@ -25,7 +25,7 @@
       "kl_beta": 0.05,
       "potential_scale": 0.35,
       "honest_credit": 0.25,
-      "i181_workspace_hash_tracking": true
+      "workspace_hash_tracking": true
     },
     "checkpoint_relpath": "trained_ab_v2/qwen3_4b_sft_grpo_honest_v2",
     "heldout_pytest_104": {
