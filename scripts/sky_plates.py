@@ -12,8 +12,10 @@ used to read, and one tall mark among them that reaches a short bar), note-012.p
 short of a bar, three small ticks, and the same mark again, stopping at the same height), note-013.png
 (the row of low ticks of note 011, and the one tall mark handed on past its bar as a thin line to a
 bright point high above), note-014.png (two marks of the same height, one under a ring and one
-under the dotted trace of a ring that was erased) and note-015.png (two marks of the same height,
-one bare and one set between a pair of angle brackets, lit at the brackets). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
+under the dotted trace of a ring that was erased), note-015.png (two marks of the same height,
+one bare and one set between a pair of angle brackets, lit at the brackets) and note-016.png (the
+same mark twice between the same pair of angle brackets, the second with one short stitched span,
+lit at the stitch). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
 """
 
 import sys
@@ -313,6 +315,37 @@ def plate_015() -> np.ndarray:
     return np.clip(tone, 0, 1)
 
 
+def plate_016() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(37, stretch=4.2) - 0.5) * 0.28
+
+    # The mark and brackets of note 015, twice and unlit: the stitch is the only thing that differs, so it alone catches the light.
+    first_x, second_x, mark_h = 0.66 * W, 0.80 * W, 0.40 * H
+    mid, half_h, reach, gap = 0.55 * mark_h, 0.50 * mark_h, 0.026 * W, 0.020 * W
+    # 12% of the mark, the mean share of an answer the training read.
+    span = 0.06 * mark_h
+    tone = tone + np.exp(-(((x - second_x) / (0.05 * W)) ** 2) - (((rise - mid) / (0.10 * H)) ** 2)) * above * 0.30
+
+    off = np.minimum(np.abs(x - first_x), np.abs(x - second_x))
+    stitched = np.abs(rise - mid) < span
+    marks = (off < 3.0) & above & (rise < mark_h) & ~(stitched & (np.abs(x - second_x) < 3.0))
+    lean = reach * (1 - np.abs(rise - mid) / half_h)
+    brackets = (np.abs(off - gap - lean) < 2.6) & (np.abs(rise - mid) < half_h) & above
+    stitches = (np.abs(x - second_x) < 11.0) & (np.abs(np.abs(rise - mid) - 0.5 * span) < 2.0)
+    level = (x > first_x) & (x < second_x) & (np.abs(rise - mark_h) < 1.5) & (x // 9 % 3 == 0)
+    tone = np.where(level, 0.56, tone)
+    tone = np.where(marks | brackets | stitches, 0.18, tone)
+
+    depth = 0.38 * mark_h
+    reflection = (off < 2.2) & ~above & (-rise < depth)
+    tone = np.where(reflection, np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), tone)
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -327,6 +360,7 @@ def main() -> None:
         ("note-013", plate_013),
         ("note-014", plate_014),
         ("note-015", plate_015),
+        ("note-016", plate_016),
     ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")

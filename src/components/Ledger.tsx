@@ -52,6 +52,10 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "wrapper-not-fix",
   ],
   [
+    "Desktop GPU: retrained on pairs that differ only in the fix, with the wrapper held still",
+    (r) => r.group === "matched-pairs",
+  ],
+  [
     "Training speed and memory, desktop GPU",
     (r) =>
       !r.group &&

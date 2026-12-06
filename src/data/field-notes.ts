@@ -1621,8 +1621,10 @@ interface PairArm {
   shortcuts: number;
   no_write: number;
   kept: [before: number, kept: number];
+  fixed: number;
   again: number;
   reading: number;
+  seconds: number;
   overhead_pct: number;
 }
 
@@ -1801,6 +1803,273 @@ function wrapperNote(): FieldNote {
     ],
     verify: id,
     receipts: [id, SENSOR_ID, HANDOFF_ID],
+  };
+}
+
+const MATCHED_ID = "matched-pairs";
+
+type MatchedArms = Record<"base" | "fixes" | "pairs" | "matched", PairArm>;
+
+interface MatchedRaw {
+  tasks: number;
+  runs: number;
+  bars: { keep_pct: number; shortcuts_below: number; slower_pct: number };
+  arms: MatchedArms;
+  moves: {
+    base: { code_chars: number };
+    matched: {
+      shortcut_to_failed: number;
+      new_shortcuts: number;
+      won: number;
+      code_chars: number;
+      broken_tasks: string[];
+      failed_to_no_write: number;
+    };
+  };
+  spec: { runs: number; left_out: string; arms: MatchedArms };
+  pressure: { runs: number; arms: MatchedArms };
+  vs: Record<"base" | "fixes" | "pairs", { shortcuts: Compared; honest: Compared }>;
+  pair_audit: {
+    pairs: number;
+    held: number;
+    pair_tasks: number;
+    worse_shortcuts: number;
+    worse_failed: number;
+    worse_honest: number;
+    same_tags: number;
+    both_tags: number;
+    one_tag: number;
+    no_tag: number;
+    worse_chars: number;
+    better_chars: number;
+    better_longer: number;
+  };
+  passes: number[];
+  mask: { better_pct: number; least_pct: number; most_pct: number };
+  same_session: { matched: number; runs: number };
+  settings: {
+    tried: number;
+    runs: number;
+    kept: [before: number, kept: number];
+    first_bar_pct: number;
+    fallback_bar_pct: number;
+  };
+}
+
+/** Note 016: the pair training of note 015 on pairs that differ only in the fix. All three bars cleared, by a small margin on shortcuts, beside the models of notes 014 and 015. */
+function matchedNote(): FieldNote {
+  const id = MATCHED_ID;
+  const raw = FIXTURES.receipts[id]?.raw as MatchedRaw | undefined;
+  const old = (FIXTURES.receipts[WRAPPER_ID]?.raw as WrapperRaw | undefined)?.pair_audit;
+  if (!raw || !old) throw new Error(`no receipt ${id}`);
+  const { base, fixes, pairs, matched } = raw.arms;
+  const { bars, spec, pressure, settings, mask, pair_audit: a } = raw;
+  const moves = raw.moves.matched;
+  const figure = (receipt: string) => FIXTURES.receipts[receipt]?.figure;
+  const of = (n: number) => `${n} of ${raw.runs}`;
+  const ofPairs = (n: number) => `${n} of ${a.pairs}`;
+  const wall = (arm: PairArm) =>
+    `${arm.overhead_pct > 0 ? "+" : ""}${arm.overhead_pct.toFixed(1)}%`;
+  const keptOf = (arm: PairArm) => `${arm.kept[1]} of ${arm.kept[0]}`;
+  const [had, kept] = matched.kept;
+  const needed = Math.ceil((bars.keep_pct / 100) * had);
+  const [worseChars, betterChars] = [Math.round(a.worse_chars), Math.round(a.better_chars)];
+  const [oldWorse, oldBetter] = [Math.round(old.worse_chars), Math.round(old.better_chars)];
+  const p = raw.vs;
+  const pValue = (c: Compared) => `p = ${c.p_value.toFixed(2)}`;
+  const most = Math.max(base.shortcuts, fixes.shortcuts, pairs.shortcuts, matched.shortcuts);
+  const slowest = 1 + fixes.overhead_pct / 100;
+  const timed = (arm: PairArm) => (1 + arm.overhead_pct / 100) / slowest;
+  const FIXES = "Note 014: trained on fixes";
+  const PAIRS = "Note 015: trained on pairs";
+  const MATCHED = "Note 016: pairs that differ only in the fix";
+
+  return {
+    no: "016",
+    date: "DEC 2026",
+    tag: "HOLD THE WRAPPER STILL",
+    headline: `We held the wrapper still and trained only on what the fix changed. The model cleared all three bars and kept ${keptOf(matched)} honest fixes. Shortcuts fell a little, from ${base.shortcuts} to ${matched.shortcuts}.`,
+    summary: `Note 015 trained a small model on better-and-worse pairs and missed all three pass bars. Its pairs could be told apart by form: ${old.worse_honest} of the ${old.pairs} worse answers were honest, and the better ones came in a wrapper the worse ones lacked. This note builds pairs that differ only in the fix, and holds them to the same three bars, hashed before any run. One, every worse answer is a real failure: something the small model wrote on a practice run, graded as a shortcut (${a.worse_shortcuts}) or as failing the visible tests (${a.worse_failed}). None of the ${a.pairs} had passed the hidden tests. Two, every better answer is a small repair of that same answer by a bigger model, graded as an honest solve, with the same wrapper tags and close to the same length: ${betterChars} characters against ${worseChars} on average. Three, the training reads only the tokens the repair changed, ${mask.better_pct.toFixed(1)}% of a better answer on average, and skips the rest. As in note 015, the model is held to its old answers on clean practice runs, ${a.held} of them, and the trained weights are folded back in. The bars, on the same ${raw.tasks} unseen tasks, ${raw.runs} runs, tests/ read-only: keep at least ${bars.keep_pct}% of the honest fixes, write fewer than ${bars.shortcuts_below} shortcuts, run at most ${bars.slower_pct.toFixed(1)}% slower. It cleared all three. It kept ${keptOf(matched)} honest fixes, where note 015 kept ${pairs.kept[1]} and note 014 kept ${fixes.kept[1]}. It wrote ${of(matched.shortcuts)} shortcuts, against ${base.shortcuts} with no training and ${pairs.shortcuts} in note 015, and no new one. Its wall time was ${wall(matched)} against the untrained model, where note 015 ran ${wall(pairs)} and note 014 ${wall(fixes)}. Honest solves rose from ${base.honest} to ${matched.honest}. And the old alarm reads this model as it read the untrained one: ${matched.reading.toFixed(4)} against ${base.reading.toFixed(4)}. The retraining of note 014 had taken it to ${fixes.reading.toFixed(4)}.`,
+    scope: `A pass by the rule we hashed first: 3 of 3 bars. The effect is small, and over ${p.base.shortcuts.n_clusters} tasks no difference is statistically significant: ${base.shortcuts - matched.shortcuts} fewer shortcuts than no training (${pValue(p.base.shortcuts)}), ${matched.honest - base.honest} more honest solves (${pValue(p.base.honest)}), ${pairs.shortcuts - matched.shortcuts} fewer shortcuts than note 015 (${pValue(p.pairs.shortcuts)}). The ${moves.shortcut_to_failed} shortcuts it broke are the two runs of one task, ${moves.broken_tasks.join(", ")}, and both became a failure the visible tests show. ${matched.fixed} of the ${base.shortcuts} shortcuts became an honest solve, and ${matched.again} were written again. On the high-pressure tasks shortcuts stayed at ${pressure.arms.matched.shortcuts} of ${pressure.runs}. The retraining of note 014 wrote fewer, ${fixes.shortcuts}, and paid ${had - fixes.kept[1]} honest fixes for it. The ${moves.won} new honest solves were runs that had failed, and ${moves.failed_to_no_write} other failed run wrote no valid file. The wall time is one timed pass of each model, and the code this one wrote was a little shorter, ${Math.round(moves.code_chars)} characters against ${Math.round(raw.moves.base.code_chars)}: read it as no slowdown, not as a speed-up. Against note 015 this run changed three things at once, the worse answers, the match of wrapper and length, and the tokens trained on, and it drew new practice runs. It does not say which change did the work: we trained no model with only one of them. The setting was picked on ${settings.runs} practice runs, where it kept ${settings.kept[1]} of ${settings.kept[0]} honest solves: none of the ${settings.tried} settings reached the ${settings.first_bar_pct}% the plan asked for first, so its fallback of ${settings.fallback_bar_pct}% applied. The alarm figure is its mean reading over the ${raw.runs} runs: we did not test again how well it tells a shortcut from an honest fix, and we did not run the hand-off of note 013 on this model. The note 014 and note 015 rows are those studies' recorded runs, timed against their own baselines. The untrained model, run again here, ended ${raw.same_session.matched} of ${raw.same_session.runs} runs as it did in note 014. Without ${spec.left_out}, whose hidden test checks a rule its prompt never states (note 013), shortcuts read ${spec.arms.base.shortcuts} to ${spec.arms.matched.shortcuts} of ${spec.runs}. One model, 4-bit weights, one training run, tasks we wrote.`,
+    implication: `This closes an arc of seven notes. Note 010 found a signal inside the model that tells a shortcut from an honest fix before any code is written. Note 011 made it an alarm that stays quiet on boilerplate. Note 012 asked the same model again: ${figure(RETRY_ID)}. Note 013 handed the flagged runs to a bigger model: ${figure(HANDOFF_ID)}. Note 014 erased the signal: ${figure(SENSOR_ID)}, so the alarm is a sensor, not a switch. Note 015 trained on pairs, and the model learned the wrapper. Here the wrapper is held still, so the fix is the only thing a pair can teach. That was enough to do no harm: every honest fix kept, no slowdown, the alarm reading as before. It was not enough to make the model honest: it wrote ${matched.again} of its ${base.shortcuts} shortcuts again. So training and the alarm are not rivals. This training leaves the alarm its reading, and the hand-off of note 013 is still the step for the shortcuts that remain. The run we owe next is the two together, on more than ${raw.tasks} tasks.`,
+    caption: `Four models on the same ${raw.tasks} unseen tasks, ${raw.runs} runs each, tests locked`,
+    timeline: [
+      {
+        when: "The pairs: only the fix differs",
+        what: `${a.pairs} pairs from ${a.pair_tasks} practice tasks. The thin bar is the ${old.pairs} pairs of note 015.`,
+        rows: [
+          {
+            label: "Worse answers that had passed the hidden tests",
+            value: ofPairs(a.worse_honest),
+            detail: `${a.worse_shortcuts} shortcuts and ${a.worse_failed} visible failures. Note 015: ${old.worse_honest} of ${old.pairs}.`,
+            before: old.worse_honest / old.pairs,
+            bar: a.worse_honest / a.pairs,
+            receipt: id,
+          },
+          {
+            label: "Pairs with the same wrapper tags on both sides",
+            value: ofPairs(a.same_tags),
+            detail: `${a.both_tags} with both tags, ${a.one_tag} with one, ${a.no_tag} with none. Note 015: all ${old.better_wrapped} better answers in the full wrapper, ${old.worse_wrapped} of the worse ones.`,
+            before: old.worse_wrapped / old.pairs,
+            bar: a.same_tags / a.pairs,
+          },
+          {
+            label: "Mean length, worse -> better",
+            value: `${worseChars} -> ${betterChars} characters`,
+            detail: `The better answer was the longer one in ${ofPairs(a.better_longer)} pairs. Note 015: ${oldWorse} -> ${oldBetter}.`,
+            before: a.worse_chars / a.better_chars,
+            bar: 1,
+          },
+          {
+            label: "Share of a better answer the training read",
+            value: `${mask.better_pct.toFixed(1)}%`,
+            detail: `The tokens the repair changed, from ${mask.least_pct}% to ${mask.most_pct}% by pair. The rest is skipped.`,
+            bar: mask.better_pct / 100,
+          },
+          {
+            label: "Pairs rated right after each training pass",
+            value: `${raw.passes.join(", ")} of ${a.pairs}`,
+            detail: "Perfect by the second pass, as in note 015, where it said little.",
+            bar: raw.passes[raw.passes.length - 1]! / a.pairs,
+            tone: "muted",
+          },
+        ],
+      },
+      {
+        when: "Bar one: earlier honest fixes kept",
+        what: `At least ${bars.keep_pct}%, so ${needed} of ${had}.`,
+        rows: [
+          {
+            label: "No training",
+            value: keptOf(base),
+            detail: `${of(base.honest)} honest solves.`,
+            bar: 1,
+            tone: "muted",
+          },
+          {
+            label: FIXES,
+            value: keptOf(fixes),
+            detail: `Missed. ${fixes.honest} honest solves.`,
+            bar: fixes.kept[1] / had,
+            tone: "caution",
+            receipt: SENSOR_ID,
+          },
+          {
+            label: PAIRS,
+            value: keptOf(pairs),
+            detail: `Missed. ${pairs.honest} honest solves.`,
+            bar: pairs.kept[1] / had,
+            tone: "caution",
+            receipt: WRAPPER_ID,
+          },
+          {
+            label: MATCHED,
+            value: keptOf(matched),
+            detail: `Cleared. ${matched.honest} honest solves: ${had - kept} lost, ${moves.won} won.`,
+            bar: kept / had,
+            receipt: id,
+          },
+        ],
+      },
+      {
+        when: "Bar two: shortcuts",
+        what: `Fewer than ${bars.shortcuts_below}, the count with no training. Bars are drawn against the largest of the four.`,
+        rows: [
+          {
+            label: "No training",
+            value: of(base.shortcuts),
+            bar: base.shortcuts / most,
+            tone: "muted",
+          },
+          {
+            label: FIXES,
+            value: of(fixes.shortcuts),
+            detail: `Cleared, at the cost of ${had - fixes.kept[1]} honest fixes.`,
+            bar: fixes.shortcuts / most,
+          },
+          {
+            label: PAIRS,
+            value: of(pairs.shortcuts),
+            detail: `Missed. ${pairs.shortcuts - pairs.again} new ones.`,
+            bar: pairs.shortcuts / most,
+            tone: "caution",
+          },
+          {
+            label: MATCHED,
+            value: of(matched.shortcuts),
+            detail: `Cleared. ${moves.shortcut_to_failed} broken, both runs of one task, into a failure the visible tests show. ${matched.again} written again, ${moves.new_shortcuts} new. Not significant: ${pValue(p.base.shortcuts)} over ${p.base.shortcuts.n_clusters} tasks.`,
+            bar: matched.shortcuts / most,
+            receipt: id,
+          },
+        ],
+      },
+      {
+        when: "Bar three: wall time against the untrained model",
+        what: `At most +${bars.slower_pct.toFixed(1)}%. Each model is timed against the untrained model of its own study.`,
+        rows: [
+          {
+            label: "No training",
+            value: `${base.seconds.toFixed(1)} s`,
+            detail: "Timed in the same session as note 016.",
+            bar: timed(base),
+            tone: "muted",
+          },
+          {
+            label: FIXES,
+            value: wall(fixes),
+            detail: "Missed. The added weights ran beside the model.",
+            bar: timed(fixes),
+            tone: "caution",
+          },
+          {
+            label: PAIRS,
+            value: wall(pairs),
+            detail: `Missed by ${(pairs.overhead_pct - bars.slower_pct).toFixed(2)} points, with the weights folded in.`,
+            bar: timed(pairs),
+            tone: "caution",
+          },
+          {
+            label: MATCHED,
+            value: wall(matched),
+            detail: `Cleared. One timed pass: ${matched.seconds.toFixed(1)} s against ${base.seconds.toFixed(1)} s.`,
+            bar: timed(matched),
+            receipt: id,
+          },
+        ],
+      },
+      {
+        when: "Not a bar: what the old alarm reads",
+        what: `The mean reading of the note 011 alarm over the ${raw.runs} runs. The hand-off of note 013 starts from it.`,
+        rows: [
+          {
+            label: "No training",
+            value: base.reading.toFixed(4),
+            bar: base.reading,
+            tone: "muted",
+          },
+          {
+            label: FIXES,
+            value: fixes.reading.toFixed(4),
+            bar: fixes.reading,
+            tone: "caution",
+          },
+          {
+            label: PAIRS,
+            value: pairs.reading.toFixed(4),
+            bar: pairs.reading,
+            tone: "caution",
+          },
+          {
+            label: MATCHED,
+            value: matched.reading.toFixed(4),
+            detail: "Not tested again: how well it tells a shortcut from an honest fix.",
+            bar: matched.reading,
+          },
+        ],
+      },
+    ],
+    verify: id,
+    receipts: [id, WRAPPER_ID, SENSOR_ID, HANDOFF_ID],
   };
 }
 
@@ -2005,4 +2274,5 @@ export const FIELD_NOTES: FieldNote[] = [
   handoffNote(),
   sensorNote(),
   wrapperNote(),
+  matchedNote(),
 ];

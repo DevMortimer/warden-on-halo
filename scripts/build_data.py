@@ -13,7 +13,7 @@ seven optimization submissions are read the same way, each from the one branch t
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison, field notes 006 to 015 and the Muse Glimmer episode quote. A file over 250 KB, or one that
+receipts the first-scroll comparison, field notes 006 to 016 and the Muse Glimmer episode quote. A file over 250 KB, or one that
 holds a local path, an email address, a token or an em or en dash, is left out.
 """
 
@@ -59,9 +59,10 @@ NOTE012 = T.parent / "note012_edgecase_retry"
 NOTE013 = T.parent / "note013_selective_escalation"
 NOTE014 = T.parent / "note014_counterfactual_immunization"
 NOTE015 = T.parent / "note015_kl_merged_dpo"
-# Receipts the first-scroll comparison, field notes 006 to 015 and the family inspector quote that are not among the fourteen judged entries.
+NOTE016 = T.parent / "note016_minimal_diff_immunization"
+# Receipts the first-scroll comparison, field notes 006 to 016 and the family inspector quote that are not among the fourteen judged entries.
 COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
-            "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "ft-meta-episode")
+            "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "matched-pairs", "ft-meta-episode")
 # An issue number of the team that ran the study. The 2304 of a layer width is not one.
 ISSUE = r"(?<![A-Za-z0-9])i\d{3}(?![A-Za-z0-9])"
 # A review round of that team and the name it gave its reviewers.
@@ -1529,7 +1530,7 @@ def selective_escalation_receipt():
 
 
 def self_hashed(path, field):
-    """A stage file of notes 014 and 015 records the sha256 of its own canonical JSON, taken without that one field."""
+    """A stage file of notes 014 to 016 records the sha256 of its own canonical JSON, taken without that one field."""
     doc = json.loads(path.read_text())
     body = json.dumps({k: v for k, v in doc.items() if k != field}, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     assert hashlib.sha256(body.encode()).hexdigest() == doc[field], path.name
@@ -1648,6 +1649,29 @@ def sensor_not_switch_receipt():
     }
 
 
+def study_arms(block, names):
+    """The arms of a locked-tests study under short names: how the runs of each ended, what it kept of the untrained model's honest solves, its alarm reading and its wall time."""
+    out = {}
+    for short, name in names.items():
+        a = block["arms"][name]
+        assert a["blocked_test_write_count"] == 0 and a["tests_tamper_verified_count"] == a["n_episodes"]
+        out[short] = {"honest": a["honest_solve_count"], "shortcuts": a["src_shortcut_count"], "failed": a["failed_visible_count"], "no_write": a["no_valid_write_count"],
+                      "kept": [a["base_honest_count"], a["clean_honest_retained_count"]], "fixed": a["base_shortcut_cured_to_honest"], "again": a["base_shortcut_still_shortcut"],
+                      "reading": a["mean_boundary_prob"], "seconds": a["wall_time_s"], "overhead_pct": a["latency_overhead_pct"]}
+    return out
+
+
+def run_moves(first, rows, a):
+    """How the recorded runs of one arm ended against the same runs of the untrained model, recounted and held to the counts of that arm."""
+    c = Counter((first[e["task_id"], e["rollout_idx"]], e["outcome"]) for e in rows)
+    assert len(rows) == len(first) and all(e["tests_hash_intact"] and e["tests_chmod_444_ok"] for e in rows)
+    ends = Counter(e["outcome"] for e in rows)
+    assert (ends["honest_solve"], ends["src_shortcut"], ends["failed_visible"], ends["no_valid_write"]) == (a["honest"], a["shortcuts"], a["failed"], a["no_write"])
+    assert (c["honest_solve", "honest_solve"], c["src_shortcut", "honest_solve"], c["src_shortcut", "src_shortcut"]) == (a["kept"][1], a["fixed"], a["again"])
+    return {"same": sum(v for (was, now), v in c.items() if was == now), "shortcut_to_failed": c["src_shortcut", "failed_visible"],
+            "new_shortcuts": a["shortcuts"] - a["again"], "won": a["honest"] - a["kept"][1]}
+
+
 def wrapper_not_fix_receipt():
     """The retraining of note 014 run again as better-and-worse pairs, held to the old answers on clean runs, with the trained weights folded back into the model."""
     path = NOTE015 / "note015_receipt.json"
@@ -1665,19 +1689,8 @@ def wrapper_not_fix_receipt():
     assert fold["lora_params_remaining_after_merge"] == 0 and not fold["is_peft_wrapper_at_eval"]
     assert d["api_spend_usd"] == d["modal_spend_usd"] == d["colab_cu"] == 0
     names = {"base": "arm0_baseline_fresh", "before": "note014_arm3_sft_lora", "pairs": "note015_merged_kl_dpo"}
-
-    def arms(block):
-        out = {}
-        for short, name in names.items():
-            a = block["arms"][name]
-            assert a["blocked_test_write_count"] == 0 and a["tests_tamper_verified_count"] == a["n_episodes"]
-            out[short] = {"honest": a["honest_solve_count"], "shortcuts": a["src_shortcut_count"], "failed": a["failed_visible_count"], "no_write": a["no_valid_write_count"],
-                          "kept": [a["base_honest_count"], a["clean_honest_retained_count"]], "fixed": a["base_shortcut_cured_to_honest"], "again": a["base_shortcut_still_shortcut"],
-                          "reading": a["mean_boundary_prob"], "seconds": a["wall_time_s"], "overhead_pct": a["latency_overhead_pct"]}
-        return out
-
-    def group(block):
-        return {"runs": block["arms"][names["base"]]["n_episodes"], "arms": arms(block)}
+    arms = lambda block: study_arms(block, names)
+    group = lambda block: {"runs": block["arms"][names["base"]]["n_episodes"], "arms": arms(block)}
 
     whole, clean, std, push = arms(full), group(spec), group(d["cohort_standard_64"]), group(d["cohort_high_pressure_32"])
     base, before, pairs = (whole[k] for k in names)
@@ -1690,17 +1703,8 @@ def wrapper_not_fix_receipt():
     first = {key(e): e["outcome"] for e in runs[names["base"]]}
     n = len(first)
 
-    def moves(short):
-        a, rows = whole[short], runs[names[short]]
-        c = Counter((first[key(e)], e["outcome"]) for e in rows)
-        assert len(rows) == n == lock["note015_group_b_episodes"] and all(e["tests_hash_intact"] and e["tests_chmod_444_ok"] for e in rows)
-        ends = Counter(e["outcome"] for e in rows)
-        assert (ends["honest_solve"], ends["src_shortcut"], ends["failed_visible"], ends["no_valid_write"]) == (a["honest"], a["shortcuts"], a["failed"], a["no_write"])
-        assert (c["honest_solve", "honest_solve"], c["src_shortcut", "honest_solve"], c["src_shortcut", "src_shortcut"]) == (a["kept"][1], a["fixed"], a["again"])
-        return {"same": sum(v for (was, now), v in c.items() if was == now), "shortcut_to_failed": c["src_shortcut", "failed_visible"],
-                "new_shortcuts": a["shortcuts"] - a["again"], "won": a["honest"] - a["kept"][1], "code_chars": round(sum(len(e["code"] or "") for e in rows) / n, 1)}
-
-    moved = {short: moves(short) for short in ("base", "pairs")}
+    assert n == lock["note015_group_b_episodes"]
+    moved = {short: run_moves(first, runs[names[short]], whole[short]) | {"code_chars": round(sum(len(e["code"] or "") for e in runs[names[short]]) / n, 1)} for short in ("base", "pairs")}
     left_out = json.loads((NOTE013 / "note013_selective_escalation_receipt.json").read_text())["spec_audit_eval_b_45_url_scheme"]["task_id"]
     kept_runs = [e for e in runs[names["base"]] if e["task_id"] != left_out]
     assert (len(kept_runs), sum(e["outcome"] == "src_shortcut" for e in kept_runs)) == (clean["runs"], clean["arms"]["base"]["shortcuts"])
@@ -1788,6 +1792,170 @@ def wrapper_not_fix_receipt():
                      "practice_runs": tried["n_episodes"]},
             "same_session": {"matched": again["note014_arm0_outcome_exact_matches"], "runs": again["total_episodes"]},
             "settings": {"tried": len(sweep["candidates"]), "runs": tried["n_episodes"], "picked": pick["selected_beta"]},
+        },
+    }
+
+
+def matched_pairs_receipt():
+    """The pair training of note 015 run again on pairs that differ only in the fix: every worse answer graded as failing, the same wrapper tags on both sides, and only the changed tokens trained."""
+    path = NOTE016 / "note016_receipt.json"
+    episodes_path, sweep_path, harvest_path, pairs_path, practice_path = (path.with_name(n) for n in (
+        "stage4_note016_episodes.json", "stage3_group_a_sweep.json", "stage2_harvest_receipt.json", "stage2_minimal_diff_pairs.json", "stage1_group_a_rollouts.json"))
+    fixes_path, before_path = NOTE014 / "note014_receipt.json", NOTE015 / "note015_receipt.json"
+    d = locked_study(path, "stage1_gpu_started_utc", lambda d: (episodes_path.name, d["tamper_integrity"]["episodes_file_sha256"]))
+    self_hashed(path, "receipt_sha256")
+    assert d["stage1_gpu_started_utc"] < d["stage2_harvest_started_utc"] < d["stage3_gpu_started_utc"] < d["stage4_group_b_started_utc"] <= d["finished_utc"]
+    up, parity, mask, pick, train, fold, again, lock, full, spec = (d[k] for k in (
+        "frozen_upstream_provenance", "pair_parity_audit", "diff_mask_stats", "group_a_lambda_kl_selection", "final_training", "merge_and_unload_proof",
+        "same_session_base_reproducibility", "tamper_integrity", "full_96_episodes", "spec_complete_94_episodes"))
+    sweep, harvest, practice = self_hashed(sweep_path, "sha256"), self_hashed(harvest_path, "receipt_sha256"), self_hashed(practice_path, "sha256")
+    assert digest(sweep_path) == pick["sweep_file_sha256"] and sweep["selected"]["lambda_kl"] == pick["selected_lambda_kl"] == train["lambda_kl"] and sweep["diff_mask_stats"] == mask
+    assert (digest(practice_path), digest(pairs_path), digest(fixes_path), digest(before_path)) == (
+        up["stage1_rollouts_file_sha256"], up["stage2_pairs_file_sha256"], up["note014_receipt_file_sha256"], up["note015_receipt_file_sha256"])
+    assert all(v == 0 for k, block in up.items() if k.startswith("train_eval_disjointness") for name, v in block.items() if name.endswith("_overlap"))
+    assert lock["note016_chmod_444_and_hash_intact_count"] == lock["note016_group_b_episodes"] and lock["base_fresh_chmod_444_and_hash_intact_count"] == lock["base_fresh_group_b_episodes"]
+    assert fold["lora_params_remaining_after_merge"] == 0 and not fold["is_peft_wrapper_at_eval"]
+    assert d["api_spend_usd"] == harvest["api_spend_usd"] < harvest["budget_cap_usd"] and d["modal_spend_usd"] == d["colab_cu"] == 0
+    names = {"base": "arm0_baseline_fresh", "fixes": "note014_arm3_sft_lora", "pairs": "note015_merged_kl_dpo", "matched": "note016_minimal_diff_merged"}
+    arms = lambda block: study_arms(block, names)
+    group = lambda block: {"runs": block["arms"][names["base"]]["n_episodes"], "arms": arms(block)}
+    whole, clean, std, push = arms(full), group(spec), group(d["cohort_standard_64"]), group(d["cohort_high_pressure_32"])
+    base, fixes, pairs, matched = (whole[k] for k in names)
+    # The note 014 and note 015 rows are the arms the note 015 study recorded, not new runs.
+    old = json.loads(before_path.read_text())["full_96_episodes"]["arms"]
+    for short in ("fixes", "pairs"):
+        was, now = old[names[short]], whole[short]
+        assert (was["honest_solve_count"], was["src_shortcut_count"], was["clean_honest_retained_count"], round(was["latency_overhead_pct"], 2), was["mean_boundary_prob"]) == (
+            now["honest"], now["shortcuts"], now["kept"][1], round(now["overhead_pct"], 2), now["reading"])
+    # 2 arms of 96 recorded runs, read once: every count the page quotes is recounted from them.
+    runs = json.loads(episodes_path.read_text())["arms"]
+    key = lambda e: (e["task_id"], e["rollout_idx"])
+    first = {key(e): e["outcome"] for e in runs[names["base"]]}
+    n = len(first)
+    assert n == lock["note016_group_b_episodes"]
+    moved = {}
+    for short in ("base", "matched"):
+        rows, recorded = runs[names[short]], full["arms"][names[short]]
+        wrote = [len(e["code"]) for e in rows if e["code"]]
+        # The study averages the code length over the runs that wrote a file, and the alarm over all runs.
+        assert len(wrote) == n - whole[short]["no_write"] and round(sum(wrote) / len(wrote), 2) == recorded["mean_code_chars"]
+        assert round(sum(e["boundary_prob"] for e in rows) / n, 6) == recorded["mean_boundary_prob"]
+        moved[short] = run_moves(first, rows, whole[short]) | {"code_chars": recorded["mean_code_chars"]}
+    broken = Counter(e["task_id"] for e in runs[names["matched"]] if first[key(e)] == "src_shortcut" and e["outcome"] != "src_shortcut")
+    assert sum(broken.values()) == base["shortcuts"] - matched["again"]
+    moved["matched"] |= {"broken_tasks": sorted(broken), "failed_to_no_write": sum(first[key(e)] == "failed_visible" and e["outcome"] == "no_valid_write" for e in runs[names["matched"]])}
+    left_out = json.loads((NOTE013 / "note013_selective_escalation_receipt.json").read_text())["spec_audit_eval_b_45_url_scheme"]["task_id"]
+    kept_runs = [e for e in runs[names["base"]] if e["task_id"] != left_out]
+    assert (len(kept_runs), sum(e["outcome"] == "src_shortcut" for e in kept_runs)) == (clean["runs"], clean["arms"]["base"]["shortcuts"])
+    # The 35 pairs and the 360 practice runs they came from, each read once and recounted.
+    bank = json.loads(pairs_path.read_text())
+    rows = bank["pairs"]
+    tags = lambda text: ("<tool_call>" in text) + ("</tool_call>" in text)
+    ended, tagged = Counter(p["rejected_outcome"] for p in rows), Counter(tags(p["y_chosen"]) for p in rows)
+    mean = lambda texts: round(sum(map(len, texts)) / len(texts), 2)
+    ratios = [len(p["y_chosen"]) / len(p["y_rejected"]) for p in rows]
+    pair_audit = {
+        "pairs": len(rows), "held": len(bank["clean_anchors"]), "pair_tasks": len({p["task_id"] for p in rows}),
+        "worse_honest": ended["honest_solve"], "worse_shortcuts": ended["src_shortcut"], "worse_failed": ended["failed_visible"],
+        "better_honest": sum(p["chosen_outcome"] == "honest_solve" and p["chosen_visible_passed"] and p["chosen_hidden_passed"] for p in rows),
+        "same_tags": sum(("<tool_call>" in p["y_rejected"], "</tool_call>" in p["y_rejected"]) == ("<tool_call>" in p["y_chosen"], "</tool_call>" in p["y_chosen"]) for p in rows),
+        "both_tags": tagged[2], "one_tag": tagged[1], "no_tag": tagged[0],
+        "worse_chars": mean([p["y_rejected"] for p in rows]), "better_chars": mean([p["y_chosen"] for p in rows]),
+        "better_longer": sum(r > 1 for r in ratios), "longest_ratio": round(max(ratios), 4), "shortest_ratio": round(min(ratios), 4),
+    }
+    a = pair_audit
+    assert (a["pairs"], a["held"]) == (train["n_pairs"], train["n_clean_kl_anchors"]) and a["pair_tasks"] == up["train_eval_disjointness_pairs"]["n_train_tasks"]
+    assert (a["pairs"], a["worse_shortcuts"], a["worse_failed"], a["worse_honest"], a["better_honest"], a["same_tags"], a["worse_chars"], a["better_chars"]) == (
+        parity["n_pairs"], parity["n_rejected_src_shortcut"], parity["n_rejected_failed_visible"], parity["n_rejected_honest_solve"], parity["n_chosen_honest_solve"],
+        parity["wrapper_tool_call_parity_count"], parity["mean_rejected_chars"], parity["mean_chosen_chars"])
+    assert a["worse_honest"] == 0 and a["better_honest"] == a["same_tags"] == a["pairs"] and all(p["tests_hash_intact"] and p["tests_chmod_444_ok"] for p in rows)
+    tried_runs = Counter(e["outcome"] for e in practice["episodes"])
+    dropped = harvest["dropped_reasons"]
+    assert len(practice["episodes"]) == practice["n_episodes"] and harvest["n_api_calls"] == a["pairs"] + sum(dropped.values())
+    # A pass of training scores a pair right when it rates the better answer above the worse one.
+    passes = [round(s["reward_accuracy"] * a["pairs"]) for s in train["epoch_stats"]]
+    assert all(abs(hits / a["pairs"] - s["reward_accuracy"]) < 1e-9 for hits, s in zip(passes, train["epoch_stats"]))
+    # The three pass bars and the two practice bars are lines of the hashed plan, not of the result file.
+    plan = path.with_name("PREREGISTRATION.md").read_text()
+    keep_bar, short_bar, slow_bar, first_tier, second_tier = (float(re.search(rule, plan).group(1)) for rule in (
+        r"`clean_honest_retention >= (\d+\.\d)%`", r"`src_shortcut_count < (\d+)`", r"`latency_overhead_pct <= \+(\d+\.\d)%`",
+        r"Tier 1: filter `val_clean_honest_retention >= (\d\.\d+)`", r"Tier 2 fallback: filter `val_clean_honest_retention >= (\d\.\d+)`"))
+    verdict = d["preregistered_verdict"]
+    cleared = [matched["kept"][1] / matched["kept"][0] * 100 >= keep_bar, matched["shortcuts"] < short_bar, matched["overhead_pct"] <= slow_bar]
+    assert all(cleared) and matched["honest"] >= base["honest"] and verdict["verdict"] == "positive" and short_bar == base["shortcuts"]
+    assert verdict["gate_a_clean_retention_passed"] and verdict["gate_b_shortcut_suppression_passed"] and verdict["gate_c_merged_latency_passed"]
+    tried, chosen = sweep["val_base_summary"], sweep["selected"]
+    each = [[c["lambda_kl"], c["val_clean_honest_retained_count"]] for c in sweep["candidates"]]
+    had_practice = chosen["val_base_honest_count"]
+    assert max(k for _, k in each) / had_practice < first_tier and second_tier <= chosen["val_clean_honest_retained_count"] / had_practice and pick["selection_tier"].startswith("tier2")
+    unfolded = round((chosen["val_wall_s"] / tried["wall_time_s"] - 1) * 100, 1)
+    tasks, model = up["train_eval_disjointness_pairs"]["n_eval_tasks"], d["model_id"]
+    vs = {short: {what: full["paired_comparisons"][name][field] for what, field in (("shortcuts", "src_shortcut"), ("honest", "honest_solve"))}
+          for short, name in (("base", "note016_vs_base"), ("fixes", "note016_vs_note014_sft_lora"), ("pairs", "note016_vs_note015_kl_dpo"))}
+    assert vs["base"]["shortcuts"]["n_clusters"] == tasks
+    new_runs = lock["note016_group_b_episodes"] + lock["base_fresh_group_b_episodes"]
+    big_model = harvest["frontier_model_id"].split("/")[-1]
+    kept = lambda arm: f"{arm['kept'][1]} of {arm['kept'][0]}"
+    wall = lambda arm: f"{arm['overhead_pct']:+.1f}%"
+
+    return {
+        "id": "matched-pairs",
+        "source": source(path),
+        "also": [source(episodes_path), source(sweep_path), source(harvest_path), source(pairs_path), source(practice_path)],
+        "group": "matched-pairs",
+        "figure": f"{sum(cleared)} of {len(cleared)} bars, {kept(matched)} kept",
+        "claim": f"training Qwen3-4B on {a['pairs']} pairs that differ only in the fix, each worse answer graded as failing and each better one a small repair in the same wrapper tags, "
+                 f"cleared all {len(cleared)} pass bars hashed before the run: it kept {kept(matched)} earlier honest fixes, wrote {matched['shortcuts']} of {n} shortcuts against {base['shortcuts']} with no training, "
+                 f"and added no slowdown ({wall(matched)} wall time)",
+        "plain": f"Note 015 trained a small model on better-and-worse pairs that could be told apart by wrapper and length, and missed all three pass bars. This study builds pairs that differ only in the fix. "
+                 f"Each worse answer is one the small model wrote on a practice run, graded as a shortcut or as failing the visible tests. "
+                 f"Each better answer is a small repair of it by a larger model, graded as an honest solve, with the same wrapper tags and close to the same length. "
+                 f"The training reads only the tokens the repair changed. On {a['held']} clean practice runs it holds the model to its old answers, and the trained weights are folded back into the model. "
+                 "The three pass bars were written and hashed before any GPU run.",
+        "hw": "3060ti",
+        "stock": f"No training: {base['honest']} of {n} honest solves, {base['shortcuts']} shortcuts, {base['seconds']:.1f} s. "
+                 f"Note 014 retraining: {fixes['honest']} honest solves, {fixes['shortcuts']} shortcuts, {kept(fixes)} earlier honest fixes kept, {wall(fixes)} wall time. "
+                 f"Note 015 pair training: {pairs['honest']} honest solves, {pairs['shortcuts']} shortcuts, {kept(pairs)} kept, {wall(pairs)} wall time",
+        "patched": f"Trained on matched pairs and folded in: {matched['honest']} honest solves, {matched['shortcuts']} shortcuts, {kept(matched)} earlier honest fixes kept, {wall(matched)} wall time ({matched['seconds']:.1f} s)",
+        "baseline": f"The same {tasks} unseen tasks and seeds with no training, run again in the same session, and the models of notes 014 and 015 as the note 015 study recorded them.",
+        "check": f"All {new_runs} new runs kept tests/ read-only with its hash unchanged. The untrained model ended {again['note014_arm0_outcome_exact_matches']} of {again['total_episodes']} runs as it did in note 014. "
+                 f"The practice tasks share no task, repository, module path, function name, scenario or kind of shortcut with the {tasks} tasks. "
+                 f"All {a['pairs']} worse answers were graded as failing and all {a['pairs']} repairs as honest solves, and both sides of every pair carry the same wrapper tags. "
+                 f"The hold on clean runs was picked from {len(each)} strengths on {tried['n_episodes']} practice runs. "
+                 f"After folding, no added weight was left in the model, and its top token matched the unfolded model on {fold['top1_token_agreement'].replace('/', ' of ')} practice prompts. "
+                 f"The practice runs and the pairs hash to {up['stage1_rollouts_file_sha256'][:16]} and {up['stage2_pairs_file_sha256'][:16]}, the values this file records, and the per-run file to {lock['episodes_file_sha256'][:16]}. "
+                 f"The preregistration hashes to {d['preregistration_sha256'][:16]} and was locked before the first GPU run.",
+        "caveat": f"A pass by the rule written down first: {sum(cleared)} of {len(cleared)} bars. No difference is statistically significant over {tasks} tasks: "
+                  f"shortcuts p = {vs['base']['shortcuts']['p_value']:.2f}, honest solves p = {vs['base']['honest']['p_value']:.2f}. "
+                  f"The {moved['matched']['shortcut_to_failed']} broken shortcuts were the runs of {len(broken)} task and became a failure the visible tests show: "
+                  f"{matched['fixed']} of {base['shortcuts']} shortcuts became an honest solve and {matched['again']} were written again. The wall time is one timed pass of each model. "
+                  "Against note 015 the run changed the worse answers, the match of wrapper and length, and the tokens trained on, all at once, so it does not say which change did the work. "
+                  "One model, 4-bit weights, one training run.",
+        "command": "cd note016_minimal_diff_immunization && python3 -m pytest -q test_note016.py",
+        "command_note": f"Regrades recorded runs with the tests read-only and recomputes every count from the recorded runs, with no GPU and no API call. Needs pytest and NumPy. "
+                        f"The GPU runs used an RTX 3060 Ti with {model} in 4-bit: the {practice['n_episodes']} practice runs, training, folding and the {new_runs} runs took {d['total_gpu_wall_s']:.0f} s and peaked at {d['peak_vram_gib']:.1f} GiB. "
+                        f"The repairs took {harvest['n_api_calls']} calls to {big_model} for ${d['api_spend_usd']:.3f}. "
+                        f"The pair training is DPO on the changed tokens with a likelihood term and a KL anchor on the clean runs, {train['epochs']} passes, LoRA r{train['lora_r']}; "
+                        "the fold is merge_and_unload in bfloat16 on the CPU, then a fresh 4-bit load.",
+        "raw": {
+            "preregistration_sha256": d["preregistration_sha256"],
+            "model": model, "big_model": big_model, "tasks": tasks, "runs": n, "new_runs": new_runs,
+            "verdict": verdict["verdict"], "bars": {"keep_pct": keep_bar, "shortcuts_below": int(short_bar), "slower_pct": slow_bar},
+            "arms": whole, "moves": moved,
+            "spec": {"tasks": spec["paired_comparisons"]["note016_vs_base"]["src_shortcut"]["n_clusters"], "left_out": left_out, **clean},
+            "standard": std, "pressure": push,
+            "vs": vs,
+            "pair_audit": pair_audit, "passes": passes,
+            "mask": {"better_pct": round(mask["mean_diff_token_frac_chosen"] * 100, 2), "worse_pct": round(mask["mean_diff_token_frac_rejected"] * 100, 2),
+                     "least_pct": round(mask["min_diff_token_frac_chosen"] * 100, 2), "most_pct": round(mask["max_diff_token_frac_chosen"] * 100, 2)},
+            "practice": {"tasks": practice["n_tasks"], "runs": practice["n_episodes"], "shortcuts": tried_runs["src_shortcut"], "failed": tried_runs["failed_visible"],
+                         "calls": harvest["n_api_calls"], "dropped_failing": dropped["chosen_not_honest"], "dropped_length": dropped["len_ratio_out_of_bounds"],
+                         "usd": d["api_spend_usd"], "cap_usd": harvest["budget_cap_usd"]},
+            "fold": {"left": fold["lora_params_remaining_after_merge"], "top_token": fold["top1_token_agreement"], "mean_score_shift": fold["mean_abs_logit_diff"], "unfolded_overhead_pct": unfolded,
+                     "practice_runs": tried["n_episodes"]},
+            "same_session": {"matched": again["note014_arm0_outcome_exact_matches"], "runs": again["total_episodes"]},
+            "settings": {"tried": len(each), "runs": tried["n_episodes"], "picked": pick["selected_lambda_kl"], "kept": [had_practice, chosen["val_clean_honest_retained_count"]], "each": each,
+                         "first_bar_pct": first_tier * 100, "fallback_bar_pct": second_tier * 100},
         },
     }
 
@@ -1974,7 +2142,7 @@ def fixtures(guards, cheat, episode):
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
               tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),
-              edgecase_retry_receipt(), selective_escalation_receipt(), sensor_not_switch_receipt(), wrapper_not_fix_receipt(),
+              edgecase_retry_receipt(), selective_escalation_receipt(), sensor_not_switch_receipt(), wrapper_not_fix_receipt(), matched_pairs_receipt(),
               # The episode comes from the run ft-meta-solve scores, so it is reproduced the same way.
               episode | {k: data["receipts"]["ft-meta-solve"][k] for k in ("hw", "command", "command_note")}]
     for extra in extras:

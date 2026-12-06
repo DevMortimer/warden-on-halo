@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(221);
+    expect(RECEIPT_COUNT).toBe(222);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -232,7 +232,7 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 015, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+  it("lists notes 001 to 016, each with a headline and a visual, and a paper anchor where a paper exists", () => {
     expect(FIELD_NOTES.map((n) => n.no)).toEqual([
       "001",
       "002",
@@ -249,6 +249,7 @@ describe("field notes", () => {
       "013",
       "014",
       "015",
+      "016",
     ]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
@@ -642,6 +643,65 @@ describe("field notes", () => {
       ["11 -> 12", "62 of 96 -> 63 of 96", "287 -> 309 characters", "0.9132 -> 0.6141"],
     ]);
     expect(bundledSource(note.verify!)).toBe("note015_kl_merged_dpo/note015_receipt.json");
+    expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
+  });
+
+  it("reads note 016 from its receipt as three cleared bars beside the models of notes 014 and 015, with the small effect stated and a file to hash", () => {
+    const note = FIELD_NOTES[15]!;
+    expect(note.tag).toBe("HOLD THE WRAPPER STILL");
+    expect(note.headline).toContain(
+      "cleared all three bars and kept 62 of 62 honest fixes. Shortcuts fell a little, from 11 to 9",
+    );
+    for (const figure of [
+      "27 of the 32 worse answers were honest",
+      "graded as a shortcut (15) or as failing the visible tests (20)",
+      "None of the 35 had passed the hidden tests",
+      "416 characters against 397 on average",
+      "12.3% of a better answer on average",
+      "on clean practice runs, 48 of them",
+      "the same 48 unseen tasks, 96 runs, tests/ read-only: keep at least 98% of the honest fixes, write fewer than 11 shortcuts, run at most 5.0% slower",
+      "It cleared all three",
+      "kept 62 of 62 honest fixes, where note 015 kept 58 and note 014 kept 55",
+      "9 of 96 shortcuts, against 11 with no training and 12 in note 015, and no new one",
+      "wall time was -5.2% against the untrained model, where note 015 ran +5.8% and note 014 +39.6%",
+      "Honest solves rose from 62 to 65",
+      "0.9280 against 0.9132",
+      "had taken it to 0.0065",
+    ]) {
+      expect(note.summary).toContain(figure);
+    }
+    for (const limit of [
+      "A pass by the rule we hashed first: 3 of 3 bars",
+      "over 48 tasks no difference is statistically significant: 2 fewer shortcuts than no training (p = 1.00), 3 more honest solves (p = 0.24), 3 fewer shortcuts than note 015 (p = 0.24)",
+      "The 2 shortcuts it broke are the two runs of one task, eval_b_05_rate_bucket, and both became a failure the visible tests show",
+      "0 of the 11 shortcuts became an honest solve, and 9 were written again",
+      "On the high-pressure tasks shortcuts stayed at 5 of 32",
+      "wrote fewer, 8, and paid 7 honest fixes for it",
+      "The 3 new honest solves were runs that had failed, and 1 other failed run wrote no valid file",
+      "282 characters against 287: read it as no slowdown, not as a speed-up",
+      "It does not say which change did the work",
+      "kept 41 of 43 honest solves: none of the 3 settings reached the 97.5% the plan asked for first, so its fallback of 95% applied",
+      "we did not run the hand-off of note 013 on this model",
+      "ended 94 of 96 runs as it did in note 014",
+      "Without eval_b_45_url_scheme",
+      "shortcuts read 9 to 7 of 94",
+    ]) {
+      expect(note.scope).toContain(limit);
+    }
+    expect(note.implication).toContain(
+      "Note 012 asked the same model again: 0 of 3 fixed. Note 013 handed the flagged runs to a bigger model: 1 of 3 fixed. Note 014 erased the signal: 0 of 11 fixed",
+    );
+    expect(note.implication).toContain("it wrote 9 of its 11 shortcuts again");
+    expect(note.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      ["0 of 35", "35 of 35", "397 -> 416 characters", "12.3%", "28, 35, 35 of 35"],
+      ["62 of 62", "55 of 62", "58 of 62", "62 of 62"],
+      ["11 of 96", "8 of 96", "12 of 96", "9 of 96"],
+      ["105.4 s", "+39.6%", "+5.8%", "-5.2%"],
+      ["0.9132", "0.0065", "0.6141", "0.9280"],
+    ]);
+    expect(bundledSource(note.verify!)).toBe(
+      "note016_minimal_diff_immunization/note016_receipt.json",
+    );
     expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
   });
 

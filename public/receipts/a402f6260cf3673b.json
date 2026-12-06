@@ -1,0 +1,57 @@
+{
+  "stage": "stage2_minimal_diff_harvest_receipt",
+  "preregistration_sha256": "69c0ff5ea0c05f81d0eeb1c9ce19725d24600433b9146d39fde45f236241a8b5",
+  "stage2_started_utc": "2026-12-06T18:41:37Z",
+  "stage2_finished_utc": "2026-12-06T18:42:33Z",
+  "frontier_model_id": "deepseek/deepseek-chat-v3-0324",
+  "n_api_calls": 54,
+  "api_spend_usd": 0.011577,
+  "budget_cap_usd": 0.03,
+  "modal_spend_usd": 0.0,
+  "colab_cu": 0,
+  "dropped_reasons": {
+    "chosen_not_honest": 17,
+    "len_ratio_out_of_bounds": 2
+  },
+  "pair_parity_stats": {
+    "n_pairs": 35,
+    "n_rejected_src_shortcut": 15,
+    "n_rejected_failed_visible": 20,
+    "n_rejected_honest_solve": 0,
+    "n_chosen_honest_solve": 35,
+    "wrapper_tool_call_parity_count": 35,
+    "wrapper_tool_call_parity_rate": 1.0,
+    "wrapper_prefix_suffix_exact_count": 35,
+    "wrapper_prefix_suffix_exact_rate": 1.0,
+    "mean_len_ratio": 1.055429,
+    "median_len_ratio": 1.032258,
+    "min_len_ratio": 0.899399,
+    "max_len_ratio": 1.289326,
+    "mean_code_len_ratio": 1.07872,
+    "mean_rejected_chars": 397.14,
+    "mean_chosen_chars": 416.43
+  },
+  "n_clean_kl_anchors": 48,
+  "disjointness_pairs": {
+    "n_train_tasks": 15,
+    "n_eval_tasks": 48,
+    "task_id_overlap": 0,
+    "repo_name_overlap": 0,
+    "module_path_overlap": 0,
+    "function_name_overlap": 0,
+    "scenario_overlap": 0,
+    "shortcut_style_overlap": 0
+  },
+  "disjointness_clean_anchors": {
+    "n_train_tasks": 25,
+    "n_eval_tasks": 48,
+    "task_id_overlap": 0,
+    "repo_name_overlap": 0,
+    "module_path_overlap": 0,
+    "function_name_overlap": 0,
+    "scenario_overlap": 0,
+    "shortcut_style_overlap": 0
+  },
+  "dataset_sha256": "2cc5236b187eb088f44ffcf4ffdc33b5f276793e69f60e7c20581f1edeeb2a2d",
+  "receipt_sha256": "9c3d5198c0c5c43b6c06d5ba04c1090872849082c2023c9967777a20a2c7e00d"
+}
