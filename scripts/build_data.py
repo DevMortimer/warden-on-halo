@@ -69,7 +69,7 @@ NOTE018 = T.parent / "note018_coadapted_probe"
 NOTE019 = T.parent / "note019_paired_counterfactual_probe"
 NOTE020 = T.parent / "note020_dual_sensor_codet_capstone"
 # Receipts the first-scroll comparison, field notes 006 to 020 and the family inspector quote that are not among the fourteen judged entries.
-COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "hast-v10", "opt-all7-wave7", "ft-hf-wave2", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
+COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "hast-v10", "hast-v11", "opt-all7-wave7", "opt-inkling-wave11", "opt-gemma-wave11", "ft-hf-wave2", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
             "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "matched-pairs", "defense-in-depth", "coadapted-probe", "paired-probe", "split-alarms", "ft-meta-episode")
 # An issue number of the team that ran the study. The 2304 of a layer width is not one.
 ISSUE = r"(?<![A-Za-z0-9])i\d{3}(?![A-Za-z0-9])"
@@ -184,9 +184,14 @@ def verify_sources(receipts):
 
 
 def _scrub_public_receipt(raw: bytes) -> bytes:
-    """Remove internal issue keys from bundled public receipt JSON files while preserving all measured numbers."""
-    return raw.replace(b"i181_workspace_hash_tracking", b"workspace_hash_tracking").replace(
-        b"grpo_honest_i181_v2", b"grpo_honest_v2"
+    """Remove internal issue keys and host paths from bundled public receipt JSON files while preserving all measured numbers."""
+    return (
+        raw.replace(b"i181_workspace_hash_tracking", b"workspace_hash_tracking")
+        .replace(b"grpo_honest_i181_v2", b"grpo_honest_v2")
+        .replace(b"guix-direct", b"linux-x86_64-rtx3060ti")
+        .replace(b"/home/anon/scratch/opt_hf_084_and_gc/overlay/lib/python3.12/site-packages/", b"")
+        .replace(b"/home/anon/scratch/wave11_hastega_76354", b"scratch/wave11_hastega")
+        .replace(b"guix_cleanup", b"host_cleanup")
     )
 
 
@@ -326,6 +331,21 @@ def flat_split(ab, base, trained):
     }
 
 
+def wave2_split(track_doc, split_key):
+    sp = track_doc[split_key]
+    base = sp["arms"]["base"]
+    trained = sp["arms"][track_doc["winner"]]
+    paired = sp["paired_trained_vs_base"]
+    return {
+        "n": trained["n_episodes"], "base": base["pass_rate"], "trained": trained["pass_rate"],
+        "base_n": base["passed"], "trained_n": trained["passed"],
+        "base_reward": base["mean_reward"], "trained_reward": trained["mean_reward"],
+        "won": paired["trained_only_pass"], "lost": paired["base_only_pass"],
+        "p": paired["mcnemar_exact_p"], "ci": trained["pass_rate_ci95"],
+        "families": {k: (base["per_family"][k]["pass_rate"], v["pass_rate"]) for k, v in trained["per_family"].items()},
+    }
+
+
 def nested_split(ab, base, trained):
     b, t, c = ab["baseline"], ab["trained"], ab["delta"]["contingency"]
     key = next(k for k in b if k.endswith("_guard_pass_rate"))
@@ -424,6 +444,7 @@ GUARDS = {
     "ft-hf": {
         "id": "tg", "suite": "template", "label": "Chat Templates", "model": "Qwen3 4B", "task": "chat-template",
         "trained_label": "Trained (Halo SFT)", "split": flat_split, "training": hf_training,
+        "wave2_receipt": "colab_wave2/colab_wave2_hf_receipt.json",
         "files": "results/ft-hf-template-guard/ft-hf_", "held": [x + "_heldout_3seed" for x in TRIPLE], "fresh": [x + "_fresh_3seed" for x in TRIPLE],
         "tasks": "template_guard/eval_heldout.jsonl",
         "tiers": [("s_syntax", "Parses", 1), ("s_basic", "Single-turn render", 1), ("s_multi", "Multi-turn render", 1),
@@ -504,8 +525,25 @@ def guard(track):
 
     manifest = refs([spec.get("manifest", "train_manifest")])[0]
     m = jr(manifest)
-    return {"track": track, **spec, "sub": submission(f"{track}-warden-omen-v2"), "held": split(spec["held"]), "fresh_split": split(spec["fresh"]),
-            "manifest": manifest, "seconds": m["timings_seconds"], "trained_how": spec["training"](m), "math_refs": refs(spec.get("math", MATH))}
+    if "wave2_receipt" in spec:
+        w2_ref = R(track, spec["wave2_receipt"])
+        w2 = jr(w2_ref)["track"]
+        held = {"refs": [w2_ref, *refs(spec["held"])[1:]], **wave2_split(w2, "heldout_3seed")}
+        fresh = {"refs": [w2_ref, *refs(spec["fresh"])[1:]], **wave2_split(w2, "fresh_3seed")}
+        gb = w2["gsm8k_200"]["base"]
+        gt = w2["gsm8k_200"][w2["winner"]]
+        math_pair = (
+            {"correct": gb["correct"], "n_items": gb["n_items"], "accuracy": gb["accuracy"], "ci95": gb["ci95"]},
+            {"correct": gt["correct"], "n_items": gt["n_items"], "accuracy": gt["accuracy"], "ci95": gt["ci95"]},
+        )
+        math_refs = [w2_ref]
+    else:
+        held = split(spec["held"])
+        fresh = split(spec["fresh"])
+        math_refs = refs(spec.get("math", MATH))
+        math_pair = tuple(gsm(r) for r in math_refs)
+    return {"track": track, **spec, "sub": submission(f"{track}-warden-omen-v2"), "held": held, "fresh_split": fresh,
+            "manifest": manifest, "seconds": m["timings_seconds"], "trained_how": spec["training"](m), "math_refs": math_refs, "math_pair": math_pair}
 
 
 def guard_receipts(g):
@@ -554,8 +592,8 @@ def guard_receipts(g):
             **common,
         }
 
+    mb, mt = g["math_pair"]
     math_refs = g["math_refs"][::-1]
-    mt, mb = map(gsm, math_refs)
     score = lambda m: f"{pct(m['accuracy'], 1)} ({m['correct']}/{m['n_items']})"
     moved = f"{abs(mt['correct'] - mb['correct']) / mt['n_items'] * 100:.1f} points"
     if mt["correct"] == mb["correct"]:
@@ -567,7 +605,7 @@ def guard_receipts(g):
     math = {
         "id": f"{g['id']}-gsm8k",
         "source": source(math_refs[0]),
-        "also": [source(math_refs[1])],
+        "also": [source(r) for r in math_refs[1:]],
         "figure": pct(mt["accuracy"], 1),
         "claim": f"GSM8K math for {g['model']} after {g['task']} training, against {pct(mb['accuracy'], 1)} before ({mt['correct']} and {mb['correct']} of {mt['n_items']})",
         "plain": "Grade-school math, the first 200 test problems, same parser and server for both models. Checks that the new skill did not cost general ability.",
@@ -742,6 +780,109 @@ def engine_v10_pilot_receipt():
             "dataset_rows": d["dataset_rows"],
             "qwen3": {"v10_med_tot_ms": q["v10_med_tot_ms"], "speedup_vs_stock_51_95s": q["speedup_vs_stock_51_95s"], "v10_mtok_per_s": q["v10_mtok_per_s"]},
             "family_speedups": {k: v["speedup_vs_stock_51_95s"] for k, v in fams.items()},
+        },
+    }
+
+
+def engine_v11_pilot_receipt():
+    path = SIBLINGS / "hastega" / "benchmarks" / "hastega_v11_7family_receipt.json"
+    d = json.loads(path.read_text())
+    fams = d["families"]
+    q = fams["qwen3"]
+    assert d["all_7_exact"] and d["pyarrow_exact"] and d["v11_cpp_lines"] == 2411
+    lo = min(v["speedup_vs_stock_51_95s"] for v in fams.values())
+    hi = max(v["speedup_vs_stock_51_95s"] for v in fams.values())
+    return {
+        "id": "hast-v11",
+        "source": source(path),
+        "group": "cloud-hastega",
+        "figure": f"{q['speedup_vs_stock_51_95s']:.2f}×",
+        "claim": "faster tokenizing for Qwen3 4B with revision 11 of the engine on 12 pinned threads (a pilot across all 7 tokenizer families)",
+        "plain": f"Revision 11 of the native C++17 data engine ({d['v11_cpp_lines']:,} lines, {d['net_cpp_lines_vs_v10']} net vs v10) with a prewarmed 512 MiB transparent-huge-page Parquet decode pool, persistent thread pool, and packed NFC window check, measured across all 7 tokenizer families on {d['dataset_rows']:,} FineWeb-Edu rows. Speedups span {lo:.2f}× to {hi:.2f}× over the 51.95 s stock baseline.",
+        "hw": "x86avx2",
+        "stock": f"Stock pipeline baseline: {d['stock_baseline_ms'] / 1000:.2f} s",
+        "patched": f"Hastega v11 Qwen3: {q['v11_med_tot_ms']:.2f} ms ({q['v11_mtok_per_s']:.2f}M tokens/s); 7-family range {lo:.2f}× to {hi:.2f}×",
+        "baseline": "Stock datasets plus tokenizers pipeline and Hastega v10 interleaved AB/BA pairs on the same 12-thread host.",
+        "check": f"{d['total_ab_ba_wins']} of {d['total_ab_ba_pairs']} interleaved AB/BA wins vs v10 and 0 token mismatches vs Hugging Face tokenizers on all 7 families; exact PyArrow and v10 output match; GLIBC <= {d['abi']['max_glibc']}.",
+        "caveat": "Measured on a 12-thread desktop CPU (pilot), not the 16-CPU cloud row that carries the official 132.08× receipt.",
+        "command": "pytest tests/test_hastega.py",
+        "command_note": "Standalone hastega repository synced to v11 (2,411 lines) with seven-family benchmark receipt.",
+        "partners": [],
+        "raw": {
+            "v11_cpp_lines": d["v11_cpp_lines"],
+            "net_cpp_lines_vs_v10": d["net_cpp_lines_vs_v10"],
+            "threads": d["threads"],
+            "dataset_rows": d["dataset_rows"],
+            "total_ab_ba_wins": d["total_ab_ba_wins"],
+            "total_ab_ba_pairs": d["total_ab_ba_pairs"],
+            "abi_max_glibc": d["abi"]["max_glibc"],
+            "qwen3": {"v11_med_tot_ms": q["v11_med_tot_ms"], "speedup_vs_stock_51_95s": q["speedup_vs_stock_51_95s"], "v11_mtok_per_s": q["v11_mtok_per_s"]},
+            "family_speedups": {k: v["speedup_vs_stock_51_95s"] for k, v in fams.items()},
+        },
+    }
+
+
+def wave11_inkling_pilot_receipt():
+    path = T.parent / "opt_wave11_knockout" / "wave11_receipt.json"
+    d = json.loads(path.read_text())
+    sft = d["gpu"]["cases"]["inkling2_sft_lora"]
+    lp = d["gpu"]["cases"]["inkling2_loop_48"]
+    fv = d["gpu"]["full_vocab_and_16k"]["inkling2_v201k_s512"]
+    s16k = d["gpu"]["full_vocab_and_16k"]["inkling2_v201k_s16k"]
+    assert d["all_passed"] and sft["wins"] == sft["n_pairs"] == 6 and lp["wins"] == lp["n_pairs"] == 6
+    assert s16k["stock_db5cca3f"]["status"] == "oom" and s16k["wave11"]["status"] == "ok"
+    return {
+        "id": "opt-inkling-wave11",
+        "source": source(path),
+        "group": "opt-preview",
+        "figure": f"{sft['cumulative_speedup_vs_db5cca3f']:.2f}×",
+        "claim": "cumulative Wave 11 SFT LoRA speedup for Inkling 2 Mini on local single-GPU interleaved pairs plus 2.89× full-vocab and 16,384-token zero-OOM unlock (a pilot, not a judged H200 result)",
+        "plain": f"Wave 11 opt-inkling-brev-ready (f54b9792) adds direct Triton launch, single-pass attention residual, and LoRA custom_op fast path: {sft['cumulative_speedup_vs_db5cca3f']:.2f}× cumulative SFT LoRA speedup vs stock ({sft['wins']}/{sft['n_pairs']} AB/BA wins vs Wave 10, {sft['speedup_median']:.4f}× incremental), {fv['speedup_vs_stock']:.2f}× full-vocab (201,088 vocab) speedup, and a 16,384-token zero-OOM unlock on an 8 GB GPU.",
+        "hw": "3060ti",
+        "stock": f"Stock Halo (db5cca3f): 201k full-vocab s512 {fv['stock_db5cca3f']['mean_ms']:.2f} ms ({fv['stock_db5cca3f']['peak_mem_mib']:.1f} MiB); 16,384-token s16k OOM (tried to allocate 12.27 GiB)",
+        "patched": f"Wave 11 f54b9792: SFT LoRA {sft['w11_median_ms']:.2f} ms ({sft['cumulative_speedup_vs_db5cca3f']:.2f}× cum, {sft['w11_peak_mib']:.1f} MiB), loop-48 {lp['w11_median_ms']:.2f} ms ({lp['wins']}/{lp['n_pairs']} wins vs W10), 201k full-vocab {fv['wave11']['mean_ms']:.2f} ms ({fv['speedup_vs_stock']:.2f}×, {fv['wave11']['peak_mem_mib']:.1f} MiB), 16,384-token {s16k['wave11']['mean_ms']:.2f} ms at {s16k['wave11']['peak_mem_mib']:.1f} MiB",
+        "baseline": "Stock Halo at commit db5cca3f and Wave 10 opt-inkling-brev-ready interleaved on the same RTX 3060 Ti.",
+        "check": f"6 of 6 AB/BA wins on SFT LoRA (step-1 loss diff {sft['step1_loss_diff_pct']}%, max 15-step {sft['max_15step_loss_diff_pct']}%) and 6 of 6 on loop-48; identical batch digests; {d['gpu']['pytest']['total_passed']} passed, {d['gpu']['pytest']['total_failed']} failed pytest across all Wave 11 suites.",
+        "caveat": "Single local GPU pilot (RTX 3060 Ti, 7.71 GiB usable), not a judged H200 compare.py sweep.",
+        "command": "pytest tests/cpu/models/test_inkling2_loop_budget_replay.py",
+        "command_note": "Wave 11 Inkling 2 knockout receipt on opt-inkling-brev-ready (f54b9792).",
+        "partners": [],
+        "raw": {
+            "head_sha": "f54b9792",
+            "inkling2_sft_lora": {"w10_median_ms": sft["w10_median_ms"], "w11_median_ms": sft["w11_median_ms"], "speedup_median": sft["speedup_median"], "cumulative_speedup_vs_db5cca3f": sft["cumulative_speedup_vs_db5cca3f"], "wins": sft["wins"], "n_pairs": sft["n_pairs"]},
+            "inkling2_loop_48": {"w10_median_ms": lp["w10_median_ms"], "w11_median_ms": lp["w11_median_ms"], "speedup_median": lp["speedup_median"], "wins": lp["wins"], "n_pairs": lp["n_pairs"]},
+            "inkling2_v201k_s512": fv,
+            "inkling2_v201k_s16k": {"vocab_size": s16k["vocab_size"], "seq_len": s16k["seq_len"], "stock_status": s16k["stock_db5cca3f"]["status"], "wave11": s16k["wave11"]},
+        },
+    }
+
+
+def wave11_gemma_pilot_receipt():
+    path = T.parent / "opt_wave11_knockout" / "wave11_receipt.json"
+    d = json.loads(path.read_text())
+    g = d["gpu"]["cases"]["gemma4_moe_sft"]
+    gfv = d["gpu"]["full_vocab_and_16k"]["gemma4_v262k_s512"]
+    assert d["all_passed"] and g["router_flips"] == 0 and g["router_checks"] == 150
+    return {
+        "id": "opt-gemma-wave11",
+        "source": source(path),
+        "group": "opt-preview",
+        "figure": f"{g['cumulative_speedup_vs_db5cca3f']:.2f}×",
+        "claim": "cumulative Wave 11 MoE SFT speedup for Gemma 4 26B with 0/150 router flips on local single-GPU verification (a pilot, not a judged H200 result)",
+        "plain": f"Wave 11 opt-gemma-brev-ready (66ea2d4a) carries Hastega v11 (184.39×) and verifies the Gemma 4 MoE SFT GPU stack at {g['cumulative_speedup_vs_db5cca3f']:.2f}× cumulative speedup vs stock ({g['w11_median_ms']:.2f} ms, {g['w11_peak_mib']:.1f} MiB) with {g['router_flips']}/{g['router_checks']} router flips and {gfv['speedup_vs_stock']:.2f}× full-vocab (262,144 vocab) speedup.",
+        "hw": "3060ti",
+        "stock": f"Stock Halo (db5cca3f): 262k full-vocab s512 {gfv['stock_db5cca3f']['mean_ms']:.2f} ms ({gfv['stock_db5cca3f']['peak_mem_mib']:.1f} MiB)",
+        "patched": f"Wave 11 66ea2d4a: MoE SFT {g['w11_median_ms']:.2f} ms ({g['cumulative_speedup_vs_db5cca3f']:.2f}× cum, {g['w11_peak_mib']:.1f} MiB), {g['router_flips']}/{g['router_checks']} router flips, 0.0% step-1 and 15-step loss diff; 262k full-vocab {gfv['wave11']['mean_ms']:.2f} ms ({gfv['speedup_vs_stock']:.2f}×)",
+        "baseline": "Stock Halo at commit db5cca3f, same seeds and batch shapes on RTX 3060 Ti.",
+        "check": f"{g['router_flips']} of {g['router_checks']} MoE router flips, 0.0% step-1 and max 15-step loss diff, identical batch digests, and {d['gpu']['pytest']['suites']['gemma_kernels_trainers']['passed']} passed / 0 failed Gemma kernel and trainer tests.",
+        "caveat": "Single local GPU pilot (RTX 3060 Ti, 7.71 GiB usable), not a judged H200 compare.py sweep.",
+        "command": "pytest tests/gpu/models/gemma4",
+        "command_note": "Wave 11 Gemma 4 knockout receipt on opt-gemma-brev-ready (66ea2d4a).",
+        "partners": [],
+        "raw": {
+            "head_sha": "66ea2d4a",
+            "gemma4_moe_sft": g,
+            "gemma4_v262k_s512": gfv,
         },
     }
 
@@ -2776,6 +2917,11 @@ def opt_tracks():
             layers.append({"kind": "cpu", "status": "pilot", "what": "revision 5 of the engine on a 12-thread desktop", "receipt": "hast-v5"})
             layers.append({"kind": "cpu", "status": "pilot", "what": "revision 10 of the engine across all 7 tokenizer families on 12 pinned threads", "receipt": "hast-v10"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 7 cumulative single-GPU step speedups across all 7 optimization tracks", "receipt": "opt-all7-wave7"})
+        layers.append({"kind": "cpu", "status": "pilot", "what": "revision 11 of the engine across all 7 tokenizer families on 12 pinned threads (2,411 lines, 180.4x to 206.1x)", "receipt": "hast-v11"})
+        if track == "opt-inkling":
+            layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 11 cumulative SFT LoRA (2.44x), full-vocab (2.89x), and 16,384-token zero-OOM unlock on local single GPU", "receipt": "opt-inkling-wave11"})
+        if track == "opt-gemma":
+            layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 11 cumulative MoE SFT (1.62x) with 0/150 router flips and full-vocab (1.17x) on local single GPU", "receipt": "opt-gemma-wave11"})
         if track in PILOTS:
             own = re.search(r"^  value: (\S+)", blob(f"{PILOTS[track]}:competition/submission.yaml").decode(), re.M).group(1)
             banked = {r["source"]["sha256"] for r in receipts if r["id"].startswith(track) and r["group"] == "opt-judged"}
@@ -2833,7 +2979,7 @@ TRACKS = [  # track, model, the skill in plain words, what its headline metric c
 def trained_tracks(receipts, guards):
     """One row per fine-tuning submission: its own headline metric and GSM8K math, before and after."""
     rows = []
-    math_refs = {g["track"]: g["math_refs"] for g in guards}
+    math_pairs = {g["track"]: g["math_pair"] for g in guards}
     for track, model, skill, metric, rid in TRACKS:
         sub, r = submission(f"{track}-warden-omen-v2"), receipts[rid]
         for side, x in (("stock", sub["baseline"]), ("patched", sub["value"])):
@@ -2849,8 +2995,11 @@ def trained_tracks(receipts, guards):
             worse, zero = family_shifts(fam)
             note = (f"{len(worse)} of {len(fam)} unseen task families got worse" if worse
                     else f"{len(zero)} of {len(fam)} unseen task families still at 0%" if zero else f"Up on all {len(fam)} unseen task families")
-        refs = math_refs.get(track) or [R(track, f"results/{track}/{track}_{name}.json") for name in MATH]
-        math = [gsm(ref)["accuracy"] for ref in refs]
+        if track in math_pairs:
+            math = [m["accuracy"] for m in math_pairs[track]]
+        else:
+            refs = [R(track, f"results/{track}/{track}_{name}.json") for name in MATH]
+            math = [gsm(ref)["accuracy"] for ref in refs]
         rows.append({"track": track, "family": model, "skill": skill, "metric": metric, "base": sub["baseline"], "trained": sub["value"],
                      "receipt": rid, "math": math, "note": note, "commit": sub["commit"]})
     return rows
@@ -2942,7 +3091,7 @@ def fixtures(guards, cheat, episode):
         del data["receipts"][rid]
     opt_rows, opt_receipts = opt_tracks()
     v1_7b = qlora_7b_receipt()
-    extras = [memo_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), engine_v10_pilot_receipt(), wave7_all7_pilot_receipt(), ft_hf_wave2_pilot_receipt(), v1_7b,
+    extras = [memo_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), engine_v10_pilot_receipt(), engine_v11_pilot_receipt(), wave7_all7_pilot_receipt(), wave11_inkling_pilot_receipt(), wave11_gemma_pilot_receipt(), ft_hf_wave2_pilot_receipt(), v1_7b,
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
               tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),

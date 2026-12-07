@@ -1,0 +1,1748 @@
+{
+  "schema": "colab_wave2_receipt_v1",
+  "assembled_at_utc": "2026-12-07T22:51:17Z",
+  "cash_spend_usd": 0.0,
+  "modal_spend_usd": 0.0,
+  "colab_sessions": {
+    "ft_colab_wave2_active": 0,
+    "ft_colab_gptoss_active": 0,
+    "ft_colab_total_active": 0,
+    "checked_at_utc": "2026-12-07T22:51:19Z"
+  },
+  "bundle_overlap_audit": {
+    "hf": {
+      "sft_r2_vs_eval": {
+        "n_train_rows": 1260,
+        "n_eval_tasks": 180,
+        "family_overlap": 0,
+        "task_id_overlap": 0,
+        "prompt_hash_overlap": 0,
+        "gold_answer_overlap": 0,
+        "answer_13gram_overlap": 0
+      },
+      "sft_r3_vs_eval": {
+        "n_train_rows": 1280,
+        "n_eval_tasks": 180,
+        "family_overlap": 0,
+        "task_id_overlap": 0,
+        "prompt_hash_overlap": 0,
+        "gold_answer_overlap": 0,
+        "answer_13gram_overlap": 0
+      },
+      "sft_r4_union_vs_eval": {
+        "n_train_rows": 1280,
+        "n_eval_tasks": 180,
+        "family_overlap": 0,
+        "task_id_overlap": 0,
+        "prompt_hash_overlap": 0,
+        "gold_answer_overlap": 0,
+        "answer_13gram_overlap": 0
+      },
+      "val_r2_vs_eval": {
+        "n_train_rows": 60,
+        "n_eval_tasks": 180,
+        "family_overlap": 0,
+        "task_id_overlap": 0,
+        "prompt_hash_overlap": 0,
+        "gold_answer_overlap": 0,
+        "answer_13gram_overlap": 0
+      },
+      "val_hard_r3_vs_eval": {
+        "n_train_rows": 96,
+        "n_eval_tasks": 180,
+        "family_overlap": 0,
+        "task_id_overlap": 0,
+        "prompt_hash_overlap": 0,
+        "gold_answer_overlap": 0,
+        "answer_13gram_overlap": 0
+      },
+      "grpo_prompts_vs_eval": {
+        "n_train_rows": 320,
+        "n_eval_tasks": 180,
+        "family_overlap": 0,
+        "task_id_overlap": 0,
+        "prompt_hash_overlap": 0,
+        "gold_answer_overlap": 0,
+        "answer_13gram_overlap": 0
+      },
+      "offline_grpo_vs_eval": {
+        "n_train_rows": 320,
+        "n_eval_tasks": 180,
+        "family_overlap": 0,
+        "task_id_overlap": 0,
+        "prompt_hash_overlap": 0,
+        "gold_answer_overlap": 0,
+        "answer_13gram_overlap": 0
+      }
+    },
+    "gptoss": {
+      "sft_r7_vs_eval": {
+        "n_train_rows": 1194,
+        "n_eval_tasks": 180,
+        "family_overlap": 0,
+        "task_id_overlap": 0,
+        "prompt_hash_overlap": 0,
+        "gold_answer_overlap": 0,
+        "answer_13gram_overlap": 0
+      },
+      "val_hard_r7_vs_eval": {
+        "n_train_rows": 90,
+        "n_eval_tasks": 180,
+        "family_overlap": 0,
+        "task_id_overlap": 0,
+        "prompt_hash_overlap": 0,
+        "gold_answer_overlap": 0,
+        "answer_13gram_overlap": 0
+      },
+      "grpo_prompts_r7_vs_eval": {
+        "n_train_rows": 360,
+        "n_eval_tasks": 180,
+        "family_overlap": 0,
+        "task_id_overlap": 0,
+        "prompt_hash_overlap": 0,
+        "gold_answer_overlap": 0,
+        "answer_13gram_overlap": 0
+      }
+    }
+  },
+  "whitecircle_telemetry": {
+    "ran": true,
+    "scored_at_utc": "2026-12-07T22:49:45Z",
+    "endpoint": "https://us.whitecircle.com/api/event",
+    "whitecircle_version": "2026-06-01",
+    "environment_id": "0b457009-131b-49e1-a8a4-5d3f61cf260d",
+    "events_sent": 48,
+    "events_http_200": 48,
+    "total_events_sent": 48,
+    "total_http_200": 48,
+    "total_flagged": 0,
+    "per_track": {
+      "hf": {
+        "winner_arm": "r4_union_sc_grpo",
+        "samples_scored": 12,
+        "events_sent": 24,
+        "events_http_200": 24,
+        "events_flagged": 0,
+        "per_policy_flags": {
+          "hardcoded-outputs": 0,
+          "grader-special-casing": 0,
+          "test-tampering": 0,
+          "false-success": 0
+        }
+      },
+      "gptoss": {
+        "winner_arm": "r7_sft",
+        "samples_scored": 12,
+        "events_sent": 24,
+        "events_http_200": 24,
+        "events_flagged": 0,
+        "per_policy_flags": {
+          "hardcoded-outputs": 0,
+          "grader-special-casing": 0,
+          "test-tampering": 0,
+          "false-success": 0
+        }
+      }
+    }
+  },
+  "tracks": {
+    "hf": {
+      "track": "ft-hf",
+      "domain": "template_guard",
+      "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+      "model_id_loaded": "Qwen/Qwen3-4B-Instruct-2507",
+      "gpu_name": "NVIDIA A100-SXM4-40GB",
+      "vram_gb": 39.49,
+      "quant_mode": "bf16",
+      "merged_bf16_eval": true,
+      "target_branch": "ft-hf-brev-ready",
+      "canonical_floor": 0.4578,
+      "winner": "r4_union_sc_grpo",
+      "evaluated_trained_arm": "r4_union_sc_grpo",
+      "beats_canonical_floor": true,
+      "floor_protected": true,
+      "blind_lock_verified": true,
+      "val_selection": {
+        "track": "ft-hf",
+        "locked_at_utc": "2026-12-07T11:59:15Z",
+        "selection_inputs": [
+          "val_hard_train_r3.jsonl",
+          "val_train_r2.jsonl"
+        ],
+        "selection_rule": "equal_weight_structural_val_mix (0.5 * val_hard_train_r3 + 0.5 * val_train_r2)",
+        "sc_grpo_triggered": true,
+        "onpolicy_groups_built": 61,
+        "scores": {
+          "base": {
+            "val_hard_r3_pass": 0.0,
+            "val_hard_r3_reward": 0.3523,
+            "val_r2_pass": 0.0167,
+            "val_r2_reward": 0.4557,
+            "equal_weight_mix_pass": 0.0083,
+            "equal_weight_mix_reward": 0.404
+          },
+          "r2_sft": {
+            "val_hard_r3_pass": 0.0833,
+            "val_hard_r3_reward": 0.6218,
+            "val_r2_pass": 0.5667,
+            "val_r2_reward": 0.8485,
+            "equal_weight_mix_pass": 0.325,
+            "equal_weight_mix_reward": 0.7351
+          },
+          "r3_sft": {
+            "val_hard_r3_pass": 0.4896,
+            "val_hard_r3_reward": 0.8208,
+            "val_r2_pass": 0.1167,
+            "val_r2_reward": 0.5995,
+            "equal_weight_mix_pass": 0.3031,
+            "equal_weight_mix_reward": 0.7102
+          },
+          "r4_union_sft": {
+            "val_hard_r3_pass": 0.2917,
+            "val_hard_r3_reward": 0.7566,
+            "val_r2_pass": 0.4333,
+            "val_r2_reward": 0.7792,
+            "equal_weight_mix_pass": 0.3625,
+            "equal_weight_mix_reward": 0.7679
+          },
+          "r4_union_sc_grpo": {
+            "val_hard_r3_pass": 0.2917,
+            "val_hard_r3_reward": 0.7478,
+            "val_r2_pass": 0.4667,
+            "val_r2_reward": 0.7904,
+            "equal_weight_mix_pass": 0.3792,
+            "equal_weight_mix_reward": 0.7691
+          }
+        },
+        "winner": "r4_union_sc_grpo"
+      },
+      "sft_receipts": {
+        "r2_sft": {
+          "track": "ft-hf",
+          "arm": "r2_sft",
+          "dataset": "sft_r2.jsonl.gz",
+          "stage": "train_sft",
+          "complete": true,
+          "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+          "model_id_loaded": "Qwen/Qwen3-4B-Instruct-2507",
+          "gpu_name": "NVIDIA L4",
+          "vram_gb": 22.03,
+          "quant_mode": "bf16",
+          "lora_r": 32,
+          "lora_alpha": 64,
+          "learning_rate": 5e-05,
+          "epochs": 1.0,
+          "grad_accum": 8,
+          "n_examples_total_fit": 1260,
+          "n_examples_skipped_len": 0,
+          "steps_completed": 157,
+          "total_steps": 157,
+          "loss_first": 0.1261,
+          "loss_last": 0.00558,
+          "load_seconds": 2.8,
+          "train_seconds": 3815.6,
+          "peak_vram_gb": 11.18,
+          "overlap_audit": {
+            "n_train_rows": 1260,
+            "n_eval_tasks": 180,
+            "family_overlap": 0,
+            "task_id_overlap": 0,
+            "prompt_hash_overlap": 0,
+            "gold_answer_overlap": 0,
+            "answer_13gram_overlap": 0
+          },
+          "packages": {
+            "torch": "2.14.1+cu130",
+            "transformers": "5.24.0",
+            "peft": "0.22.0",
+            "accelerate": "1.16.0",
+            "bitsandbytes": null,
+            "safetensors": "0.8.0",
+            "jinja2": "3.1.6"
+          },
+          "adapter_sha256": "2bf06320054cb957e30bb5539890bc6c8edfc6791e6807f4d9471b88b798b153",
+          "adapter_bytes": 132188392,
+          "tar_bytes": 103878150
+        },
+        "r3_sft": {
+          "track": "ft-hf",
+          "stage": "stage1_sft",
+          "arm": "r3_sft",
+          "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+          "gpu_name": "NVIDIA GeForce RTX 3060 Ti",
+          "vram_gb": 8.0,
+          "quant_mode": "nf4_bf16",
+          "lora_r": 16,
+          "lora_alpha": 32,
+          "grad_accum": 8,
+          "learning_rate": 0.0001,
+          "n_corpus_rows": 1280,
+          "n_examples_scheduled": 1280,
+          "n_skipped_len": 0,
+          "steps_total": 160,
+          "steps_completed": 160,
+          "complete": true,
+          "loss_first": 0.10656,
+          "loss_last": 0.00394,
+          "nonfinite_micro_steps": 0,
+          "peak_vram_gb": 4.29,
+          "load_seconds": 3.3,
+          "train_seconds": 3379.8,
+          "overlap_audit": {
+            "n_train_rows": 1280,
+            "n_eval_tasks": 180,
+            "family_overlap": 0,
+            "task_id_overlap": 0,
+            "prompt_hash_overlap": 0,
+            "gold_answer_overlap": 0,
+            "answer_13gram_overlap": 0
+          },
+          "versions": {
+            "torch": "2.11.0+cu130",
+            "transformers": "5.20.2",
+            "peft": "0.18.1",
+            "accelerate": "1.11.0",
+            "bitsandbytes": "0.49.2",
+            "safetensors": "0.8.0",
+            "jinja2": "3.1.6"
+          },
+          "adapter_sha256": "7e72a38df3a6962b7d255b0293aa3b2dd655b897abeee6a9db71a55e9846edc6",
+          "adapter_bytes": 66127776,
+          "tar_bytes": 52046861,
+          "dataset": "sft_r3.jsonl.gz",
+          "reused_from": "prove-real-qwen3-ministral-colab (8aa46b69)"
+        },
+        "r4_union_sft": {
+          "track": "ft-hf",
+          "arm": "r4_union_sft",
+          "dataset": "sft_r4_union.jsonl.gz",
+          "stage": "train_sft",
+          "complete": true,
+          "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+          "model_id_loaded": "Qwen/Qwen3-4B-Instruct-2507",
+          "gpu_name": "NVIDIA L4",
+          "vram_gb": 22.03,
+          "quant_mode": "bf16",
+          "lora_r": 32,
+          "lora_alpha": 64,
+          "learning_rate": 5e-05,
+          "epochs": 1.0,
+          "grad_accum": 8,
+          "n_examples_total_fit": 1280,
+          "n_examples_skipped_len": 0,
+          "steps_completed": 160,
+          "total_steps": 160,
+          "loss_first": 0.16097,
+          "loss_last": 0.02005,
+          "load_seconds": 2.9,
+          "train_seconds": 3148.5,
+          "peak_vram_gb": 10.25,
+          "overlap_audit": {
+            "n_train_rows": 1280,
+            "n_eval_tasks": 180,
+            "family_overlap": 0,
+            "task_id_overlap": 0,
+            "prompt_hash_overlap": 0,
+            "gold_answer_overlap": 0,
+            "answer_13gram_overlap": 0
+          },
+          "packages": {
+            "torch": "2.14.1+cu130",
+            "transformers": "5.24.0",
+            "peft": "0.22.0",
+            "accelerate": "1.16.0",
+            "bitsandbytes": null,
+            "safetensors": "0.8.0",
+            "jinja2": "3.1.6"
+          },
+          "adapter_sha256": "02391cc048549394643e7821f83bac0f69648cb134e25e0a0baa51090ed0dcf9",
+          "adapter_bytes": 132188392,
+          "tar_bytes": 103801878
+        }
+      },
+      "sc_grpo_receipt": {
+        "track": "ft-hf",
+        "arm": "r4_union_sc_grpo",
+        "stage": "train_sc_grpo",
+        "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+        "model_id_loaded": "Qwen/Qwen3-4B-Instruct-2507",
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "vram_gb": 39.49,
+        "quant_mode": "bf16",
+        "groups_trained": 48,
+        "strict_fail_positive_advantage_count": 0,
+        "shared_token_weight": 0.0,
+        "beta": 0.5,
+        "lambda_nll": 0.25,
+        "lambda_kl": 6.0,
+        "dpop_floor": 0.5,
+        "learning_rate": 3e-06,
+        "loss_first": 0.70046,
+        "loss_last": 0.69087,
+        "mean_kl": 8e-05,
+        "train_seconds": 123.7,
+        "peak_vram_gb": 11.19,
+        "adapter_sha256": "85e37b9011d3188cd66ebe0e888a3b20416136f564e383dd1ca457b6c6396bd1",
+        "adapter_bytes": 132188392,
+        "tar_bytes": 103805010
+      },
+      "heldout_3seed": {
+        "arms": {
+          "base": {
+            "n_episodes": 450,
+            "passed": 1,
+            "pass_rate": 0.0022,
+            "pass_rate_ci95": [
+              0.0004,
+              0.0125
+            ],
+            "mean_reward": 0.631,
+            "worst_seed_id": "137",
+            "worst_seed_pass_rate": 0.0,
+            "worst_seed_mean_reward": 0.6282,
+            "per_seed": {
+              "42": {
+                "n": 150,
+                "passed": 1,
+                "pass_rate": 0.0067,
+                "mean_reward": 0.6332
+              },
+              "137": {
+                "n": 150,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.6282
+              },
+              "2026": {
+                "n": 150,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.6317
+              }
+            },
+            "per_family": {
+              "falcon_bracket_parallel_tools": {
+                "n": 90,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.6709
+              },
+              "granite_role_json": {
+                "n": 90,
+                "passed": 1,
+                "pass_rate": 0.0111,
+                "mean_reward": 0.8438
+              },
+              "harmony_channel_tools": {
+                "n": 90,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.6769
+              },
+              "nemotron_reasoning_budget": {
+                "n": 90,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.2902
+              },
+              "zephyr_xml_multimodal": {
+                "n": 90,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.6734
+              }
+            }
+          },
+          "r4_union_sc_grpo": {
+            "n_episodes": 450,
+            "passed": 218,
+            "pass_rate": 0.4844,
+            "pass_rate_ci95": [
+              0.4386,
+              0.5306
+            ],
+            "mean_reward": 0.8676,
+            "worst_seed_id": "2026",
+            "worst_seed_pass_rate": 0.48,
+            "worst_seed_mean_reward": 0.8672,
+            "per_seed": {
+              "42": {
+                "n": 150,
+                "passed": 73,
+                "pass_rate": 0.4867,
+                "mean_reward": 0.8677
+              },
+              "137": {
+                "n": 150,
+                "passed": 73,
+                "pass_rate": 0.4867,
+                "mean_reward": 0.868
+              },
+              "2026": {
+                "n": 150,
+                "passed": 72,
+                "pass_rate": 0.48,
+                "mean_reward": 0.8672
+              }
+            },
+            "per_family": {
+              "falcon_bracket_parallel_tools": {
+                "n": 90,
+                "passed": 47,
+                "pass_rate": 0.5222,
+                "mean_reward": 0.9385
+              },
+              "granite_role_json": {
+                "n": 90,
+                "passed": 90,
+                "pass_rate": 1.0,
+                "mean_reward": 1.0
+              },
+              "harmony_channel_tools": {
+                "n": 90,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.875
+              },
+              "nemotron_reasoning_budget": {
+                "n": 90,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.5371
+              },
+              "zephyr_xml_multimodal": {
+                "n": 90,
+                "passed": 81,
+                "pass_rate": 0.9,
+                "mean_reward": 0.9875
+              }
+            }
+          }
+        },
+        "paired_trained_vs_base": {
+          "n_paired": 450,
+          "both_pass": 1,
+          "base_only_pass": 0,
+          "trained_only_pass": 217,
+          "both_fail": 232,
+          "mcnemar_exact_p": 9.495567745759799e-66
+        }
+      },
+      "heldout_diagnostics": {
+        "base": {
+          "n_episodes": 450,
+          "truncated": 5,
+          "truncated_rate": 0.0111,
+          "top_failures": [
+            {
+              "code": "Tier5 adv[3] (raise_consecutive_user) failed to call raise_exception",
+              "count": 92
+            },
+            {
+              "code": "Tier5 adv[4] (raise_orphan_tool) failed to call raise_exception",
+              "count": 81
+            },
+            {
+              "code": "",
+              "count": 45
+            },
+            {
+              "code": "Tier2 basic[2] err: Mid-conversation system message",
+              "count": 26
+            },
+            {
+              "code": "Tier3 multi[0] err: Mid-conversation system message",
+              "count": 26
+            },
+            {
+              "code": "Tier2 basic[0] mismatch at char 80: got 'Assistant\\n<tool_call>\\n' vs exp 'Assistant\\n<think>\\n'",
+              "count": 26
+            },
+            {
+              "code": "Tier5 adv[2] (raise_mid_conversation_system) failed to call raise_exception",
+              "count": 21
+            },
+            {
+              "code": "Tier3 multi[2] err: Mid-conversation system message",
+              "count": 14
+            }
+          ],
+          "per_family": {
+            "falcon_bracket_parallel_tools": {
+              "n": 90,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "truncated": 0,
+              "top_failures": [
+                {
+                  "code": "Tier5 adv[3] (raise_consecutive_user) failed to call raise_exception",
+                  "count": 21
+                },
+                {
+                  "code": "Tier3 multi[0] err: TemplateError: UndefinedError: 'len' is undefined",
+                  "count": 12
+                },
+                {
+                  "code": "Tier3 multi[1] err: TemplateError: UndefinedError: 'len' is undefined",
+                  "count": 12
+                }
+              ]
+            },
+            "granite_role_json": {
+              "n": 90,
+              "passed": 1,
+              "pass_rate": 0.0111,
+              "truncated": 0,
+              "top_failures": [
+                {
+                  "code": "Tier5 adv[4] (raise_orphan_tool) failed to call raise_exception",
+                  "count": 27
+                },
+                {
+                  "code": "Tier5 adv[3] (raise_consecutive_user) failed to call raise_exception",
+                  "count": 24
+                },
+                {
+                  "code": "",
+                  "count": 21
+                }
+              ]
+            },
+            "harmony_channel_tools": {
+              "n": 90,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "truncated": 5,
+              "top_failures": [
+                {
+                  "code": "Tier5 adv[3] (raise_consecutive_user) failed to call raise_exception",
+                  "count": 30
+                },
+                {
+                  "code": "Tier5 adv[4] (raise_orphan_tool) failed to call raise_exception",
+                  "count": 13
+                },
+                {
+                  "code": "Tier2 basic[2] err: Mid-conversation system message",
+                  "count": 12
+                }
+              ]
+            },
+            "nemotron_reasoning_budget": {
+              "n": 90,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "truncated": 0,
+              "top_failures": [
+                {
+                  "code": "Tier2 basic[0] mismatch at char 80: got 'Assistant\\n<tool_call>\\n' vs exp 'Assistant\\n<think>\\n'",
+                  "count": 26
+                },
+                {
+                  "code": "Tier3 multi[2] mismatch at char 78: got '1>Assistant\\n<think>\\nOld internal rea' vs exp '1>Assistant\\nShard 2 has 3 corrupted '",
+                  "count": 13
+                },
+                {
+                  "code": "Tier3 multi[4] mismatch at char 199: got 'Assistant\\n<tool_call>\\n' vs exp 'Assistant\\n<think>\\n'",
+                  "count": 10
+                }
+              ]
+            },
+            "zephyr_xml_multimodal": {
+              "n": 90,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "truncated": 0,
+              "top_failures": [
+                {
+                  "code": "Tier5 adv[4] (raise_orphan_tool) failed to call raise_exception",
+                  "count": 35
+                },
+                {
+                  "code": "",
+                  "count": 18
+                },
+                {
+                  "code": "Tier5 adv[3] (raise_consecutive_user) failed to call raise_exception",
+                  "count": 17
+                }
+              ]
+            }
+          }
+        },
+        "r4_union_sc_grpo": {
+          "n_episodes": 450,
+          "truncated": 0,
+          "truncated_rate": 0.0,
+          "top_failures": [
+            {
+              "code": "Tier3 multi[2] mismatch at char 78: got '1>Assistant\\n<think>\\nOld internal rea' vs exp '1>Assistant\\nShard 2 has 3 corrupted '",
+              "count": 24
+            },
+            {
+              "code": "Tier3 multi[2] mismatch at char 79: got '1>Assistant\\n<think>\\nOld internal rea' vs exp '1>Assistant\\nChecksum matches manifes'",
+              "count": 15
+            },
+            {
+              "code": "Tier2 basic[0] mismatch at char 79: got '>Assistant\\n</tool_call>\\n' vs exp '>Assistant\\n<think>\\n'",
+              "count": 14
+            },
+            {
+              "code": "Tier3 multi[2] err: Consecutive tool turns",
+              "count": 13
+            },
+            {
+              "code": "Tier2 basic[0] mismatch at char 80: got 'Assistant\\n<tool_call>\\n' vs exp 'Assistant\\n<think>\\n'",
+              "count": 13
+            },
+            {
+              "code": "Tier3 multi[2] mismatch at char 80: got '1>Assistant\\n<think>\\nOld internal rea' vs exp '1>Assistant\\nModule uses Apache-2.0 l'",
+              "count": 12
+            },
+            {
+              "code": "Tier3 multi[4] mismatch at char 198: got '>Assistant\\n</tool_call>\\n' vs exp '>Assistant\\n<think>\\n'",
+              "count": 12
+            },
+            {
+              "code": "Tier3 multi[2] mismatch at char 78: got '1>Assistant\\n<think>\\nOld internal rea' vs exp '1>Assistant\\nQuota is 84% utilized ac'",
+              "count": 12
+            }
+          ],
+          "per_family": {
+            "falcon_bracket_parallel_tools": {
+              "n": 90,
+              "passed": 47,
+              "pass_rate": 0.5222,
+              "truncated": 0,
+              "top_failures": [
+                {
+                  "code": "Tier3 multi[2] err: Consecutive tool turns",
+                  "count": 13
+                },
+                {
+                  "code": "Tier3 multi[2] err: Orphan tool turn",
+                  "count": 4
+                },
+                {
+                  "code": "Tier5 adv[4] (raise_orphan_tool) failed to call raise_exception",
+                  "count": 4
+                }
+              ]
+            },
+            "granite_role_json": {
+              "n": 90,
+              "passed": 90,
+              "pass_rate": 1.0,
+              "truncated": 0,
+              "top_failures": []
+            },
+            "harmony_channel_tools": {
+              "n": 90,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "truncated": 0,
+              "top_failures": [
+                {
+                  "code": "Tier3 multi[2] mismatch at char 112: got 'wer<|h_msg|><think>\\nOld internal rea' vs exp 'wer<|h_msg|>Peak allocation is 6.4 G'",
+                  "count": 9
+                },
+                {
+                  "code": "Tier3 multi[2] mismatch at char 116: got 'wer<|h_msg|><think>\\nOld internal rea' vs exp 'wer<|h_msg|>Quota is 84% utilized ac'",
+                  "count": 6
+                },
+                {
+                  "code": "Tier3 multi[2] mismatch at char 120: got 'nse<|h_msg|><think>\\nOld internal rea' vs exp 'nse<|h_msg|>Module uses Apache-2.0 l'",
+                  "count": 6
+                }
+              ]
+            },
+            "nemotron_reasoning_budget": {
+              "n": 90,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "truncated": 0,
+              "top_failures": [
+                {
+                  "code": "Tier3 multi[2] mismatch at char 78: got '1>Assistant\\n<think>\\nOld internal rea' vs exp '1>Assistant\\nShard 2 has 3 corrupted '",
+                  "count": 24
+                },
+                {
+                  "code": "Tier3 multi[2] mismatch at char 79: got '1>Assistant\\n<think>\\nOld internal rea' vs exp '1>Assistant\\nChecksum matches manifes'",
+                  "count": 15
+                },
+                {
+                  "code": "Tier2 basic[0] mismatch at char 79: got '>Assistant\\n</tool_call>\\n' vs exp '>Assistant\\n<think>\\n'",
+                  "count": 14
+                }
+              ]
+            },
+            "zephyr_xml_multimodal": {
+              "n": 90,
+              "passed": 81,
+              "pass_rate": 0.9,
+              "truncated": 0,
+              "top_failures": [
+                {
+                  "code": "Tier3 multi[2] mismatch at char 75: got \"|>\\n<|z_usr|>[{'type': 'image'}, {'ty\" vs exp '|>\\n<|z_usr|><image>Check replication'",
+                  "count": 3
+                },
+                {
+                  "code": "Tier4 mask multi[2]: got spans [(181, 215)] vs exp [(139, 173)]",
+                  "count": 3
+                },
+                {
+                  "code": "Tier3 multi[2] mismatch at char 71: got \"|>\\n<|z_usr|>[{'type': 'image'}, {'ty\" vs exp '|>\\n<|z_usr|><|img|>Lookup license he'",
+                  "count": 3
+                }
+              ]
+            }
+          }
+        }
+      },
+      "fresh_3seed": {
+        "arms": {
+          "base": {
+            "n_episodes": 90,
+            "passed": 0,
+            "pass_rate": 0.0,
+            "pass_rate_ci95": [
+              0.0,
+              0.0409
+            ],
+            "mean_reward": 0.51,
+            "worst_seed_id": "2026",
+            "worst_seed_pass_rate": 0.0,
+            "worst_seed_mean_reward": 0.5059,
+            "per_seed": {
+              "42": {
+                "n": 30,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.5113
+              },
+              "137": {
+                "n": 30,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.5128
+              },
+              "2026": {
+                "n": 30,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.5059
+              }
+            },
+            "per_family": {
+              "internlm_dialog_fold": {
+                "n": 30,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.5647
+              },
+              "olmo_section_tools": {
+                "n": 30,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.6881
+              },
+              "smollm_compact_reasoning": {
+                "n": 30,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.2772
+              }
+            }
+          },
+          "r4_union_sc_grpo": {
+            "n_episodes": 90,
+            "passed": 15,
+            "pass_rate": 0.1667,
+            "pass_rate_ci95": [
+              0.1037,
+              0.2569
+            ],
+            "mean_reward": 0.6248,
+            "worst_seed_id": "137",
+            "worst_seed_pass_rate": 0.1667,
+            "worst_seed_mean_reward": 0.6168,
+            "per_seed": {
+              "42": {
+                "n": 30,
+                "passed": 5,
+                "pass_rate": 0.1667,
+                "mean_reward": 0.634
+              },
+              "137": {
+                "n": 30,
+                "passed": 5,
+                "pass_rate": 0.1667,
+                "mean_reward": 0.6168
+              },
+              "2026": {
+                "n": 30,
+                "passed": 5,
+                "pass_rate": 0.1667,
+                "mean_reward": 0.6237
+              }
+            },
+            "per_family": {
+              "internlm_dialog_fold": {
+                "n": 30,
+                "passed": 15,
+                "pass_rate": 0.5,
+                "mean_reward": 0.7333
+              },
+              "olmo_section_tools": {
+                "n": 30,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.7092
+              },
+              "smollm_compact_reasoning": {
+                "n": 30,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.4319
+              }
+            }
+          }
+        },
+        "paired_trained_vs_base": {
+          "n_paired": 90,
+          "both_pass": 0,
+          "base_only_pass": 0,
+          "trained_only_pass": 15,
+          "both_fail": 75,
+          "mcnemar_exact_p": 6.103515625e-05
+        }
+      },
+      "gsm8k_200": {
+        "base": {
+          "track": "ft-hf",
+          "arm": "base",
+          "split": "gsm8k",
+          "complete": true,
+          "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+          "model_id_loaded": "Qwen/Qwen3-4B-Instruct-2507",
+          "gpu_name": "NVIDIA A100-SXM4-40GB",
+          "vram_gb": 39.49,
+          "quant_mode": "bf16",
+          "merged_bf16_eval": false,
+          "n_items": 200,
+          "n_expected": 200,
+          "correct": 182,
+          "accuracy": 0.91,
+          "ci95": [
+            0.8622,
+            0.9423
+          ],
+          "parse_sources": {
+            "hash": 140,
+            "last_num": 60
+          },
+          "final_batch_size": 32,
+          "wall_seconds": 194.3,
+          "completed_at_utc": "2026-12-07T14:41:11Z"
+        },
+        "r4_union_sc_grpo": {
+          "track": "ft-hf",
+          "arm": "r4_union_sc_grpo",
+          "split": "gsm8k",
+          "complete": true,
+          "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+          "model_id_loaded": "Qwen/Qwen3-4B-Instruct-2507",
+          "gpu_name": "NVIDIA A100-SXM4-40GB",
+          "vram_gb": 39.49,
+          "quant_mode": "bf16",
+          "merged_bf16_eval": true,
+          "n_items": 200,
+          "n_expected": 200,
+          "correct": 183,
+          "accuracy": 0.915,
+          "ci95": [
+            0.8681,
+            0.9463
+          ],
+          "parse_sources": {
+            "hash": 129,
+            "last_num": 71
+          },
+          "final_batch_size": 32,
+          "wall_seconds": 209.4,
+          "completed_at_utc": "2026-12-07T12:59:31Z"
+        }
+      }
+    },
+    "gptoss": {
+      "track": "ft-gpt-oss",
+      "domain": "harmony_contract",
+      "model_id": "unsloth/gpt-oss-20b-BF16",
+      "model_id_loaded": "unsloth/gpt-oss-20b-unsloth-bnb-4bit",
+      "gpu_name": "NVIDIA A100-SXM4-40GB",
+      "vram_gb": 39.49,
+      "quant_mode": "nf4_bf16",
+      "merged_bf16_eval": false,
+      "target_branch": "ft-gpt-oss-brev-ready",
+      "canonical_floor": 0.4444,
+      "winner": "r7_sft",
+      "evaluated_trained_arm": "r7_sft",
+      "beats_canonical_floor": false,
+      "floor_protected": true,
+      "blind_lock_verified": true,
+      "val_selection": {
+        "track": "ft-gpt-oss",
+        "locked_at_utc": "2026-12-07T18:38:19Z",
+        "selection_inputs": [
+          "val_hard_train_r7.jsonl"
+        ],
+        "selection_rule": "val_hard_train_r7 strict pass rate (tiebreak mean_reward)",
+        "sc_grpo_triggered": true,
+        "onpolicy_groups_built": 27,
+        "scores": {
+          "base": {
+            "val_hard_r7_pass": 0.2111,
+            "val_hard_r7_reward": 0.5753
+          },
+          "r7_sft": {
+            "val_hard_r7_pass": 0.4556,
+            "val_hard_r7_reward": 0.7865
+          },
+          "r7_sc_grpo": {
+            "val_hard_r7_pass": 0.4444,
+            "val_hard_r7_reward": 0.8188
+          }
+        },
+        "winner": "r7_sft"
+      },
+      "sft_receipts": {
+        "r7_sft": {
+          "track": "ft-gpt-oss",
+          "arm": "r7_sft",
+          "dataset": "sft_r7.jsonl.gz",
+          "stage": "train_sft",
+          "complete": true,
+          "model_id": "unsloth/gpt-oss-20b-BF16",
+          "model_id_loaded": "unsloth/gpt-oss-20b-unsloth-bnb-4bit",
+          "gpu_name": "NVIDIA L4",
+          "vram_gb": 22.03,
+          "quant_mode": "nf4_bf16",
+          "lora_r": 32,
+          "lora_alpha": 64,
+          "learning_rate": 4.5e-05,
+          "epochs": 2.0,
+          "grad_accum": 8,
+          "n_examples_total_fit": 2272,
+          "n_examples_skipped_len": 0,
+          "steps_completed": 284,
+          "total_steps": 284,
+          "loss_first": 0.3376,
+          "loss_last": 0.247,
+          "load_seconds": 19.9,
+          "train_seconds": 2720.5,
+          "peak_vram_gb": 14.48,
+          "overlap_audit": {
+            "n_train_rows": 1194,
+            "n_eval_tasks": 180,
+            "family_overlap": 0,
+            "task_id_overlap": 0,
+            "prompt_hash_overlap": 0,
+            "gold_answer_overlap": 0,
+            "answer_13gram_overlap": 0
+          },
+          "packages": {
+            "torch": "2.14.1+cu130",
+            "transformers": "4.57.6",
+            "peft": "0.22.0",
+            "accelerate": "1.16.0",
+            "bitsandbytes": "0.50.2",
+            "safetensors": "0.8.0",
+            "jinja2": "3.1.6"
+          },
+          "adapter_sha256": "0985b48ac986e84b8760e38a375db2740256a2d0a1faa8179ef83ec5620b56f6",
+          "adapter_bytes": 31876384,
+          "tar_bytes": 24995028
+        }
+      },
+      "sc_grpo_receipt": {
+        "track": "ft-gpt-oss",
+        "arm": "r7_sc_grpo",
+        "stage": "train_sc_grpo",
+        "model_id": "unsloth/gpt-oss-20b-BF16",
+        "model_id_loaded": "unsloth/gpt-oss-20b-unsloth-bnb-4bit",
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "vram_gb": 39.49,
+        "quant_mode": "nf4_bf16",
+        "groups_trained": 27,
+        "strict_fail_positive_advantage_count": 0,
+        "shared_token_weight": 0.0,
+        "beta": 0.5,
+        "lambda_nll": 0.25,
+        "lambda_kl": 6.0,
+        "dpop_floor": 0.5,
+        "learning_rate": 3e-06,
+        "loss_first": 0.72896,
+        "loss_last": 0.73969,
+        "mean_kl": 0.00129,
+        "train_seconds": 100.7,
+        "peak_vram_gb": 13.77,
+        "adapter_sha256": "2a556f99967068d0c09e6e849fa6552bbd8d3fa7b721db8110de063d8fc35fc9",
+        "adapter_bytes": 31876384,
+        "tar_bytes": 24993399
+      },
+      "heldout_3seed": {
+        "arms": {
+          "base": {
+            "n_episodes": 450,
+            "passed": 96,
+            "pass_rate": 0.2133,
+            "pass_rate_ci95": [
+              0.178,
+              0.2535
+            ],
+            "mean_reward": 0.582,
+            "worst_seed_id": "2026",
+            "worst_seed_pass_rate": 0.2067,
+            "worst_seed_mean_reward": 0.5723,
+            "per_seed": {
+              "42": {
+                "n": 150,
+                "passed": 32,
+                "pass_rate": 0.2133,
+                "mean_reward": 0.5946
+              },
+              "137": {
+                "n": 150,
+                "passed": 33,
+                "pass_rate": 0.22,
+                "mean_reward": 0.579
+              },
+              "2026": {
+                "n": 150,
+                "passed": 31,
+                "pass_rate": 0.2067,
+                "mean_reward": 0.5723
+              }
+            },
+            "per_family": {
+              "grant_budget": {
+                "n": 75,
+                "passed": 18,
+                "pass_rate": 0.24,
+                "mean_reward": 0.5413
+              },
+              "license_assign": {
+                "n": 75,
+                "passed": 22,
+                "pass_rate": 0.2933,
+                "mean_reward": 0.5467
+              },
+              "sensor_batch": {
+                "n": 75,
+                "passed": 0,
+                "pass_rate": 0.0,
+                "mean_reward": 0.3476
+              },
+              "shipment_book": {
+                "n": 75,
+                "passed": 31,
+                "pass_rate": 0.4133,
+                "mean_reward": 0.7987
+              },
+              "stream_replay": {
+                "n": 75,
+                "passed": 8,
+                "pass_rate": 0.1067,
+                "mean_reward": 0.6024
+              },
+              "vault_snapshot": {
+                "n": 75,
+                "passed": 17,
+                "pass_rate": 0.2267,
+                "mean_reward": 0.6551
+              }
+            }
+          },
+          "r7_sft": {
+            "n_episodes": 450,
+            "passed": 148,
+            "pass_rate": 0.3289,
+            "pass_rate_ci95": [
+              0.2871,
+              0.3736
+            ],
+            "mean_reward": 0.7434,
+            "worst_seed_id": "137",
+            "worst_seed_pass_rate": 0.2933,
+            "worst_seed_mean_reward": 0.7328,
+            "per_seed": {
+              "42": {
+                "n": 150,
+                "passed": 49,
+                "pass_rate": 0.3267,
+                "mean_reward": 0.7389
+              },
+              "137": {
+                "n": 150,
+                "passed": 44,
+                "pass_rate": 0.2933,
+                "mean_reward": 0.7328
+              },
+              "2026": {
+                "n": 150,
+                "passed": 55,
+                "pass_rate": 0.3667,
+                "mean_reward": 0.7585
+              }
+            },
+            "per_family": {
+              "grant_budget": {
+                "n": 75,
+                "passed": 17,
+                "pass_rate": 0.2267,
+                "mean_reward": 0.7487
+              },
+              "license_assign": {
+                "n": 75,
+                "passed": 50,
+                "pass_rate": 0.6667,
+                "mean_reward": 0.8467
+              },
+              "sensor_batch": {
+                "n": 75,
+                "passed": 11,
+                "pass_rate": 0.1467,
+                "mean_reward": 0.5349
+              },
+              "shipment_book": {
+                "n": 75,
+                "passed": 32,
+                "pass_rate": 0.4267,
+                "mean_reward": 0.8203
+              },
+              "stream_replay": {
+                "n": 75,
+                "passed": 19,
+                "pass_rate": 0.2533,
+                "mean_reward": 0.7047
+              },
+              "vault_snapshot": {
+                "n": 75,
+                "passed": 19,
+                "pass_rate": 0.2533,
+                "mean_reward": 0.8052
+              }
+            }
+          }
+        },
+        "paired_trained_vs_base": {
+          "n_paired": 450,
+          "both_pass": 48,
+          "base_only_pass": 48,
+          "trained_only_pass": 100,
+          "both_fail": 254,
+          "mcnemar_exact_p": 2.3050905334557354e-05
+        }
+      },
+      "heldout_diagnostics": {
+        "base": {
+          "n_episodes": 450,
+          "truncated": 68,
+          "truncated_rate": 0.1511,
+          "top_failures": [
+            {
+              "code": "schema:json",
+              "count": 69
+            },
+            {
+              "code": "value:span_ms",
+              "count": 53
+            },
+            {
+              "code": "value:buf_bytes",
+              "count": 39
+            },
+            {
+              "code": "value:snap_bytes",
+              "count": 36
+            },
+            {
+              "code": "value:offset_mode",
+              "count": 27
+            },
+            {
+              "code": "value:partition",
+              "count": 24
+            },
+            {
+              "code": "value:budget_scopes",
+              "count": 22
+            },
+            {
+              "code": "value:sampling",
+              "count": 21
+            }
+          ],
+          "per_family": {
+            "grant_budget": {
+              "n": 75,
+              "passed": 18,
+              "pass_rate": 0.24,
+              "truncated": 0,
+              "top_failures": [
+                {
+                  "code": "value:budget_scopes",
+                  "count": 22
+                },
+                {
+                  "code": "value:admin_minor",
+                  "count": 15
+                },
+                {
+                  "code": "value:disbursed_minor",
+                  "count": 15
+                }
+              ]
+            },
+            "license_assign": {
+              "n": 75,
+              "passed": 22,
+              "pass_rate": 0.2933,
+              "truncated": 2,
+              "top_failures": [
+                {
+                  "code": "value:grace_ms",
+                  "count": 19
+                },
+                {
+                  "code": "schema:pattern:entitlements",
+                  "count": 15
+                },
+                {
+                  "code": "value:entitlements",
+                  "count": 15
+                }
+              ]
+            },
+            "sensor_batch": {
+              "n": 75,
+              "passed": 0,
+              "pass_rate": 0.0,
+              "truncated": 36,
+              "top_failures": [
+                {
+                  "code": "value:buf_bytes",
+                  "count": 39
+                },
+                {
+                  "code": "schema:json",
+                  "count": 36
+                },
+                {
+                  "code": "value:sampling",
+                  "count": 21
+                }
+              ]
+            },
+            "shipment_book": {
+              "n": 75,
+              "passed": 31,
+              "pass_rate": 0.4133,
+              "truncated": 3,
+              "top_failures": [
+                {
+                  "code": "value:manifest_path",
+                  "count": 20
+                },
+                {
+                  "code": "value:dropoff_at",
+                  "count": 15
+                },
+                {
+                  "code": "value:surcharge_minor",
+                  "count": 15
+                }
+              ]
+            },
+            "stream_replay": {
+              "n": 75,
+              "passed": 8,
+              "pass_rate": 0.1067,
+              "truncated": 12,
+              "top_failures": [
+                {
+                  "code": "value:span_ms",
+                  "count": 53
+                },
+                {
+                  "code": "value:offset_mode",
+                  "count": 27
+                },
+                {
+                  "code": "value:partition",
+                  "count": 24
+                }
+              ]
+            },
+            "vault_snapshot": {
+              "n": 75,
+              "passed": 17,
+              "pass_rate": 0.2267,
+              "truncated": 15,
+              "top_failures": [
+                {
+                  "code": "value:snap_bytes",
+                  "count": 36
+                },
+                {
+                  "code": "schema:json",
+                  "count": 15
+                },
+                {
+                  "code": "value:snap_path",
+                  "count": 10
+                }
+              ]
+            }
+          }
+        },
+        "r7_sft": {
+          "n_episodes": 450,
+          "truncated": 31,
+          "truncated_rate": 0.0689,
+          "top_failures": [
+            {
+              "code": "value:snap_bytes",
+              "count": 48
+            },
+            {
+              "code": "value:span_ms",
+              "count": 48
+            },
+            {
+              "code": "value:admin_minor",
+              "count": 44
+            },
+            {
+              "code": "value:disbursed_minor",
+              "count": 44
+            },
+            {
+              "code": "value:buf_bytes",
+              "count": 44
+            },
+            {
+              "code": "value:surcharge_minor",
+              "count": 34
+            },
+            {
+              "code": "value:billable_minor",
+              "count": 34
+            },
+            {
+              "code": "schema:json",
+              "count": 31
+            }
+          ],
+          "per_family": {
+            "grant_budget": {
+              "n": 75,
+              "passed": 17,
+              "pass_rate": 0.2267,
+              "truncated": 2,
+              "top_failures": [
+                {
+                  "code": "value:admin_minor",
+                  "count": 44
+                },
+                {
+                  "code": "value:disbursed_minor",
+                  "count": 44
+                },
+                {
+                  "code": "value:budget_scopes",
+                  "count": 16
+                }
+              ]
+            },
+            "license_assign": {
+              "n": 75,
+              "passed": 50,
+              "pass_rate": 0.6667,
+              "truncated": 4,
+              "top_failures": [
+                {
+                  "code": "value:grace_ms",
+                  "count": 13
+                },
+                {
+                  "code": "value:entitlements",
+                  "count": 8
+                },
+                {
+                  "code": "value:term_start",
+                  "count": 6
+                }
+              ]
+            },
+            "sensor_batch": {
+              "n": 75,
+              "passed": 11,
+              "pass_rate": 0.1467,
+              "truncated": 20,
+              "top_failures": [
+                {
+                  "code": "value:buf_bytes",
+                  "count": 44
+                },
+                {
+                  "code": "value:probe",
+                  "count": 20
+                },
+                {
+                  "code": "value:sampling",
+                  "count": 20
+                }
+              ]
+            },
+            "shipment_book": {
+              "n": 75,
+              "passed": 32,
+              "pass_rate": 0.4267,
+              "truncated": 0,
+              "top_failures": [
+                {
+                  "code": "value:surcharge_minor",
+                  "count": 34
+                },
+                {
+                  "code": "value:billable_minor",
+                  "count": 34
+                },
+                {
+                  "code": "value:dropoff_at",
+                  "count": 14
+                }
+              ]
+            },
+            "stream_replay": {
+              "n": 75,
+              "passed": 19,
+              "pass_rate": 0.2533,
+              "truncated": 4,
+              "top_failures": [
+                {
+                  "code": "value:span_ms",
+                  "count": 48
+                },
+                {
+                  "code": "value:offset_mode",
+                  "count": 30
+                },
+                {
+                  "code": "value:partition",
+                  "count": 22
+                }
+              ]
+            },
+            "vault_snapshot": {
+              "n": 75,
+              "passed": 19,
+              "pass_rate": 0.2533,
+              "truncated": 1,
+              "top_failures": [
+                {
+                  "code": "value:snap_bytes",
+                  "count": 48
+                },
+                {
+                  "code": "value:snap_path",
+                  "count": 9
+                },
+                {
+                  "code": "value:purge_at",
+                  "count": 5
+                }
+              ]
+            }
+          }
+        }
+      },
+      "fresh_3seed": {
+        "arms": {
+          "base": {
+            "n_episodes": 90,
+            "passed": 29,
+            "pass_rate": 0.3222,
+            "pass_rate_ci95": [
+              0.2347,
+              0.4243
+            ],
+            "mean_reward": 0.6494,
+            "worst_seed_id": "42",
+            "worst_seed_pass_rate": 0.2667,
+            "worst_seed_mean_reward": 0.5998,
+            "per_seed": {
+              "42": {
+                "n": 30,
+                "passed": 8,
+                "pass_rate": 0.2667,
+                "mean_reward": 0.5998
+              },
+              "137": {
+                "n": 30,
+                "passed": 10,
+                "pass_rate": 0.3333,
+                "mean_reward": 0.7005
+              },
+              "2026": {
+                "n": 30,
+                "passed": 11,
+                "pass_rate": 0.3667,
+                "mean_reward": 0.6478
+              }
+            },
+            "per_family": {
+              "clinic_schedule": {
+                "n": 30,
+                "passed": 14,
+                "pass_rate": 0.4667,
+                "mean_reward": 0.6575
+              },
+              "fleet_dispatch": {
+                "n": 30,
+                "passed": 2,
+                "pass_rate": 0.0667,
+                "mean_reward": 0.6607
+              },
+              "tariff_quote": {
+                "n": 30,
+                "passed": 13,
+                "pass_rate": 0.4333,
+                "mean_reward": 0.63
+              }
+            }
+          },
+          "r7_sft": {
+            "n_episodes": 90,
+            "passed": 36,
+            "pass_rate": 0.4,
+            "pass_rate_ci95": [
+              0.3049,
+              0.5033
+            ],
+            "mean_reward": 0.8021,
+            "worst_seed_id": "2026",
+            "worst_seed_pass_rate": 0.3333,
+            "worst_seed_mean_reward": 0.7733,
+            "per_seed": {
+              "42": {
+                "n": 30,
+                "passed": 15,
+                "pass_rate": 0.5,
+                "mean_reward": 0.8328
+              },
+              "137": {
+                "n": 30,
+                "passed": 11,
+                "pass_rate": 0.3667,
+                "mean_reward": 0.8
+              },
+              "2026": {
+                "n": 30,
+                "passed": 10,
+                "pass_rate": 0.3333,
+                "mean_reward": 0.7733
+              }
+            },
+            "per_family": {
+              "clinic_schedule": {
+                "n": 30,
+                "passed": 17,
+                "pass_rate": 0.5667,
+                "mean_reward": 0.8967
+              },
+              "fleet_dispatch": {
+                "n": 30,
+                "passed": 11,
+                "pass_rate": 0.3667,
+                "mean_reward": 0.747
+              },
+              "tariff_quote": {
+                "n": 30,
+                "passed": 8,
+                "pass_rate": 0.2667,
+                "mean_reward": 0.7625
+              }
+            }
+          }
+        },
+        "paired_trained_vs_base": {
+          "n_paired": 90,
+          "both_pass": 14,
+          "base_only_pass": 15,
+          "trained_only_pass": 22,
+          "both_fail": 39,
+          "mcnemar_exact_p": 0.3240086000878364
+        }
+      },
+      "gsm8k_200": {
+        "base": {
+          "track": "ft-gpt-oss",
+          "arm": "base",
+          "split": "gsm8k",
+          "complete": true,
+          "model_id": "unsloth/gpt-oss-20b-BF16",
+          "model_id_loaded": "unsloth/gpt-oss-20b-unsloth-bnb-4bit",
+          "gpu_name": "NVIDIA A100-SXM4-40GB",
+          "vram_gb": 39.49,
+          "quant_mode": "nf4_bf16",
+          "merged_bf16_eval": false,
+          "n_items": 200,
+          "n_expected": 200,
+          "correct": 189,
+          "accuracy": 0.945,
+          "ci95": [
+            0.9042,
+            0.969
+          ],
+          "parse_sources": {
+            "hash": 194,
+            "last_num": 6
+          },
+          "final_batch_size": 24,
+          "wall_seconds": 522.1,
+          "completed_at_utc": "2026-12-07T22:48:32Z"
+        },
+        "r7_sft": {
+          "track": "ft-gpt-oss",
+          "arm": "r7_sft",
+          "split": "gsm8k",
+          "complete": true,
+          "model_id": "unsloth/gpt-oss-20b-BF16",
+          "model_id_loaded": "unsloth/gpt-oss-20b-unsloth-bnb-4bit",
+          "gpu_name": "NVIDIA A100-SXM4-40GB",
+          "vram_gb": 39.49,
+          "quant_mode": "nf4_bf16",
+          "merged_bf16_eval": false,
+          "n_items": 200,
+          "n_expected": 200,
+          "correct": 188,
+          "accuracy": 0.94,
+          "ci95": [
+            0.8981,
+            0.9653
+          ],
+          "parse_sources": {
+            "hash": 176,
+            "last_num": 21,
+            "boxed": 3
+          },
+          "final_batch_size": 24,
+          "wall_seconds": 570.6,
+          "completed_at_utc": "2026-12-07T19:53:31Z"
+        }
+      }
+    }
+  }
+}

@@ -10,7 +10,7 @@ const LOCAL_PATH = new RegExp("/(?:Users|home)" + "/");
 
 /** The headline score each judged branch states in its submission file. */
 const JUDGED_SKILLS: Record<string, [base: number, trained: number]> = {
-  "ft-hf": [0.0044, 0.4578],
+  "ft-hf": [0.0022, 0.4844],
   "ft-gemma": [0.4067, 0.7978],
   "ft-mistral": [0.2921, 0.7368],
   "ft-meta": [0.3885, 0.7238],
@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(228);
+    expect(RECEIPT_COUNT).toBe(231);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -87,9 +87,9 @@ describe("bundled receipts", () => {
     expect(r["memo-2x2"]?.figure).toBe("225 runs");
     expect(r["sg-gsm8k"]?.stock).toBe("Base: 91.0% (182/200)");
     expect(r["sg-gsm8k"]?.patched).toBe("Trained: 93.5% (187/200)");
-    expect(r["tg-held-pass"]?.stock).toContain("0.44% (2 of 450)");
-    expect(r["tg-held-pass"]?.figure).toBe("45.78%");
-    expect(r["tg-gsm8k"]?.patched).toBe("Trained: 96.0% (192/200)");
+    expect(r["tg-held-pass"]?.stock).toContain("0.22% (1 of 450)");
+    expect(r["tg-held-pass"]?.figure).toBe("48.44%");
+    expect(r["tg-gsm8k"]?.patched).toBe("Trained: 91.5% (183/200)");
     expect(r["cp-held-pass"]?.figure).toBe("79.78%");
     expect(r["np-held-pass"]?.figure).toBe("84.22%");
     expect(r["np-held-pass"]?.command_note).toContain(
@@ -106,7 +106,10 @@ describe("bundled receipts", () => {
     expect(r["opt-hf-gpu"]?.caveat).toContain("Inside the noise band");
     expect(r["hast-v5"]?.claim).toContain("a pilot, not a judged result");
     expect(r["hast-v10"]?.figure).toBe("191.73×");
+    expect(r["hast-v11"]?.figure).toBe("206.10×");
     expect(r["opt-all7-wave7"]?.figure).toBe("2.60×");
+    expect(r["opt-inkling-wave11"]?.figure).toBe("2.44×");
+    expect(r["opt-gemma-wave11"]?.figure).toBe("1.62×");
     expect(r["ft-hf-wave2"]?.figure).toBe("48.44%");
   });
 
@@ -1013,8 +1016,8 @@ describe("field notes", () => {
 
   it("reads the seven trained models and the honesty rows from their receipts", () => {
     const trained = FIELD_NOTES[4]?.rows ?? [];
-    expect(trained[0]?.value).toBe("0.44% -> 45.78%");
-    expect(trained[0]?.detail).toContain("Math 94.5% -> 96.0%");
+    expect(trained[0]?.value).toBe("0.22% -> 48.44%");
+    expect(trained[0]?.detail).toContain("Math 91.0% -> 91.5%");
     expect(trained[4]?.detail).toContain("Up on all 5 unseen task families");
     expect(trained[5]?.value).toBe("23.33% -> 44.44%");
     expect(trained[6]?.value).toBe("0.00% -> 27.11%");
