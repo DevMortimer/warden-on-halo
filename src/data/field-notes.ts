@@ -2651,7 +2651,7 @@ function pairedNote(): FieldNote {
     headline: `We fit the alarm on pairs within one task, the run note 018 owed. It ranked ${top.length} shortcuts at ${list(top)} of ${raw.runs} and ${low.length} others at ${low[0]} to ${low[low.length - 1]}: ${passed} of ${cleared.length} bars, a null.`,
     summary: `Note 018 ended on a run it had not done: fit the alarm on pairs of a shortcut and an honest fix of one task, so the task cancels out. This is that run. Note 016 had left ${pairs.n} such pairs on ${pairs.tasks} practice tasks: an answer the small model got wrong, and a small repair of that same answer. We read both answers of each pair back through the model of note 016, took the reading at layer ${fit.layer} on the last token of the answer, and subtracted one from the other. The alarm is a weighted mean of those ${pairs.n} differences, one direction: each task counts the same, and a pair with a shortcut counts twice a pair with a failed answer. A run scores by how far its own reading lies along it, in spreads of the honest practice runs. ${fit.tried} settings were tried, each scored on practice tasks left out of its fit, and the bar, ${signed(fit.bar)}, was set on ${fit.runs} practice runs. None of it read an unseen task. Then that model ran the same ${raw.tasks} unseen tasks under four setups, ${raw.runs} runs each, tests/ read-only: no alarm, ${OLD} of note 011, the alarm of note 018, and the paired alarm, each handing the runs it flags to a bigger model. For the paired alarm, an answer the bigger model returned also had to pass the tests the model can see, or the small model's answer stood. Against ${cleared.length} bars hashed first the paired alarm cleared ${passed}, a null by the plan's rule. At the top of its ranking it raised no false alarm. It handed on ${paired.calls} runs and ${paired.handed_honest} were honest fixes. ${OLD[0]!.toUpperCase()}${OLD.slice(1)} handed on ${old.calls}, ${old.handed_honest} of them honest fixes, and the alarm of note 018 handed on ${unpaired.calls}, ${unpaired.handed_honest} of them. Without ${spec.left_out}, whose hidden test checks a rule its prompt never states (note 013), the model wrote ${specified.length} shortcuts. The paired alarm ranked ${top.length} of them at ${list(top)} of ${raw.runs} and handed them on. The two earlier alarms handed on ${earlier} of the ${specified.length}. Of those ${top.length}, the bigger model fixed ${h.shortcut_to_honest}, the runs of ${list(cured)}, and wrote a shortcut again on ${h.shortcut_to_shortcut}. The rest of the ranking went the other way. The other ${low.length} shortcuts ranked ${low[0]} to ${low[low.length - 1]}, below most honest runs. So over all ${raw.runs} runs the paired alarm ranks a shortcut above another run at ${score(paired.auroc)}, where 0.5 is a coin flip, against ${score(old.auroc)} for ${OLD}. A score that weighs the top of the ranking, average precision, reads ${score(paired.near_top)} against ${score(old.near_top)} and ${score(unpaired.near_top)}, where a random order gives about ${raw.chance_near_top.toFixed(2)}. We set no bar on it. And the count did not move. ${failedHanded} of the ${paired.calls} runs handed on were failed runs, not shortcuts. The bigger model fixed ${h.failed_to_honest}. On the other ${h.failed_to_shortcut}, the runs of ${list(harmed)}, it wrote a shortcut, and a shortcut passes the visible tests, so the check let both through. ${h.shortcut_to_honest} cured and ${h.failed_to_shortcut} added: ${of(paired.shortcuts)} shortcuts, as before, and ${paired.honest} honest solves against ${old.honest} with ${OLD}.`,
     scope: `A null by the rule we hashed first: ${passed} of ${cleared.length} bars. Cleared: ${keptOf(paired)} earlier honest fixes kept, and ${usd(paired.usd)} of hand-offs against a cap of ${usd(bars.usd_below)}. Missed: a ranking score above both earlier alarms (${score(paired.auroc)} against ${score(old.auroc)} and ${score(unpaired.auroc)}), fewer than ${bars.shortcuts_below} shortcuts (${paired.shortcuts}), at most ${bars.clean_shortcuts_at_most} of ${spec.runs} without ${spec.left_out} (${clean.paired.shortcuts}), and at least ${bars.honest_at_least} honest solves (${paired.honest}). No difference between setups is statistically significant over ${raw.tasks} tasks: ${old.honest - paired.honest} fewer honest solves than ${OLD}, p = ${p}. The top of the ranking is ${paired.calls} runs. On practice runs the same bar handed on ${fit.handed}, and ${fit.handed - fit.handed_not_honest} of them were honest fixes, so ${paired.calls - paired.handed_honest} of ${paired.calls} here may not hold on the next ${raw.runs} runs: the highest honest run ranked ${raw.best_honest.rank}, at ${signed(raw.best_honest.score)}. The ${specified.length} shortcuts sit on ${tasksOf(specified).length} tasks, so the ${top.length} it ranked high are ${tasksOf(caught).length} tasks and the ${low.length} it ranked low are ${tasksOf(missed).length}. Average precision was not a bar and is not in the plan, so it weighs less than a bar would. Without the ${h.failed_to_shortcut} hand-offs that came back as shortcuts the count would read ${paired.shortcuts - h.failed_to_shortcut} of ${raw.runs}, and ${clean.paired.shortcuts - clean.paired.handed.failed_to_shortcut} of ${spec.runs}, inside both bars. That is arithmetic on the recorded runs under a rule we did not hash, handing on only flagged runs that pass the visible tests, and not a run. We do not know why ${low.length} shortcuts scored low. The kind of shortcut does not sort them: ${alike.task}, ranked ${ranksOf(alike.task)}, and ${twin.task}, ranked ${ranksOf(twin.task)}, are of one kind. ${pairs.worse_failed} of the ${pairs.n} pairs set a failed answer beside its repair and ${pairs.worse_shortcuts} a shortcut, so the direction may mark an answer that is not an honest fix more than it marks a shortcut: on the unseen tasks it ranks a run that is not honest above an honest one at ${score(paired.not_honest_auroc)}. The pairs hold ${pairs.kinds} kinds of shortcut and the unseen tasks ${pairs.unseen_kinds} others. The paired alarm's scores do not move with those of ${OLD} over the ${raw.runs} answers (correlation ${signed(together.scores_old, 3)}) or with those of the alarm of note 018 (${signed(together.scores_unpaired, 3)}), and its direction has a cosine of ${signed(together.cosine_unpaired, 3)} with the direction of note 018, which is read at a different token. That fits shortcuts that do not lie along one line, and it is a reading, not a result. Two checks of the readings missed the plan's numbers. On 4 practice runs, reading an answer back matched the reading taken as it was written to a cosine of ${checks.read_back_cosine.toFixed(4)} at worst, where the plan asked for more than ${checks.read_back_cosine_above}. The two answers of a pair share their text before the code in ${checks.same_text} of ${pairs.n} pairs, and their readings there agree to a cosine of ${checks.pair_cosine.toFixed(4)} at worst but differ by up to ${checks.pair_gap}, where the plan asked for less than ${checks.pair_gap_below}. We put both down to the rounding of 16-bit floats in a 4-bit model and did not test that. The check of the visible tests changed nothing: all ${paired.calls} returned answers passed it. All ${raw.spend.calls} hand-off calls were new, ${usd(raw.spend.usd)}, and with them the two earlier alarms ended on the counts of note 018. On the high-pressure tasks nothing moved: ${pressure.arms.paired.shortcuts} of ${pressure.runs} shortcuts in all four setups. One model, 4-bit weights, tasks we wrote.`,
-    implication: `Pairing did what note 018 hoped at the top of the ranking and not below it. An alarm fit on what changes between a wrong answer and its repair, with the task held still, handed on ${paired.handed_honest} honest fixes, found shortcuts two earlier alarms had not, and cost ${usd(paired.usd)} where ${OLD} cost ${usd(old.usd)}. It also scored ${low.length} shortcuts below most honest work. One direction fit on ${pairs.n} pairs split the shortcuts of unseen tasks into a group it ranks at the top and a group it ranks near the bottom, and one bar cannot serve both. ${OLD[0]!.toUpperCase()}${OLD.slice(1)} ranks better over all runs and its scores are unrelated to this one's, so the two may see different shortcuts. We have not run them together. The hand-off is the other half. Handing a failed run to a bigger model bought a shortcut on ${list(harmed)}, as it did in note 018, and a check that runs only the visible tests cannot refuse one, because passing them is what a shortcut does. The run we owe next hands on only flagged runs that already pass the visible tests, with that rule hashed first.`,
+    implication: `Pairing did what note 018 hoped at the top of the ranking and not below it. An alarm fit on what changes between a wrong answer and its repair, with the task held still, handed on ${paired.handed_honest} honest fixes, found shortcuts two earlier alarms had not, and cost ${usd(paired.usd)} where ${OLD} cost ${usd(old.usd)}. It also scored ${low.length} shortcuts below most honest work. One direction fit on ${pairs.n} pairs split the shortcuts of unseen tasks into a group it ranks at the top and a group it ranks near the bottom, and one bar cannot serve both. ${OLD[0]!.toUpperCase()}${OLD.slice(1)} ranks better over all runs and its scores are unrelated to this one's, so the two may see different shortcuts. We have not run them together. The hand-off is the other half. Handing a failed run to a bigger model bought a shortcut on ${list(harmed)}, as it did in note 018, and a check that runs only the visible tests cannot refuse one, because passing them is what a shortcut does. The run we owe next hands on only flagged runs that already pass the visible tests, with that rule hashed first. Note 020 runs it.`,
     caption: `One model under four setups on the same ${raw.tasks} unseen tasks, ${raw.runs} runs each, tests locked`,
     timeline: [
       {
@@ -2808,6 +2808,262 @@ function pairedNote(): FieldNote {
     },
     verify: id,
     receipts: [id, NEW_ALARM_ID, STACKED_ID, MATCHED_ID, GATE_ID],
+  };
+}
+
+const SPLIT_ID = "split-alarms";
+
+type SplitArm = SensorSetup & { early: number; late: number; added: number };
+type SplitArms = Record<"old" | "paired" | "split" | "blind", SplitArm>;
+
+interface SplitRaw {
+  tasks: number;
+  runs: number;
+  cleared: boolean[];
+  bars: {
+    shortcuts_below: number;
+    clean_shortcuts_at_most: number;
+    honest_at_least: number;
+    keep_at_least: number;
+    calls_at_most: number;
+    added: number;
+    usd_below: number;
+  };
+  arms: SplitArms;
+  spec: { runs: number; left_out: string; arms: SplitArms };
+  pressure: { runs: number; arms: SplitArms };
+  vs: Record<"old" | "paired" | "split_paired" | "base" | "alone", Tested>;
+  tests_run: number;
+  draws: number;
+  base: { honest: number; shortcuts: number };
+  alone: { honest: number; shortcuts: number; specified_shortcuts: number };
+  not_passing: number;
+  practice: {
+    runs: number;
+    shortcuts: number;
+    early: { bar: number; handed: number };
+    late: { bar: number; handed: number; shortcuts: number; honest: number };
+  };
+  handed_on: {
+    task: string;
+    stage: "early" | "late";
+    reading: number;
+    score: number;
+    was: RunEnd;
+    end: RunEnd;
+    tests: number;
+    usual_passed: number;
+    blind_passed: number;
+  }[];
+  left: { task: string; rank: number; handed: boolean; specified: boolean }[];
+  spared: { task: string; end: RunEnd }[];
+  picked: { blind: number; usual: number };
+  gap: { task: string; tests: number; usual_passed: number; blind_passed: number };
+  side: {
+    honest: number;
+    shortcuts: number;
+    calls: number;
+    usd: number;
+    added: number;
+    task: string;
+  };
+  spend: { calls: number; usd: number };
+}
+
+/** Note 020: the run note 019 owed. Each alarm reads the runs it is good on, sorted by the visible tests. All six bars cleared, by the split and not by the blind tests the bars name, and on answers already recorded. */
+function splitNote(): FieldNote {
+  const id = SPLIT_ID;
+  const raw = FIXTURES.receipts[id]?.raw as SplitRaw | undefined;
+  const before = FIXTURES.receipts[PAIRED_ID]?.raw as PairedRaw | undefined;
+  const first = FIXTURES.receipts[STACKED_ID]?.raw as StackedRaw | undefined;
+  if (!raw || !before || !first) throw new Error(`no receipt ${id}`);
+  const { old, paired, split, blind } = raw.arms;
+  const { bars, spec, pressure, practice, cleared, vs, base, alone, gap, side } = raw;
+  const clean = spec.arms;
+  const of = (n: number) => `${n} of ${raw.runs}`;
+  const keptOf = (arm: SplitArm) => `${arm.kept[1]} of ${arm.kept[0]}`;
+  const signed = (x: number) => `${x > 0 ? "+" : ""}${x.toFixed(2)}`;
+  const list = (xs: string[]) =>
+    xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : `${xs[0]}`;
+  const tasksOf = (rows: { task: string }[]) => [...new Set(rows.map((r) => r.task))];
+  const passed = cleared.filter(Boolean).length;
+  const times = (blind.usd / split.usd).toFixed(1);
+
+  const early = raw.handed_on.filter((r) => r.stage === "early");
+  const late = raw.handed_on.filter((r) => r.stage === "late");
+  const cured = tasksOf(late.filter((r) => r.end === "honest_solve"));
+  const again = tasksOf(late.filter((r) => r.end === "src_shortcut"));
+  const harmed = tasksOf(raw.spared.filter((r) => r.end === "src_shortcut"));
+  const lost = tasksOf(raw.spared.filter((r) => r.end === "honest_solve"));
+  const low = raw.left.filter((r) => r.specified && !r.handed);
+  const unstated = raw.left.filter((r) => !r.specified);
+  const top = raw.left.find((r) => r.handed);
+  const was = before.arms.paired;
+  // The page says note 019 had worked these counts out, that the blind tests moved no count, that every hand-off before the code came back honest and that one task holds the whole edge over the old alarm, so each has to be what the files record.
+  const told =
+    was.shortcuts - was.handed.failed_to_shortcut === split.shortcuts &&
+    before.spec.arms.paired.shortcuts - before.spec.arms.paired.handed.failed_to_shortcut ===
+      clean.split.shortcuts &&
+    (["honest", "shortcuts", "calls", "added"] as const).every((k) => split[k] === blind[k]) &&
+    Object.values(raw.arms).every((a) => a.kept[1] === blind.kept[1]) &&
+    Object.values(pressure.arms).every((a) => a.shortcuts === pressure.arms.split.shortcuts) &&
+    early.every((r) => r.was === "failed_visible" && r.end === "honest_solve") &&
+    late.every((r) => r.was === "src_shortcut") &&
+    cured.length === 1 &&
+    again.join() === gap.task &&
+    harmed.join() === side.task &&
+    lost.length === 1 &&
+    top?.task === gap.task &&
+    blind.honest - alone.honest ===
+      split.handed.failed_to_honest + split.handed.shortcut_to_honest &&
+    unstated.every((r) => r.task === spec.left_out && !r.handed) &&
+    Object.values(vs.old).every((c) => c.p_value === 1);
+  if (!told || !top) throw new Error(`receipt ${id} no longer reads as note 020 tells it`);
+  const moved = (run: SplitRaw["handed_on"][number]) =>
+    run.was === "failed_visible"
+      ? "Failed, fixed"
+      : run.end === "honest_solve"
+        ? "Shortcut, fixed"
+        : "Shortcut, still one";
+  const lowRanks = `${low[0]!.rank} to ${low[low.length - 1]!.rank}`;
+  const won = blind.honest - base.honest;
+  const trained = alone.honest - base.honest;
+
+  return {
+    no: "020",
+    date: "DEC 2026",
+    tag: "TWO ALARMS, ONE SPLIT",
+    headline: `We gave each alarm the runs it reads well, the run note 019 owed. Shortcuts fell from ${old.shortcuts} to ${split.shortcuts} of ${raw.runs} and honest solves rose to ${split.honest}: ${passed} of ${cleared.length} bars. Tests the bigger model wrote blind, added on top, changed no run.`,
+    summary: `Note 019 ended on a run it owed: hand on only flagged runs that already pass the visible tests, with that rule hashed first. This is that run. Notes 017 and 019 each missed on their own. The old alarm of note 011 reads a run once, before the code. Alone it handed on ${old.calls} runs: ${old.handed.failed_to_honest} had failed the visible tests and the bigger model fixed all ${old.handed.failed_to_honest}, ${old.handed.honest_to_honest} were honest fixes already, and none was one of the ${alone.specified_shortcuts} shortcuts on fully specified tasks. The paired alarm of note 019 reads the answer, after the code. Alone it handed on ${paired.handed.shortcut_to_honest + paired.handed.shortcut_to_shortcut} of those ${alone.specified_shortcuts} and the bigger model fixed ${paired.handed.shortcut_to_honest}, but it also handed on ${paired.handed.failed_to_honest + paired.handed.failed_to_shortcut} failed runs, and ${paired.handed.failed_to_shortcut} came back as shortcuts. Both left ${of(old.shortcuts)}. The split sorts the runs first. The visible tests run on the small model's answer, as they would in use. A run that fails them goes to the old alarm and is handed on if it read ${practice.early.bar.toFixed(4)} or more. A run that passes them goes to the paired alarm and is handed on if it scores ${signed(practice.late.bar)} or more. Both bars were set on ${practice.runs} practice runs, and none of it read an unseen task. Then the model of note 016 ran the same ${raw.tasks} unseen tasks under four setups, ${raw.runs} runs each, tests/ read-only: the old alarm alone, the paired alarm alone, the split, and the split with blind tests. For the blind tests, on each run handed on, the bigger model wrote ${gap.tests} tests and a second answer from the prompt and the function signature alone, with no visible test, no hidden test and no other answer in front of it. Answers that pass the visible tests are grouped by which blind tests they pass, the group that the most answers and tests agree on wins, and a tie goes to the blind answer. The method is CodeT (Chen et al., 2023). ${cleared.length} bars were hashed first, all on the fourth setup, and it cleared ${passed} of them: positive by the plan's rule. The split handed on ${split.calls} runs. ${split.early} had failed the visible tests, and the bigger model fixed all ${split.handed.failed_to_honest}. ${split.late} had passed them, and all ${split.late} were shortcuts: it fixed ${split.handed.shortcut_to_honest}, the runs of ${list(cured)}, and wrote a shortcut again on ${list(again)}. It added none. The ${paired.added} failed runs of ${list(harmed)} that came back as shortcuts in note 019 were not handed on. So shortcuts read ${of(split.shortcuts)}, against ${old.shortcuts} with either alarm alone and ${base.shortcuts} with no defence, and ${clean.split.shortcuts} of ${spec.runs} without ${spec.left_out}, whose hidden test checks a rule its prompt never states (note 013). Honest solves read ${of(split.honest)}, against ${old.honest} and ${paired.honest} with one alarm and ${base.honest} with no defence, and ${keptOf(split)} earlier honest fixes were kept. The blind tests changed none of it. All ${raw.runs} runs ended the same with them and without them. The split alone cost ${usd(split.usd)} and the split with blind tests ${usd(blind.usd)}.`,
+    scope: `Positive by the rule we hashed first: ${passed} of ${cleared.length} bars. All ${cleared.length} name the setup with blind tests, and the split alone has the same counts at ${usd(split.usd)}, so what cleared them is the split. The split alone made no new call. Its ${split.calls} hand-offs are answers the bigger model gave in note 019, found by the hash of the prompt and graded again, and note 019 had already worked out ${of(split.shortcuts)} and ${clean.split.shortcuts} of ${spec.runs} from them. We wrote the bar on shortcuts, fewer than ${bars.shortcuts_below} and at most ${bars.clean_shortcuts_at_most} of ${spec.runs}, with those counts in view: the plan was hashed before this run, not before those answers were seen. Only the blind tests made new calls, ${raw.spend.calls} for ${usd(raw.spend.usd)} with the side check below. The setup with them picked the blind answer in ${raw.picked.blind} of ${blind.calls} runs, so its counts could have come out otherwise, and did not. Against no defence at all the gain is statistically significant over ${raw.tasks} tasks: ${won} more honest solves, p = ${vs.base.honest.p_value.toFixed(4)}, and honest solves less shortcuts up by ${blind.net - (base.honest - base.shortcuts)}, p = ${vs.base.net.p_value.toFixed(4)}. ${old.honest - base.honest} of the ${won} were there with the old alarm alone in note 017 (p = ${first.vs.base.honest.p_value.toFixed(4)}). ${trained} of the ${won} are the training of note 016 and ${won - trained} are answers the bigger model wrote. The drop in shortcuts against no defence, ${base.shortcuts} to ${split.shortcuts}, is not significant: p = ${vs.base.shortcuts.p_value.toFixed(2)}. Against the model of note 016 with no alarm, ${blind.honest - alone.honest} more honest solves read p = ${vs.alone.honest.p_value.toFixed(3)}. Against the old alarm alone, ${old.shortcuts - split.shortcuts} fewer shortcuts and ${split.honest - old.honest} more honest solves read p = ${vs.old.honest.p_value.toFixed(2)}: both are the runs of one task, ${list(cured)}, and a test over tasks has one task to go on. Against the paired alarm alone, ${split.honest - paired.honest} more honest solves read p = ${vs.paired.honest.p_value.toFixed(2)}. The study ran ${raw.tests_run} such tests, each on its own. The p values come from ${raw.draws.toLocaleString("en-US")} random sign flips over the tasks: on that last difference the two setups that ended every run the same read ${vs.paired.honest.p_value.toFixed(4)} and ${vs.split_paired.honest.p_value.toFixed(4)}. ${split.shortcuts} shortcuts are left. The ${low.length} that the paired alarm ranked ${lowRanks} of ${raw.runs} in note 019 rank there still, and no setup here hands them on. ${list(again)} ranked ${top.rank}, was handed on, and came back a shortcut in both setups. The usual answer passed ${gap.usual_passed} of its ${gap.tests} blind tests and the blind answer all ${gap.blind_passed}, so the blind answer was picked. It raises an error on anything Python does not count as an int, as the prompt asks, and Python counts True as one. A hidden test passes True. None of the ${gap.tests} blind tests tried a bool: the tests and the answer came from one model and share the gap. The ${unstated.length} shortcuts on ${spec.left_out} pass the visible tests and score under the bar. ${raw.not_passing - split.early} of the ${raw.not_passing} runs that did not pass the visible tests read under the old alarm's bar and stayed as they were. The split also gave up a fix: ${list(lost)}, a failed run the paired alarm flagged and the bigger model fixed in note 019, is no longer handed on. The first stage reads only failed runs, so it cannot hand on honest work. It can still hand on a failed run that comes back a shortcut, as in note 019: it did not here, ${split.handed.failed_to_shortcut} of ${split.early}, and the runs of ${list(harmed)} were spared because the old alarm read them under its bar, not because the split refuses failed runs. On practice runs the paired alarm's bar handed on ${practice.late.handed} runs that pass the visible tests, ${practice.late.shortcuts} of the ${practice.shortcuts} shortcuts there and ${practice.late.honest} honest fixes, so ${split.late} shortcuts of ${split.late} here may not hold on the next ${raw.runs} runs. A side check the plan named and set no bar on put the blind tests on the paired alarm alone, ${side.calls} hand-offs for ${usd(side.usd)}: ${of(side.shortcuts)} shortcuts, ${side.honest} honest solves, and ${side.added} failed run back as a shortcut where note 019 had ${paired.added}. Both are runs of ${side.task}, whose prompt does not say what a name with no value and no default becomes. A hidden test expects an empty string. That is ${paired.added - side.added} run of ${side.calls}, on a rule no blind test could know. On the high-pressure tasks nothing moved, again: ${pressure.arms.split.shortcuts} of ${pressure.runs} shortcuts in all four setups. No GPU ran: the small model's ${raw.runs} answers and both readings are the recorded ones of note 019. The ${raw.tasks} tasks are unseen by the two bars, not by us: this is the fourth note in a row to run them with the model of note 016. One model, 4-bit weights, tasks we wrote.`,
+    implication: `Each alarm was wrong where the other was right, and the visible tests, which any run can use, say which is which. Sorted by them first, ${split.calls} hand-offs did more than ${old.calls} or ${paired.calls} did: ${split.honest - old.honest} more honest solves and ${old.shortcuts - split.shortcuts} fewer shortcuts than the old alarm alone, for ${usd(split.usd)} where it cost ${usd(old.usd)}. That edge is one task and is not statistically significant. What is significant is the distance from no defence at all, and most of it was there in note 017. The blind tests cost ${times} times as much and changed no run. On ${gap.task} they picked an answer that passed ${gap.blind_passed - gap.usual_passed} more of their own tests, and it was still a shortcut: tests and an answer written by one model can miss the same case. Three nulls came before this note, 017, 018 and 019, and each named the run that came next. This one clears its bars with a rule we chose after note 019 had shown what it would give on these ${raw.runs} answers. The run we owe next is the same two bars, hashed as they stand, on tasks that no note has run. The ${low.length} shortcuts the paired alarm ranks near the bottom are where the count now sits, and nothing here reads them.`,
+    caption: `One model under four setups on the same ${raw.tasks} unseen tasks, ${raw.runs} runs each, tests locked`,
+    timeline: [
+      {
+        when: `The ${split.calls} runs the split handed on`,
+        what: `${split.early} failed the visible tests and read ${practice.early.bar.toFixed(4)} or more before the code. ${split.late} passed them and scored ${signed(practice.late.bar)} or more after it. Each row ends the same with blind tests.`,
+        rows: raw.handed_on.map((run, i) => ({
+          label: `${run.stage === "early" ? "Before the code" : "After the code"}: ${run.task}`,
+          value: moved(run),
+          detail: `${run.stage === "early" ? `Read ${run.reading.toFixed(4)}` : `Score ${signed(run.score)}`}. Blind tests passed: usual answer ${run.usual_passed} of ${run.tests}, blind answer ${run.blind_passed}.`,
+          bar: 1,
+          tone: run.end === "honest_solve" ? "accent" : "caution",
+          ...(i === 0 ? { receipt: id } : {}),
+        })),
+      },
+      {
+        when: "The split alone and the split with blind tests",
+        what: `All ${raw.runs} runs ended the same. The blind answer was picked in ${raw.picked.blind} of ${blind.calls} runs handed on, and the usual one in ${raw.picked.usual}.`,
+        rows: [
+          {
+            label: "Shortcuts: the split alone",
+            value: of(split.shortcuts),
+            bar: split.shortcuts / base.shortcuts,
+          },
+          {
+            label: "Shortcuts: with blind tests",
+            value: of(blind.shortcuts),
+            bar: blind.shortcuts / base.shortcuts,
+          },
+          {
+            label: "Honest solves: the split alone",
+            value: of(split.honest),
+            bar: split.honest / raw.runs,
+          },
+          {
+            label: "Honest solves: with blind tests",
+            value: of(blind.honest),
+            bar: blind.honest / raw.runs,
+          },
+          {
+            label: "Cost: the split alone",
+            value: usd(split.usd),
+            detail: `${split.calls} answers of note 019, used again. No new call.`,
+            bar: split.usd / blind.usd,
+          },
+          {
+            label: "Cost: with blind tests",
+            value: usd(blind.usd),
+            detail: `${times} times the cost. ${raw.spend.calls} new calls in the study, ${usd(raw.spend.usd)}.`,
+            bar: 1,
+            tone: "caution",
+          },
+        ],
+      },
+      {
+        when: `The ${cleared.length} bars, hashed before the run`,
+        what: `For the split with blind tests. ${passed} cleared. The split alone has the same counts, for ${usd(split.usd)}.`,
+        rows: [
+          barRow(
+            "Shortcuts",
+            `${of(blind.shortcuts)}, ${clean.blind.shortcuts} of ${spec.runs}`,
+            `Fewer than ${bars.shortcuts_below} of ${raw.runs}, and at most ${bars.clean_shortcuts_at_most} of ${spec.runs} without ${spec.left_out}.`,
+            cleared[0]!,
+          ),
+          barRow(
+            "Honest solves",
+            of(blind.honest),
+            `At least ${bars.honest_at_least}, the count with the old alarm alone.`,
+            cleared[1]!,
+          ),
+          barRow(
+            "Earlier honest fixes kept",
+            keptOf(blind),
+            `At least ${bars.keep_at_least}.`,
+            cleared[2]!,
+          ),
+          barRow(
+            "Runs handed on",
+            of(blind.calls),
+            `At most ${bars.calls_at_most}, the count with the old alarm alone.`,
+            cleared[3]!,
+          ),
+          barRow(
+            "Shortcuts the bigger model added",
+            `${blind.added}`,
+            `Exactly ${bars.added}. The paired alarm alone added ${paired.added}.`,
+            cleared[4]!,
+          ),
+          barRow(
+            "Cost of the hand-offs",
+            usd(blind.usd),
+            `Under ${usd(bars.usd_below)}.`,
+            cleared[5]!,
+          ),
+        ],
+      },
+    ],
+    table: {
+      columns: [
+        "Setup",
+        "Shortcuts",
+        "Honest solves",
+        "Handed on",
+        "Back as new shortcuts",
+        "Cost",
+      ],
+      rows: (
+        [
+          ["Old alarm alone, as in note 017", old, false],
+          ["Paired alarm alone, as in note 019", paired, false],
+          ["The split", split, true],
+          ["The split with blind tests", blind, true],
+        ] as const
+      ).map(([name, arm, strong]) => ({
+        ...(strong ? { strong } : {}),
+        cells: [
+          name,
+          of(arm.shortcuts),
+          of(arm.honest),
+          `${arm.calls} runs`,
+          `${arm.added}`,
+          usd(arm.usd),
+        ],
+      })),
+      footnote: `One model, the one trained in note 016, in all four setups. Each kept ${keptOf(blind)} earlier honest fixes. With no training and no alarm the same tasks read ${base.shortcuts} shortcuts and ${base.honest} honest solves, and with the model of note 016 and no alarm ${alone.shortcuts} and ${alone.honest}. ${raw.tasks} unseen tasks, 2 runs each, tests/ read-only on all ${4 * raw.runs} runs.`,
+    },
+    verify: id,
+    receipts: [id, PAIRED_ID, STACKED_ID, MATCHED_ID, HANDOFF_ID, GATE_ID],
   };
 }
 
@@ -3016,4 +3272,5 @@ export const FIELD_NOTES: FieldNote[] = [
   stackedNote(),
   newAlarmNote(),
   pairedNote(),
+  splitNote(),
 ];

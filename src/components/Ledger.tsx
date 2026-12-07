@@ -69,6 +69,10 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "paired-probe",
   ],
   [
+    "Hosted API: two alarms split by the visible tests, with and without tests written blind",
+    (r) => r.group === "split-alarms",
+  ],
+  [
     "Training speed and memory, desktop GPU",
     (r) =>
       !r.group &&

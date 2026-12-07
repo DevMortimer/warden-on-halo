@@ -17,9 +17,11 @@ one bare and one set between a pair of angle brackets, lit at the brackets), not
 same mark twice between the same pair of angle brackets, the second with one short stitched span,
 lit at the stitch), note-017.png (the stitched mark under a ring, handed on as a thin line to a
 bright point high above), note-018.png (six marks inside one wide ring, and a seventh of the
-same height that the ring does not reach, lit where its ring would be) and note-019.png (seven
+same height that the ring does not reach, lit where its ring would be), note-019.png (seven
 marks, each drawn twice on one shared foot, under one dotted bar: three pass it, lit at their
-tops, and four stay low by the horizon). Seeded, so the same call
+tops, and four stay low by the horizon) and note-020.png (a dotted line stands on the horizon:
+on one side six short marks inside a ring, on the other the seven twin marks under their dotted
+bar, lit where three pass it). Seeded, so the same call
 always gives the same PNG. Needs Pillow and NumPy.
 """
 
@@ -443,6 +445,44 @@ def plate_019() -> np.ndarray:
     return np.clip(tone, 0, 1)
 
 
+def plate_020() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(53, stretch=4.4) - 0.5) * 0.28
+
+    # One dotted line sorts the marks. Short of it six marks that never rose stand in the ring of note 017. Past it the bar of note 019 reads the seven twin marks: three pass it and four stay low.
+    divide, step, short_h, first_short = 0.715 * W, 0.022 * W, 0.11 * H, 0.555 * W
+    first, gap, twin, bar_h = 0.745 * W, 0.030 * W, 0.006 * W, 0.26 * H
+    heights = [0.33 * H, 0.36 * H, 0.33 * H, 0.06 * H, 0.05 * H, 0.07 * H, 0.05 * H]
+    tone = tone + np.exp(-(((x - first - gap) / (0.07 * W)) ** 2) - (((rise - 0.35 * H) / (0.11 * H)) ** 2)) * above * 0.28
+
+    marks = np.zeros((H, W), dtype=bool)
+    mirrored = np.ones((H, W))
+    for k in range(6):
+        off = np.abs(x - (first_short + k * step))
+        marks |= (off < 2.4) & above & (rise < short_h)
+        depth = 0.38 * short_h
+        mirrored = np.where((off < 1.8) & ~above & (-rise < depth), np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), mirrored)
+    for k, mark_h in enumerate(heights):
+        centre = first + k * gap
+        off = np.abs(np.abs(x - centre) - twin)
+        tie = (np.abs(x - centre) < twin) & above & (rise < 3.2)
+        marks |= ((off < 2.2) & above & (rise < mark_h)) | tie
+        depth = 0.38 * mark_h
+        mirrored = np.where((off < 1.8) & ~above & (-rise < depth), np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), mirrored)
+    centre, ring_w, ring_t = first_short + 2.5 * step, 3.6 * step, 0.05 * H
+    ring = np.abs(np.hypot((x - centre) / ring_w, (rise - short_h) / ring_t) - 1) * ring_t < 2.2
+    level = (x > first - gap / 2) & (x < first + 6.5 * gap) & (np.abs(rise - bar_h) < 1.5) & (x // 9 % 3 == 0)
+    line = (np.abs(x - divide) < 1.5) & above & (rise < 0.46 * H) & (y // 9 % 3 == 0)
+    tone = np.where(level | line, 0.56, tone)
+    tone = np.where(marks | ring, 0.18, tone)
+    tone = np.minimum(tone, mirrored)
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -461,6 +501,7 @@ def main() -> None:
         ("note-017", plate_017),
         ("note-018", plate_018),
         ("note-019", plate_019),
+        ("note-020", plate_020),
     ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")
