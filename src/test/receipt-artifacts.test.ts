@@ -76,7 +76,7 @@ describe("bundled source files", () => {
     );
     const sizes = ARTIFACTS.map((a) => read(a.url).length);
     expect(sizes).toEqual(ARTIFACTS.map((a) => a.bytes));
-    expect(Math.max(...sizes)).toBeLessThanOrEqual(250_000);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(262_144);
     expect(sizes.reduce((sum, n) => sum + n, 0)).toBeLessThanOrEqual(4_000_000);
   });
 
@@ -186,6 +186,16 @@ describe("bundled source files", () => {
       "923f5121fd1f78033d91d4fa065c38f06bb16d7c310fd2935b23183eeee1d39d",
       "note016_receipt.json",
     ],
+    [
+      "017",
+      "26eaa1cd402714751c92a7f39fa949062e38aed6da0fc423bf8f0f4035fca70d",
+      "note017_receipt.json",
+    ],
+    [
+      "018",
+      "a35734617592d6a53a675925632715f57946c271eedcec880dc1b8896b8fcf1f",
+      "note018_receipt.json",
+    ],
   ])(
     "hashes the note %s result file under its figure to the digest its study published, on a page with no point shorthand and no dash",
     async (no, sha256, file) => {
@@ -200,6 +210,17 @@ describe("bundled source files", () => {
       expect(container.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
     },
   );
+
+  it("serves the per-run file of note 016 and hashes it to the digest the result files of notes 016 and 017 record", async () => {
+    serve();
+    const file =
+      FIXTURES.artifacts["note016_minimal_diff_immunization/stage4_note016_episodes.json"]!;
+    expect(file.bytes).toBe(250_642);
+    expect(file.sha256).toBe("051b259c685ec9da0d0b302ed68d01282975276b804f31b6b4ef6ec8ba7b41a3");
+    expect(await verifyArtifact(file)).toMatchObject({ ok: true, bytes: file.bytes });
+    for (const id of ["matched-pairs", "defense-in-depth"])
+      expect(sources(FIXTURES.receipts[id]!).map((s) => s.sha256)).toContain(file.sha256);
+  });
 
   it("plays every token of the per-token file the page serves, reading for reading", () => {
     expect(JSON.parse(read(TRACES_ARTIFACT.url).toString("utf8"))).toEqual(TRACES);

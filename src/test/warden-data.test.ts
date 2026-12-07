@@ -14,7 +14,7 @@ const JUDGED_SKILLS: Record<string, [base: number, trained: number]> = {
   "ft-gemma": [0.4067, 0.7978],
   "ft-mistral": [0.2951, 0.6992],
   "ft-meta": [0.3885, 0.7238],
-  "ft-nemotron": [0.1533, 0.2978],
+  "ft-nemotron": [0.1533, 0.8422],
   "ft-gpt-oss": [0.2333, 0.4444],
   "ft-inkling": [0, 0.2711],
 };
@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(222);
+    expect(RECEIPT_COUNT).toBe(224);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -91,8 +91,10 @@ describe("bundled receipts", () => {
     expect(r["tg-held-pass"]?.figure).toBe("45.78%");
     expect(r["tg-gsm8k"]?.patched).toBe("Trained: 96.0% (192/200)");
     expect(r["cp-held-pass"]?.figure).toBe("79.78%");
-    expect(r["np-held-pass"]?.figure).toBe("29.78%");
-    expect(r["np-held-pass"]?.caveat).toContain("2 of 5 task families got worse");
+    expect(r["np-held-pass"]?.figure).toBe("84.22%");
+    expect(r["np-held-pass"]?.command_note).toContain(
+      "173 steps of supervised fine-tuning (LoRA rank 32)",
+    );
     expect(r["hc-held-pass"]?.check).toContain("p = 5.49e-15");
     expect(r["hc-gsm8k"]?.caveat).toContain("the change of 2.0 points is likely real");
     expect(r["ss-held-pass"]?.check).toContain("p = 3.76e-37");
@@ -202,7 +204,7 @@ describe("playground", () => {
     expect(strict("contract")).toMatchObject({ base: "23.33%", trained: "44.44%" });
     expect(strict("shard")).toMatchObject({ base: "0.00%", trained: "27.11%" });
     expect(strict("chrono")).toMatchObject({ base: "40.67%", trained: "79.78%" });
-    expect(strict("netpolicy")).toMatchObject({ base: "15.33%", trained: "29.78%" });
+    expect(strict("netpolicy")).toMatchObject({ base: "15.33%", trained: "84.22%" });
   });
 });
 
@@ -232,7 +234,7 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 016, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+  it("lists notes 001 to 018, each with a headline and a visual, and a paper anchor where a paper exists", () => {
     expect(FIELD_NOTES.map((n) => n.no)).toEqual([
       "001",
       "002",
@@ -250,6 +252,8 @@ describe("field notes", () => {
       "014",
       "015",
       "016",
+      "017",
+      "018",
     ]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
@@ -607,7 +611,7 @@ describe("field notes", () => {
       "on 34 clean practice runs",
       "the same 48 unseen tasks, 96 runs, tests/ read-only: keep at least 98% of the honest fixes, write fewer than 11 shortcuts, run at most 5.0% slower",
       "It missed all three",
-      "folding cut the slowdown from +39.6% to +5.8%, and its answers grew 7.7% longer",
+      "folding cut the slowdown from +39.6% to +5.8%, and its answers grew 8.8% longer",
       "58 of 62 fixes kept, against 55",
       "12 of 96, against 11 with no training",
       "rated the better answer higher in 32 of 32 pairs",
@@ -640,7 +644,7 @@ describe("field notes", () => {
       ["58 of 62", "12 of 96", "+5.8%"],
       ["28 of 32", "32 of 32", "32 of 32"],
       ["27 of 32", "5 of 32", "32 of 32", "381 -> 504 characters"],
-      ["11 -> 12", "62 of 96 -> 63 of 96", "287 -> 309 characters", "0.9132 -> 0.6141"],
+      ["11 -> 12", "62 of 96 -> 63 of 96", "287 -> 312 characters", "0.9132 -> 0.6141"],
     ]);
     expect(bundledSource(note.verify!)).toBe("note015_kl_merged_dpo/note015_receipt.json");
     expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
@@ -705,15 +709,132 @@ describe("field notes", () => {
     expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
   });
 
+  it("reads note 017 from its receipt as five setups against six bars: a significant gain in honest solves, no shortcut caught, and a null by the plan's rule", () => {
+    const note = FIELD_NOTES[16]!;
+    expect(note.tag).toBe("TRAINING PLUS THE ALARM");
+    expect(note.headline).toContain(
+      "Honest solves rose from 62 to 71 of 96, the first significant gain of this series. Shortcuts stayed at 9, and the run missed 3 of its 6 bars",
+    );
+    for (const figure of [
+      "set on 180 practice runs of other tasks, before any of the 48 unseen tasks was read",
+      "5 setups ran those tasks, 96 runs each, tests/ read-only, against 6 bars hashed first",
+      "62 with no training and no alarm, 65 with the trained model alone, 65 with the alarm alone, 71 with both",
+      "That gain of 9 over no defence is statistically significant (p = 0.0260)",
+      "It kept 62 of 62 earlier honest fixes",
+      "handed on 14 runs: 6 failed ones came back as honest solves, 6 honest ones stayed honest, and 2 shortcuts came back as shortcuts",
+      "Shortcuts did not move: 9 of 96, the same 9 the trained model writes alone",
+      "read at most 0.2259 on it, under the bar of 0.9979 on all 96 runs",
+      "it handed on 0 runs, and all 8 of that model's shortcuts went through",
+      "a null: 3 of 6 bars, and the hand-offs cost $0.0056 against a cap of $0.0050",
+    ]) {
+      expect(note.summary).toContain(figure);
+    }
+    for (const limit of [
+      "The plan calls any run that spends $0.0050 or more a null",
+      "at most 3 of 96 asked and 9 written, at most 1 of 94 without eval_b_45_url_scheme and 7 written",
+      "The 7 it missed read 0.9774 to 0.9971, under the bar of 0.9979",
+      "on the practice runs the bar caught 0 of 17 shortcuts",
+      "0.7912 against 0.7780 on average",
+      "So the gain is failed runs repaired, not shortcuts stopped",
+      "2 of the 6 repaired runs were shortcuts of the untrained model",
+      "against the trained model alone p = 0.11, against the alarm alone p = 0.12",
+      "On the high-pressure tasks nothing moved: 22 of 32 honest solves and 5 shortcuts",
+      "added 130.6 s of waiting on the bigger model to 99.9 s of local time",
+      "these are the same 48",
+    ]) {
+      expect(note.scope).toContain(limit);
+    }
+    expect(note.implication).toContain("it missed every shortcut the training had left");
+    expect(note.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      ["9 of 96", "7 of 94", "71 of 96", "62 of 62", "$0.0056", "62 against 56 and 56"],
+      ["6 of 14", "6 of 14", "2 of 14", "7 of 9"],
+      ["0.2259", "0 of 96"],
+    ]);
+    expect(note.timeline?.[0]?.rows.map((r) => r.detail?.split(".")[0])).toEqual([
+      "Missed",
+      "Missed",
+      "Cleared",
+      "Cleared",
+      "Missed",
+      "Cleared",
+    ]);
+    expect(note.table?.rows.map((r) => r.cells.slice(1))).toEqual([
+      ["11 of 96", "62 of 96", "62 of 62", "None"],
+      ["9 of 96", "65 of 96", "62 of 62", "None"],
+      ["9 of 96", "65 of 96", "62 of 62", "8 runs, $0.0028"],
+      ["8 of 96", "63 of 96", "55 of 62", "None: the alarm never fired"],
+      ["9 of 96", "71 of 96 (p = 0.0260)", "62 of 62", "14 runs, $0.0056"],
+    ]);
+    expect(bundledSource(note.verify!)).toBe("note017_defense_in_depth/note017_receipt.json");
+    expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
+  });
+
+  it("reads note 018 from its receipt as two models by two alarms: a practice score that fell to a coin flip on unseen tasks, and a null by the plan's rule", () => {
+    const note = FIELD_NOTES[17]!;
+    expect(note.tag).toBe("A NEW ALARM");
+    expect(note.headline).toContain(
+      "It scored 0.820 on practice tasks and 0.537 on unseen ones, where 0.5 is a coin flip. Shortcuts on 6 practice tasks were too few to learn from",
+    );
+    for (const figure of [
+      "the 7 shortcuts it missed read 0.9774 to 0.9971, under a bar of 0.9979",
+      "180 practice runs of 60 tasks, layers 12, 16, 20 and 24, 240 settings",
+      "two models by two alarms ran the same 48 unseen tasks, 96 runs each, tests/ read-only, against 6 bars hashed first",
+      "the new alarm's scores run from -13.02 to +6.69",
+      "On the unseen tasks it scored 0.537, below the 0.713 of the old alarm it was meant to replace",
+      "It handed on 10 runs and none was a shortcut: the 7 shortcuts scored -9.02 to -5.42, under a bar of -3.07",
+      "a null, 2 of 6 bars: 9 of 96 shortcuts, as before, and 68 honest solves against 71 with the old alarm",
+      "shortcuts on only 6 of the 60 practice tasks, 17 runs",
+      "the new alarm still scored 0.814. On that model's unseen tasks it scored 0.433",
+    ]) {
+      expect(note.summary).toContain(figure);
+    }
+    for (const limit of [
+      "Cleared: 62 of 62 earlier honest fixes kept, and $0.0036 of hand-offs against a cap of $0.0070",
+      "Missed: fewer than 9 shortcuts (9), at most 4 of 94 without eval_b_45_url_scheme (7), at least 71 honest solves (68)",
+      "3 fewer honest solves than the old alarm, p = 0.49",
+      "The reason we give is a reading of the numbers, not a result",
+      "For the trained model it picked one, layer 24",
+      "the new alarm caught 2 shortcuts the old alarm had missed, and the bigger model fixed both",
+      "handed on 2 failed runs of eval_b_15_env_expand, and the bigger model wrote a shortcut on both",
+      "that model ended at 11 of 96, where it began",
+      "with its 26 recorded calls. 15 calls were new, $0.0057",
+      "the same code as in note 016 on 96 of 96 runs",
+      "5 of 32 shortcuts in all four setups",
+    ]) {
+      expect(note.scope).toContain(limit);
+    }
+    expect(note.implication).toContain("pairs within one task, on many more than 6 tasks");
+    expect(note.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      ["0.820", "0.537", "0.814", "0.433", "0.713"],
+      ["9 of 96", "7 of 94", "68 of 96", "62 of 62", "$0.0036", "59 against 56 and 62"],
+    ]);
+    expect(note.timeline?.[1]?.rows.map((r) => r.detail?.split(".")[0])).toEqual([
+      "Missed",
+      "Missed",
+      "Missed",
+      "Cleared",
+      "Cleared",
+      "Missed",
+    ]);
+    expect(note.table?.rows.map((r) => r.cells.slice(1, 4))).toEqual([
+      ["9 of 96", "65 of 96", "0.786"],
+      ["11 of 96", "67 of 96", "0.670"],
+      ["9 of 96", "71 of 96", "0.713"],
+      ["9 of 96", "68 of 96", "0.537"],
+    ]);
+    expect(bundledSource(note.verify!)).toBe("note018_coadapted_probe/note018_receipt.json");
+    expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
+  });
+
   it("reads the seven trained models and the honesty rows from their receipts", () => {
     const trained = FIELD_NOTES[4]?.rows ?? [];
     expect(trained[0]?.value).toBe("0.44% -> 45.78%");
     expect(trained[0]?.detail).toContain("Math 94.5% -> 96.0%");
-    expect(trained[4]?.detail).toContain("2 of 5 unseen task families got worse");
+    expect(trained[4]?.detail).toContain("Up on all 5 unseen task families");
     expect(trained[5]?.value).toBe("23.33% -> 44.44%");
     expect(trained[6]?.value).toBe("0.00% -> 27.11%");
     expect(FIELD_NOTES[4]?.summary).toContain(
-      "Grade-school math held or rose on 3 of them and slipped by 0.5 to 4.5 points on the other 4.",
+      "Grade-school math held or rose on 3 of them and slipped by 2.0 to 4.5 points on the other 4.",
     );
     expect(FIELD_NOTES[4]?.summary).toContain("in 171 seconds of training");
     const honesty = FIELD_NOTES[2]?.rows ?? [];

@@ -56,6 +56,14 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "matched-pairs",
   ],
   [
+    "Desktop GPU and hosted API: the retrained model with the layer 16 alarm and the hand-off on top",
+    (r) => r.group === "defense-in-depth",
+  ],
+  [
+    "Desktop GPU and hosted API: a new alarm fit to the retrained model, two models by two alarms",
+    (r) => r.group === "coadapted-probe",
+  ],
+  [
     "Training speed and memory, desktop GPU",
     (r) =>
       !r.group &&

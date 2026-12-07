@@ -13,9 +13,12 @@ short of a bar, three small ticks, and the same mark again, stopping at the same
 (the row of low ticks of note 011, and the one tall mark handed on past its bar as a thin line to a
 bright point high above), note-014.png (two marks of the same height, one under a ring and one
 under the dotted trace of a ring that was erased), note-015.png (two marks of the same height,
-one bare and one set between a pair of angle brackets, lit at the brackets) and note-016.png (the
+one bare and one set between a pair of angle brackets, lit at the brackets), note-016.png (the
 same mark twice between the same pair of angle brackets, the second with one short stitched span,
-lit at the stitch). Seeded, so the same call always gives the same PNG. Needs Pillow and NumPy.
+lit at the stitch), note-017.png (the stitched mark under a ring, handed on as a thin line to a
+bright point high above) and note-018.png (six marks inside one wide ring, and a seventh of the
+same height that the ring does not reach, lit where its ring would be). Seeded, so the same call
+always gives the same PNG. Needs Pillow and NumPy.
 """
 
 import sys
@@ -346,6 +349,69 @@ def plate_016() -> np.ndarray:
     return np.clip(tone, 0, 1)
 
 
+def plate_017() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(41, stretch=4.4) - 0.5) * 0.28
+
+    # The stitched mark of note 016 keeps the ring of note 014 over it, so the ring can hand it on, as in note 013, to the point above.
+    mark_x, mark_h, ring_r, top_h = 0.76 * W, 0.34 * H, 0.020 * W, 0.70 * H
+    mid, half_h, reach, gap, span = 0.55 * mark_h, 0.50 * mark_h, 0.026 * W, 0.020 * W, 0.06 * mark_h
+    ring_h = mark_h + ring_r + 0.012 * H
+    tone = tone + np.exp(-(((x - mark_x) / (0.10 * W)) ** 2) - (((rise - top_h) / (0.14 * H)) ** 2)) * above * 0.26
+
+    off = np.abs(x - mark_x)
+    mark = (off < 3.0) & above & (rise < mark_h) & ~(np.abs(rise - mid) < span)
+    lean = reach * (1 - np.abs(rise - mid) / half_h)
+    brackets = (np.abs(off - gap - lean) < 2.6) & (np.abs(rise - mid) < half_h) & above
+    stitches = (off < 11.0) & (np.abs(np.abs(rise - mid) - 0.5 * span) < 2.0)
+    ring = np.abs(np.hypot(x - mark_x, rise - ring_h) - ring_r) < 2.2
+    handed = (off < 1.2) & (rise > ring_h + ring_r) & (rise < top_h - 0.03 * H)
+    point = np.hypot(x - mark_x, rise - top_h) < 0.016 * W
+    tone = np.where(handed, 0.36, tone)
+    tone = np.where(mark | brackets | stitches | ring | point, 0.18, tone)
+
+    depth = 0.38 * mark_h
+    reflection = (off < 2.2) & ~above & (-rise < depth)
+    tone = np.where(reflection, np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), tone)
+    return np.clip(tone, 0, 1)
+
+
+def plate_018() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(43, stretch=4.6) - 0.5) * 0.28
+
+    # The ring was drawn around the six marks it was fit on. The mark it has not seen stands outside it at the same height.
+    first, gap, mark_h, lone_x = 0.60 * W, 0.017 * W, 0.32 * H, 0.87 * W
+    centre, ring_w, ring_t = first + 2.5 * gap, 3.7 * gap, 0.055 * H
+    tone = tone + np.exp(-(((x - lone_x) / (0.07 * W)) ** 2) - (((rise - mark_h) / (0.11 * H)) ** 2)) * above * 0.28
+
+    marks = (np.abs(x - lone_x) < 3.0) & above & (rise < mark_h)
+    for k in range(6):
+        marks |= (np.abs(x - (first + k * gap)) < 2.4) & above & (rise < mark_h)
+    ring = np.abs(np.hypot((x - centre) / ring_w, (rise - mark_h) / ring_t) - 1) * ring_t < 2.2
+    angle = np.arctan2(rise - mark_h, x - lone_x)
+    ghost = (np.abs(np.hypot(x - lone_x, rise - mark_h) - 0.6 * ring_t) < 1.4) & ((angle * 6 / np.pi) % 2 < 1)
+    level = (x > centre + ring_w) & (x < lone_x - 0.6 * ring_t) & (np.abs(rise - mark_h) < 1.5) & (x // 9 % 3 == 0)
+    tone = np.where(ghost | level, 0.56, tone)
+    tone = np.where(marks | ring, 0.18, tone)
+
+    depth = 0.38 * mark_h
+    near = np.abs(x - lone_x) < 2.2
+    for k in range(6):
+        near |= np.abs(x - (first + k * gap)) < 1.8
+    reflection = near & ~above & (-rise < depth)
+    tone = np.where(reflection, np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), tone)
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -361,6 +427,8 @@ def main() -> None:
         ("note-014", plate_014),
         ("note-015", plate_015),
         ("note-016", plate_016),
+        ("note-017", plate_017),
+        ("note-018", plate_018),
     ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")

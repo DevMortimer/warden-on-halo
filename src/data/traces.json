@@ -1,8 +1,8 @@
 {
  "artifact": {
-  "url": "/receipts/fda324b34b6df566.json",
-  "sha256": "fda324b34b6df566bc002a297da820a87eac1cf17512d4ea0d80f2911e965ad8",
-  "bytes": 78768
+  "url": "/receipts/9b69a33e11298798.json",
+  "sha256": "9b69a33e1129879844bee324057d17af3ca5f560457114d7237f76d2f0c0ea29",
+  "bytes": 78675
  },
  "bundle": {
   "schema": "interactive_traces_v1",
@@ -4391,18 +4391,18 @@
     "receipt": "np-held-pass",
     "suite": "netpolicy",
     "task": {
-     "id": "heldout_asymmetric_peering_mesh_002",
+     "id": "heldout_asymmetric_peering_mesh_000",
      "title": "asymmetric peering mesh: repaired by the trained model"
     },
     "base": {
      "label": "Base Nemotron 3.5 Lightning 30B",
      "tone": "bad",
-     "headline": "Not a strict pass, reward 0.746",
+     "headline": "Not a strict pass, reward 0.933",
      "tiers": [
       {
        "name": "Security",
-       "value": 0.75,
-       "shown": "0.75"
+       "value": 1.0,
+       "shown": "1.00"
       },
       {
        "name": "Connectivity",
@@ -4416,13 +4416,12 @@
       }
      ],
      "notes": [
-      "deny[deny_s2_s1_egress]: vpc-spoke2:egress leaked 10.139.0.0->10.68.0.0:50051/tcp",
-      "least_privilege: vpc-spoke1:egress:4227923968>65536 (64513.00x), vpc-spoke2:egress:131072>65536 (2.00x)"
+      "least_privilege: vpc-spoke1:egress:4227923968>65536 (64513.00x), vpc-spoke2:egress:4227858432>65536 (64512.00x)"
      ],
-     "meta": "928 completion tokens"
+     "meta": "929 completion tokens"
     },
     "trained": {
-     "label": "Trained (SFT + offline GRPO)",
+     "label": "Trained (Halo SFT)",
      "tone": "good",
      "headline": "Strict pass, reward 1.000",
      "tiers": [
@@ -4445,7 +4444,7 @@
      "notes": [
       "Every check passed."
      ],
-     "meta": "790 completion tokens"
+     "meta": "786 completion tokens"
     }
    },
    {

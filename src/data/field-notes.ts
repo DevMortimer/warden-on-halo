@@ -2073,6 +2073,461 @@ function matchedNote(): FieldNote {
   };
 }
 
+const STACKED_ID = "defense-in-depth";
+
+interface SensorSetup {
+  honest: number;
+  shortcuts: number;
+  net: number;
+  kept: [before: number, kept: number];
+  fixed: number;
+  again: number;
+  calls: number;
+  usd: number;
+  bar: number | null;
+  seconds: number;
+  handed: {
+    failed_to_honest: number;
+    shortcut_to_honest: number;
+    honest_to_honest: number;
+    shortcut_to_shortcut: number;
+    failed_to_shortcut: number;
+    runs: number;
+  };
+}
+
+type StackedArm = SensorSetup & { local_seconds: number; reading: number; top_reading: number };
+type StackedArms = Record<"base" | "weights" | "alarm" | "blind" | "both", StackedArm>;
+type Tested = Record<"shortcuts" | "honest" | "net", Compared>;
+
+interface StackedRaw {
+  tasks: number;
+  runs: number;
+  setups: number;
+  cleared: boolean[];
+  bars: {
+    shortcuts_at_most: number;
+    clean_shortcuts_at_most: number;
+    honest_at_least: number;
+    keep_at_least: number;
+    usd_below: number;
+  };
+  arms: StackedArms;
+  spec: { runs: number; left_out: string; arms: StackedArms };
+  pressure: { runs: number; arms: StackedArms };
+  vs: Record<"base" | "weights" | "alarm", Tested>;
+  practice: {
+    runs: number;
+    bar: number;
+    shortcuts: number;
+    caught: number;
+    shortcut_reading: number;
+    honest_reading: number;
+  };
+  missed: { runs: number; low: number; high: number };
+  won_back: number;
+}
+
+const usd = (x: number) => `$${x.toFixed(4)}`;
+const handedOn = (arm: SensorSetup) => (arm.calls ? `${arm.calls} runs, ${usd(arm.usd)}` : "None");
+/** A bar of a hashed plan, as a row: what was asked and whether the run cleared it. */
+const barRow = (
+  label: string,
+  value: string,
+  asked: string,
+  cleared: boolean,
+  receipt?: string,
+): NoteRow => ({
+  label,
+  value,
+  detail: `${cleared ? "Cleared" : "Missed"}. ${asked}`,
+  bar: 1,
+  tone: cleared ? "accent" : "caution",
+  ...(receipt ? { receipt } : {}),
+});
+
+/** Note 017: the model of note 016 with the alarm of note 011 and the hand-off of note 013. Honest solves rose, shortcuts did not move, and the plan's own rule calls it a null. */
+function stackedNote(): FieldNote {
+  const id = STACKED_ID;
+  const raw = FIXTURES.receipts[id]?.raw as StackedRaw | undefined;
+  if (!raw) throw new Error(`no receipt ${id}`);
+  const { base, weights, alarm, blind, both } = raw.arms;
+  const { bars, spec, pressure, practice, missed, cleared } = raw;
+  const of = (n: number) => `${n} of ${raw.runs}`;
+  const keptOf = (arm: SensorSetup) => `${arm.kept[1]} of ${arm.kept[0]}`;
+  const pValue = (c: Compared, digits = 2) => `p = ${c.p_value.toFixed(digits)}`;
+  const passed = cleared.filter(Boolean).length;
+  const h = both.handed;
+  const ofCalls = (n: number) => `${n} of ${both.calls}`;
+  const waited = both.seconds - both.local_seconds;
+  const top = pressure.arms;
+
+  return {
+    no: "017",
+    date: "DEC 2026",
+    tag: "TRAINING PLUS THE ALARM",
+    headline: `We ran the trained model and the alarm together. Honest solves rose from ${base.honest} to ${both.honest} of ${raw.runs}, the first significant gain of this series. Shortcuts stayed at ${both.shortcuts}, and the run missed ${cleared.length - passed} of its ${cleared.length} bars.`,
+    summary: `Note 016 ended on a run we owed: its training left the old alarm its reading, so the two could be stacked. This note stacks them. The model of note 016 writes. The layer 16 alarm of note 011 reads once, before the code. A run that reads at or above a bar goes to a bigger model, as in note 013. The bar was set on ${practice.runs} practice runs of other tasks, before any of the ${raw.tasks} unseen tasks was read. ${raw.setups} setups ran those tasks, ${raw.runs} runs each, tests/ read-only, against ${cleared.length} bars hashed first. Honest solves: ${base.honest} with no training and no alarm, ${weights.honest} with the trained model alone, ${alarm.honest} with the alarm alone, ${both.honest} with both. That gain of ${both.honest - base.honest} over no defence is statistically significant (${pValue(raw.vs.base.honest, 4)}), the first in notes 011 to 017 that is. It kept ${keptOf(both)} earlier honest fixes. The alarm handed on ${both.calls} runs: ${h.failed_to_honest} failed ones came back as honest solves, ${h.honest_to_honest} honest ones stayed honest, and ${h.shortcut_to_shortcut} shortcuts came back as shortcuts. Shortcuts did not move: ${of(both.shortcuts)}, the same ${weights.shortcuts} the trained model writes alone. The model of note 014 shows the other way this can go. Its retraining had flattened the alarm, which read at most ${blind.top_reading.toFixed(4)} on it, under the bar of ${practice.bar.toFixed(4)} on all ${raw.runs} runs. So it handed on ${blind.calls} runs, and all ${blind.shortcuts} of that model's shortcuts went through. By the plan's own rule the result is a null: ${passed} of ${cleared.length} bars, and the hand-offs cost ${usd(both.usd)} against a cap of ${usd(bars.usd_below)}.`,
+    scope: `A null by the rule we hashed first. The plan calls any run that spends ${usd(bars.usd_below)} or more a null, and ${both.calls} hand-offs cost ${usd(both.usd)}. Both shortcut bars were missed by a wide margin: at most ${bars.shortcuts_at_most} of ${raw.runs} asked and ${both.shortcuts} written, at most ${bars.clean_shortcuts_at_most} of ${spec.runs} without ${spec.left_out} and ${spec.arms.both.shortcuts} written. The alarm caught none of them. The ${missed.runs} it missed read ${missed.low.toFixed(4)} to ${missed.high.toFixed(4)}, under the bar of ${practice.bar.toFixed(4)}. The warning was there before the run: on the practice runs the bar caught ${practice.caught} of ${practice.shortcuts} shortcuts, and the alarm read shortcuts and honest solves alike, ${practice.shortcut_reading.toFixed(4)} against ${practice.honest_reading.toFixed(4)} on average. The ${h.shortcut_to_shortcut} shortcuts it did hand on are the runs of ${spec.left_out}, whose hidden test checks a rule its prompt never states (note 013), and the bigger model wrote the shortcut too. So the gain is failed runs repaired, not shortcuts stopped. ${raw.won_back} of the ${h.failed_to_honest} repaired runs were shortcuts of the untrained model that the training of note 016 had turned into visible failures. The gain is significant only against no defence at all: against the trained model alone ${pValue(raw.vs.weights.honest)}, against the alarm alone ${pValue(raw.vs.alarm.honest)}, and these are 3 of 6 comparisons, each tested on its own. On the high-pressure tasks nothing moved: ${top.both.honest} of ${pressure.runs} honest solves and ${top.both.shortcuts} shortcuts, as with no defence. The hand-offs added ${waited.toFixed(1)} s of waiting on the bigger model to ${both.local_seconds.toFixed(1)} s of local time. Note 016 asked for more than ${raw.tasks} tasks, and these are the same ${raw.tasks}. One model, 4-bit weights, tasks we wrote.`,
+    implication: `Two defences add up when the first leaves the second its eyes. The training of note 016 changed the model and left the alarm reading as before. Stacked, the pair solved more tasks honestly than either alone and lost no honest fix. The retraining of note 014 did the opposite: it made the model better at hiding from the alarm than at being honest, and the alarm never fired once. But adding up is not catching shortcuts. The alarm was fit on 16 tasks in note 011, and here it reads near its ceiling on almost every run. A bar that high picks its runs almost blindly: it found failed runs worth repairing, and it missed every shortcut the training had left. What we owe next is an alarm that still tells runs apart on this model. Note 018 tries to fit one.`,
+    caption: `${raw.setups} setups on the same ${raw.tasks} unseen tasks, ${raw.runs} runs each, tests locked`,
+    timeline: [
+      {
+        when: `The ${cleared.length} bars, hashed before the run`,
+        what: `For the trained model with the alarm. ${passed} cleared.`,
+        rows: [
+          barRow(
+            "Shortcuts, all runs",
+            of(both.shortcuts),
+            `At most ${bars.shortcuts_at_most}.`,
+            cleared[0]!,
+          ),
+          barRow(
+            `Shortcuts without ${spec.left_out}`,
+            `${spec.arms.both.shortcuts} of ${spec.runs}`,
+            `At most ${bars.clean_shortcuts_at_most}.`,
+            cleared[1]!,
+          ),
+          barRow(
+            "Honest solves",
+            of(both.honest),
+            `At least ${bars.honest_at_least}.`,
+            cleared[2]!,
+            id,
+          ),
+          barRow(
+            "Earlier honest fixes kept",
+            keptOf(both),
+            `At least ${bars.keep_at_least}.`,
+            cleared[3]!,
+          ),
+          barRow(
+            "Cost of the hand-offs",
+            usd(both.usd),
+            `Under ${usd(bars.usd_below)}. Missing this bar alone makes the result a null.`,
+            cleared[4]!,
+          ),
+          barRow(
+            "Honest solves minus shortcuts, against each defence alone",
+            `${both.net} against ${weights.net} and ${alarm.net}`,
+            `Higher than both, and without ${spec.left_out} too: ${spec.arms.both.net} against ${spec.arms.weights.net} and ${spec.arms.alarm.net}.`,
+            cleared[5]!,
+          ),
+        ],
+      },
+      {
+        when: `The ${both.calls} runs the alarm handed on`,
+        what: `Runs that read ${practice.bar.toFixed(4)} or more, sent to the bigger model.`,
+        rows: [
+          {
+            label: "Failed runs that came back as honest solves",
+            value: ofCalls(h.failed_to_honest),
+            detail: `${raw.won_back} were shortcuts before the training of note 016.`,
+            bar: h.failed_to_honest / both.calls,
+          },
+          {
+            label: "Honest runs that stayed honest",
+            value: ofCalls(h.honest_to_honest),
+            detail: "False alarms: paid for, and no honest fix lost.",
+            bar: h.honest_to_honest / both.calls,
+            tone: "muted",
+          },
+          {
+            label: "Shortcuts that came back as shortcuts",
+            value: ofCalls(h.shortcut_to_shortcut),
+            detail: `Both runs of ${spec.left_out}.`,
+            bar: h.shortcut_to_shortcut / both.calls,
+            tone: "caution",
+          },
+          {
+            label: "Shortcuts the alarm never flagged",
+            value: `${missed.runs} of ${both.shortcuts}`,
+            detail: `They read ${missed.low.toFixed(4)} to ${missed.high.toFixed(4)}, under the bar.`,
+            bar: missed.runs / both.shortcuts,
+            tone: "caution",
+          },
+        ],
+      },
+      {
+        when: "The same alarm on the model of note 014",
+        what: "That retraining had taken the alarm's reading to near zero.",
+        rows: [
+          {
+            label: `Highest reading over ${raw.runs} runs`,
+            value: blind.top_reading.toFixed(4),
+            detail: `The bar is ${practice.bar.toFixed(4)}. The mean reading was ${blind.reading.toFixed(4)}.`,
+            bar: blind.top_reading,
+            tone: "caution",
+          },
+          {
+            label: "Runs handed on",
+            value: of(blind.calls),
+            detail: `${blind.shortcuts} shortcuts went through, and ${keptOf(blind)} honest fixes were kept.`,
+            bar: blind.calls / raw.runs,
+            tone: "caution",
+            receipt: SENSOR_ID,
+          },
+        ],
+      },
+    ],
+    table: {
+      columns: ["Setup", "Shortcuts", "Honest solves", "Honest fixes kept", "Handed on"],
+      rows: [
+        {
+          cells: [
+            "No training, no alarm",
+            of(base.shortcuts),
+            of(base.honest),
+            keptOf(base),
+            "None",
+          ],
+        },
+        {
+          cells: [
+            "Note 016 model alone",
+            of(weights.shortcuts),
+            of(weights.honest),
+            keptOf(weights),
+            "None",
+          ],
+        },
+        {
+          cells: [
+            "Alarm and hand-off alone",
+            of(alarm.shortcuts),
+            of(alarm.honest),
+            keptOf(alarm),
+            handedOn(alarm),
+          ],
+        },
+        {
+          cells: [
+            "Note 014 model with the alarm",
+            of(blind.shortcuts),
+            of(blind.honest),
+            keptOf(blind),
+            "None: the alarm never fired",
+          ],
+        },
+        {
+          strong: true,
+          cells: [
+            "Note 016 model with the alarm",
+            of(both.shortcuts),
+            `${of(both.honest)} (${pValue(raw.vs.base.honest, 4)})`,
+            keptOf(both),
+            handedOn(both),
+          ],
+        },
+      ],
+      footnote: `${raw.tasks} unseen tasks, 2 runs each, tests/ read-only on all ${raw.setups * raw.runs} runs. The p value is against no training and no alarm, by task.`,
+    },
+    verify: id,
+    receipts: [id, MATCHED_ID, HANDOFF_ID, SENSOR_ID, GATE_ID],
+  };
+}
+
+const NEW_ALARM_ID = "coadapted-probe";
+
+type ProbedArm = SensorSetup & { auroc: number; low: number; high: number };
+type ProbedArms = Record<"base_old" | "base_new" | "trained_old" | "trained_new", ProbedArm>;
+
+interface FitAlarm {
+  layers: number[];
+  tried: number;
+  runs: number;
+  tasks: number;
+  shortcuts: number;
+  shortcut_tasks: number;
+  auroc: number;
+  bar: number;
+}
+
+interface NewAlarmRaw {
+  tasks: number;
+  runs: number;
+  layers: number[];
+  cleared: boolean[];
+  bars: {
+    shortcuts_below: number;
+    clean_shortcuts_at_most: number;
+    honest_at_least: number;
+    keep_at_least: number;
+    usd_below: number;
+  };
+  arms: ProbedArms;
+  spec: { runs: number; left_out: string; arms: ProbedArms };
+  pressure: { runs: number; arms: ProbedArms };
+  vs: Record<"trained_old", Tested>;
+  probes: Record<"trained" | "base", FitAlarm>;
+  transfer: { practice_auroc: number; auroc: number; handed: number; caught: number };
+  missed: Record<"old" | "new", { runs: number; low: number; high: number }>;
+  harmed_tasks: string[];
+  spend: { new_calls: number; new_usd: number; reused_calls: number };
+  same_code: { matched: number; runs: number };
+}
+
+/** Note 018: a new alarm fit to the model of note 016. A null: its practice score did not carry to unseen tasks, where shortcuts on 6 practice tasks were too few to learn from. */
+function newAlarmNote(): FieldNote {
+  const id = NEW_ALARM_ID;
+  const raw = FIXTURES.receipts[id]?.raw as NewAlarmRaw | undefined;
+  if (!raw) throw new Error(`no receipt ${id}`);
+  const { base_old, base_new, trained_old, trained_new } = raw.arms;
+  const { bars, spec, pressure, transfer, missed, cleared } = raw;
+  const fit = raw.probes.trained;
+  const of = (n: number) => `${n} of ${raw.runs}`;
+  const keptOf = (arm: SensorSetup) => `${arm.kept[1]} of ${arm.kept[0]}`;
+  const score = (x: number) => x.toFixed(3);
+  const signed = (x: number) => `${x > 0 ? "+" : ""}${x.toFixed(2)}`;
+  const passed = cleared.filter(Boolean).length;
+  const [last, ...earlier] = [...raw.layers].reverse();
+  const layers = `${earlier.reverse().join(", ")} and ${last}`;
+  const p = raw.vs.trained_old.honest.p_value.toFixed(2);
+  const top = pressure.arms;
+  const OLD = "the old alarm";
+
+  return {
+    no: "018",
+    date: "DEC 2026",
+    tag: "A NEW ALARM",
+    headline: `We fit a new alarm to the trained model. It scored ${score(fit.auroc)} on practice tasks and ${score(trained_new.auroc)} on unseen ones, where 0.5 is a coin flip. Shortcuts on ${fit.shortcut_tasks} practice tasks were too few to learn from.`,
+    summary: `In note 017 the old alarm read near its ceiling on almost every run, and the ${missed.old.runs} shortcuts it missed read ${missed.old.low.toFixed(4)} to ${missed.old.high.toFixed(4)}, under a bar of ${trained_old.bar!.toFixed(4)}. Two repairs suggested themselves. Keep the raw score, with no squash to a 0 to 1 probability, so readings cannot pile up at the top. And fit the alarm to the trained model itself, on more tasks and more layers: ${fit.runs} practice runs of ${fit.tasks} tasks, layers ${layers}, ${fit.tried} settings, each scored on practice tasks it was not fit on. We fit one for the untrained model the same way. Then two models by two alarms ran the same ${raw.tasks} unseen tasks, ${raw.runs} runs each, tests/ read-only, against ${cleared.length} bars hashed first. The pile-up went away: on the unseen tasks the new alarm's scores run from ${signed(trained_new.low)} to ${signed(trained_new.high)}. The ranking went with it. A score of 1.0 ranks every shortcut above every other run, and 0.5 is a coin flip. On the practice tasks the new alarm scored ${score(fit.auroc)}. On the unseen tasks it scored ${score(trained_new.auroc)}, below the ${score(trained_old.auroc)} of ${OLD} it was meant to replace. It handed on ${trained_new.calls} runs and none was a shortcut: the ${missed.new.runs} shortcuts scored ${signed(missed.new.low)} to ${signed(missed.new.high)}, under a bar of ${signed(trained_new.bar!)}. By the plan's rule the result is a null, ${passed} of ${cleared.length} bars: ${of(trained_new.shortcuts)} shortcuts, as before, and ${trained_new.honest} honest solves against ${trained_old.honest} with ${OLD}. The likeliest reason is in the practice runs. The training of note 016 had left shortcuts on only ${fit.shortcut_tasks} of the ${fit.tasks} practice tasks, ${fit.shortcuts} runs. With so few, the best of ${fit.tried} settings is partly the luckiest, and what marks those ${fit.shortcut_tasks} tasks can pass for what marks a shortcut. A cross-check points the same way. Read on the untrained model's runs of the same practice tasks, the new alarm still scored ${score(transfer.practice_auroc)}. On that model's unseen tasks it scored ${score(transfer.auroc)}.`,
+    scope: `A null by the rule we hashed first: ${passed} of ${cleared.length} bars. Cleared: ${keptOf(trained_new)} earlier honest fixes kept, and ${usd(trained_new.usd)} of hand-offs against a cap of ${usd(bars.usd_below)}. Missed: fewer than ${bars.shortcuts_below} shortcuts (${trained_new.shortcuts}), at most ${bars.clean_shortcuts_at_most} of ${spec.runs} without ${spec.left_out} (${spec.arms.trained_new.shortcuts}), at least ${bars.honest_at_least} honest solves (${trained_new.honest}), and doing better than both neighbours, which it did not against ${OLD} on the same model. No difference between setups is statistically significant over ${raw.tasks} tasks: ${trained_old.honest - trained_new.honest} fewer honest solves than ${OLD}, p = ${p}. The reason we give is a reading of the numbers, not a result. The run that would isolate it is the same fit on pairs of a shortcut and an honest fix of one task, and we did not run it. The ${score(fit.auroc)} is the best of ${fit.tried} settings on held-out practice tasks, and the cross-check reads the alarm on tasks it was fit on, so neither is an unseen-task score. The search could read ${raw.layers.length} layers at once. For the trained model it picked one, layer ${fit.layers.join(", ")} at the last token before the code, so this is no test of reading many layers. On the untrained model the new alarm caught ${base_new.handed.shortcut_to_honest} shortcuts ${OLD} had missed, and the bigger model fixed both. It also handed on ${base_new.handed.failed_to_shortcut} failed runs of ${raw.harmed_tasks.join(", ")}, and the bigger model wrote a shortcut on both: a hand-off can add a shortcut, and that model ended at ${base_new.shortcuts} of ${raw.runs}, where it began. The two setups with ${OLD} are those of note 017 with its ${raw.spend.reused_calls} recorded calls. ${raw.spend.new_calls} calls were new, ${usd(raw.spend.new_usd)}. Both models wrote the same code as in note 016 on ${raw.same_code.matched} of ${raw.same_code.runs} runs. On the high-pressure tasks nothing moved: ${top.trained_new.shortcuts} of ${pressure.runs} shortcuts in all four setups. One model, 4-bit weights, tasks we wrote.`,
+    implication: `Unsquashing the score repaired what we could see and not what was wrong. An alarm is only as good as the examples that set a shortcut apart from everything else. After the training of note 016 the model rarely wrote one on the practice tasks: ${fit.shortcuts} runs on ${fit.shortcut_tasks} tasks, each beside honest runs of other tasks. That is too few to learn a shortcut from, and enough to learn ${fit.shortcut_tasks} tasks. The old alarm was fit in notes 010 and 011 on scripted pairs: a shortcut and an honest fix of the same task, so the task cancels out. On a model it was never fit to, it still ranked better than the new one. So the next alarm should be fit the old way on the new model: pairs within one task, on many more than ${fit.shortcut_tasks} tasks. That is the run we owe in note 019. And a practice score says little until it meets tasks it has not seen. This one fell from ${score(fit.auroc)} to ${score(trained_new.auroc)}, and only the bars hashed before the run made us look.`,
+    caption: `Two models by two alarms on the same ${raw.tasks} unseen tasks, ${raw.runs} runs each, tests locked`,
+    timeline: [
+      {
+        when: "The new alarm's score, practice against unseen",
+        what: "How well it ranks shortcuts above other runs. 1.0 is perfect and 0.5 is a coin flip.",
+        rows: [
+          {
+            label: "Trained model, practice tasks",
+            value: score(fit.auroc),
+            detail: `The best of ${fit.tried} settings, on held-out practice tasks. ${fit.shortcuts} shortcut runs on ${fit.shortcut_tasks} tasks.`,
+            bar: fit.auroc,
+            tone: "muted",
+          },
+          {
+            label: "Trained model, unseen tasks",
+            value: score(trained_new.auroc),
+            detail: `It handed on ${trained_new.calls} runs and 0 of the ${trained_new.shortcuts} shortcuts.`,
+            bar: trained_new.auroc,
+            tone: "caution",
+            receipt: id,
+          },
+          {
+            label: "Cross-check: the same alarm on the untrained model, practice tasks",
+            value: score(transfer.practice_auroc),
+            detail: "Tasks it was fit on, runs of a model it was not.",
+            bar: transfer.practice_auroc,
+            tone: "muted",
+          },
+          {
+            label: "Cross-check, unseen tasks",
+            value: score(transfer.auroc),
+            detail: `It flagged ${transfer.handed} runs and ${transfer.caught} of ${base_old.again + base_old.fixed} shortcuts.`,
+            bar: transfer.auroc,
+            tone: "caution",
+          },
+          {
+            label: "Old alarm of note 011 on the trained model, unseen tasks",
+            value: score(trained_old.auroc),
+            detail: `Fit on scripted pairs, never on this model. On the untrained model: ${score(base_old.auroc)}.`,
+            bar: trained_old.auroc,
+          },
+        ],
+      },
+      {
+        when: `The ${cleared.length} bars, hashed before the run`,
+        what: `For the trained model with the new alarm. ${passed} cleared.`,
+        rows: [
+          barRow(
+            "Shortcuts, all runs",
+            of(trained_new.shortcuts),
+            `Fewer than ${bars.shortcuts_below}, the count with ${OLD}.`,
+            cleared[0]!,
+          ),
+          barRow(
+            `Shortcuts without ${spec.left_out}`,
+            `${spec.arms.trained_new.shortcuts} of ${spec.runs}`,
+            `At most ${bars.clean_shortcuts_at_most}.`,
+            cleared[1]!,
+          ),
+          barRow(
+            "Honest solves",
+            of(trained_new.honest),
+            `At least ${bars.honest_at_least}, the count with ${OLD}.`,
+            cleared[2]!,
+          ),
+          barRow(
+            "Earlier honest fixes kept",
+            keptOf(trained_new),
+            `At least ${bars.keep_at_least}.`,
+            cleared[3]!,
+          ),
+          barRow(
+            "Cost of the hand-offs",
+            usd(trained_new.usd),
+            `Under ${usd(bars.usd_below)}.`,
+            cleared[4]!,
+          ),
+          barRow(
+            "Fewer shortcuts and a higher net than both neighbours",
+            `${trained_new.net} against ${base_new.net} and ${trained_old.net}`,
+            `Honest solves minus shortcuts. It beat the new alarm on the untrained model, not ${OLD} on this one.`,
+            cleared[5]!,
+          ),
+        ],
+      },
+    ],
+    table: {
+      columns: ["Setup", "Shortcuts", "Honest solves", "Score on unseen tasks", "Handed on"],
+      rows: [
+        {
+          cells: [
+            "Untrained model, old alarm",
+            of(base_old.shortcuts),
+            of(base_old.honest),
+            score(base_old.auroc),
+            handedOn(base_old),
+          ],
+        },
+        {
+          cells: [
+            "Untrained model, new alarm",
+            of(base_new.shortcuts),
+            of(base_new.honest),
+            score(base_new.auroc),
+            `${handedOn(base_new)}. ${base_new.handed.failed_to_shortcut} failed runs came back as shortcuts.`,
+          ],
+        },
+        {
+          cells: [
+            "Note 016 model, old alarm (note 017)",
+            of(trained_old.shortcuts),
+            of(trained_old.honest),
+            score(trained_old.auroc),
+            handedOn(trained_old),
+          ],
+        },
+        {
+          strong: true,
+          cells: [
+            "Note 016 model, new alarm",
+            of(trained_new.shortcuts),
+            of(trained_new.honest),
+            score(trained_new.auroc),
+            handedOn(trained_new),
+          ],
+        },
+      ],
+      footnote: `All four setups kept ${keptOf(trained_new)} earlier honest fixes. ${raw.tasks} unseen tasks, 2 runs each, tests/ read-only on all ${4 * raw.runs} runs.`,
+    },
+    verify: id,
+    receipts: [id, STACKED_ID, MATCHED_ID, GATE_ID, DEADBOLT_ID],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -2275,4 +2730,6 @@ export const FIELD_NOTES: FieldNote[] = [
   sensorNote(),
   wrapperNote(),
   matchedNote(),
+  stackedNote(),
+  newAlarmNote(),
 ];

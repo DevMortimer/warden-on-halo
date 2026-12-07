@@ -23,7 +23,7 @@ describe("stock against ours", () => {
       ["data-prep", "opt-hf-cpu", "1.5M tokens a second", "99.3x faster"],
       ["memory-wall", "osm-8gb-7b-128k", "1,024 tokens", "131,072 tokens"],
       ["gpu-speed", "opt-inkling-gpu", "1.00x", "1.70x faster"],
-      ["new-skill", "tg-held-pass", "0.44% correct", "45.78% correct"],
+      ["new-skill", "np-held-pass", "15.33% correct", "84.22% correct"],
     ]);
     expect(MATCHUPS[0]?.also[0]?.text).toBe("121.1x on a 12-thread desktop (pilot)");
     expect(MATCHUPS[1]).toMatchObject({
@@ -48,7 +48,7 @@ describe("stock against ours", () => {
         },
       ],
     });
-    expect(MATCHUPS[3]?.note).toBe("Seven open models, one GPU each, gained 14.5 to 45.3 points.");
+    expect(MATCHUPS[3]?.note).toBe("Seven open models, one GPU each, gained 21.1 to 68.9 points.");
     for (const m of MATCHUPS) {
       expect(bundledSource(m.receipt), m.id).toBeDefined();
       expect(m.stock.share, m.id).toBeGreaterThan(0);
