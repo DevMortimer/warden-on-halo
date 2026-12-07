@@ -13,7 +13,7 @@ import { useParallax } from "@/hooks/use-parallax";
 const NEWEST = FIELD_NOTES[FIELD_NOTES.length - 1]!;
 const TITLE = "Field Notes on Halo - Ryan Joshua Z. Gapac";
 const DESCRIPTION =
-  "Eighteen empirical discoveries on AI memory, reading speed, and honesty under pressure.";
+  "Nineteen empirical discoveries on AI memory, reading speed, and honesty under pressure.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -78,7 +78,7 @@ function FieldNotesPage() {
             Field Notes on Halo
           </h1>
           <p className="mt-6 max-w-[54ch] text-lg leading-[1.6] text-quiet sm:text-xl">
-            Eighteen surprising things we measured while pushing open AI models past their usual
+            Nineteen surprising things we measured while pushing open AI models past their usual
             limits of memory, speed, and honesty.
           </p>
           <p className="mt-4 font-mono text-xs">
@@ -86,7 +86,7 @@ function FieldNotesPage() {
               href={`#note-${NEWEST.no}`}
               className="py-1 text-ink underline decoration-rule underline-offset-4 hover:text-cerulean"
             >
-              {`New, note ${NEWEST.no}: a new alarm scored 0.820 in practice and 0.537 on unseen tasks ->`}
+              {`New, note ${NEWEST.no}: an alarm fit on pairs ranked 3 shortcuts at the top and 4 near the bottom ->`}
             </a>
           </p>
           <AuditBar />
