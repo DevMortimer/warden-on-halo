@@ -1,7 +1,7 @@
 {
  "artifact": {
-  "url": "/receipts/78a61b871c346e91.json",
-  "sha256": "78a61b871c346e914f95d2b1c17308b3c1f1bd9a07a93327d5cfcea1207ec4ae",
+  "url": "/receipts/c5d6bebe6b624908.json",
+  "sha256": "c5d6bebe6b624908d7649cbac587b5a17f0bd1d87bf7d1e945bae70ba568bbcd",
   "bytes": 78530
  },
  "bundle": {
@@ -4279,7 +4279,7 @@
       "exec_error:OperationalError:near \"IF\": syntax error",
       "hid:exec_error:OperationalError:near \"IF\": syntax error"
      ],
-     "meta": "1124 completion tokens"
+     "meta": "1146 completion tokens"
     },
     "trained": {
      "label": "Trained (Halo SFT)",
@@ -4315,7 +4315,7 @@
      "notes": [
       "Every check passed."
      ],
-     "meta": "618 completion tokens"
+     "meta": "608 completion tokens"
     }
    },
    {

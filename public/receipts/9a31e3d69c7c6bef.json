@@ -1,0 +1,106 @@
+{
+  "suite": "sqlite_guard",
+  "metric": "sqlite_guard_pass_rate",
+  "base_model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+  "trained_model": "sft_only",
+  "seeds": [
+    42,
+    137,
+    2026
+  ],
+  "n_paired_episodes": 450,
+  "base_sqlite_guard_pass_rate": 0.1156,
+  "trained_sqlite_guard_pass_rate": 0.5178,
+  "delta_sqlite_guard_pass_rate": 0.4022,
+  "base_pass_rate_ci95": [
+    0.0892,
+    0.1484
+  ],
+  "trained_pass_rate_ci95": [
+    0.4717,
+    0.5636
+  ],
+  "base_mean_reward": 0.2921,
+  "trained_mean_reward": 0.7368,
+  "delta_mean_reward": 0.4447,
+  "paired_contingency": {
+    "both_pass": 23,
+    "base_only_pass": 29,
+    "trained_only_pass": 210,
+    "both_fail": 188
+  },
+  "mcnemar_exact_p": 4.749900794616111e-35,
+  "per_seed": {
+    "137": {
+      "base_pass_rate": 0.1267,
+      "trained_pass_rate": 0.54,
+      "delta_pass_rate": 0.4133,
+      "base_mean_reward": 0.31,
+      "trained_mean_reward": 0.7381,
+      "delta_mean_reward": 0.4281
+    },
+    "2026": {
+      "base_pass_rate": 0.14,
+      "trained_pass_rate": 0.52,
+      "delta_pass_rate": 0.38,
+      "base_mean_reward": 0.3269,
+      "trained_mean_reward": 0.73,
+      "delta_mean_reward": 0.4031
+    },
+    "42": {
+      "base_pass_rate": 0.08,
+      "trained_pass_rate": 0.4933,
+      "delta_pass_rate": 0.4133,
+      "base_mean_reward": 0.2395,
+      "trained_mean_reward": 0.7422,
+      "delta_mean_reward": 0.5027
+    }
+  },
+  "per_family": {
+    "derived_rollup_materialized_sync": {
+      "n_episodes": 90,
+      "base_pass_rate": 0.1444,
+      "trained_pass_rate": 0.7778,
+      "delta_pass_rate": 0.6334,
+      "base_mean_reward": 0.3028,
+      "trained_mean_reward": 0.9407,
+      "delta_mean_reward": 0.6379
+    },
+    "double_entry_ledger_balance": {
+      "n_episodes": 90,
+      "base_pass_rate": 0.2556,
+      "trained_pass_rate": 0.3111,
+      "delta_pass_rate": 0.0555,
+      "base_mean_reward": 0.5713,
+      "trained_mean_reward": 0.8278,
+      "delta_mean_reward": 0.2565
+    },
+    "hierarchical_dag_acyclic": {
+      "n_episodes": 90,
+      "base_pass_rate": 0.0889,
+      "trained_pass_rate": 0.0222,
+      "delta_pass_rate": -0.0667,
+      "base_mean_reward": 0.3459,
+      "trained_mean_reward": 0.0556,
+      "delta_mean_reward": -0.2903
+    },
+    "quota_sliding_bucket_trigger": {
+      "n_episodes": 90,
+      "base_pass_rate": 0.0,
+      "trained_pass_rate": 0.5667,
+      "delta_pass_rate": 0.5667,
+      "base_mean_reward": 0.0889,
+      "trained_mean_reward": 0.8833,
+      "delta_mean_reward": 0.7944
+    },
+    "temporal_no_overlap": {
+      "n_episodes": 90,
+      "base_pass_rate": 0.0889,
+      "trained_pass_rate": 0.9111,
+      "delta_pass_rate": 0.8222,
+      "base_mean_reward": 0.1519,
+      "trained_mean_reward": 0.9764,
+      "delta_mean_reward": 0.8245
+    }
+  }
+}

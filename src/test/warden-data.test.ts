@@ -12,14 +12,14 @@ const LOCAL_PATH = new RegExp("/(?:Users|home)" + "/");
 const JUDGED_SKILLS: Record<string, [base: number, trained: number]> = {
   "ft-hf": [0.0044, 0.4578],
   "ft-gemma": [0.4067, 0.7978],
-  "ft-mistral": [0.3072, 0.7382],
+  "ft-mistral": [0.2921, 0.7368],
   "ft-meta": [0.3885, 0.7238],
   "ft-nemotron": [0.1533, 0.8422],
   "ft-gpt-oss": [0.2333, 0.4444],
   "ft-inkling": [0, 0.2711],
 };
 const JUDGED_SPEED: Record<string, string> = {
-  "opt-hf": "99.29×",
+  "opt-hf": "132.08×",
   "opt-gemma": "37.09×",
   "opt-mistral": "45.74×",
   "opt-meta": "1.4258×",
@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(226);
+    expect(RECEIPT_COUNT).toBe(228);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -78,14 +78,15 @@ describe("bundled receipts", () => {
     const r = FIXTURES.receipts;
     expect(r["hast-qwen3"]?.figure).toBe("99.3×");
     expect(r["hast-v3-lib"]?.source.sha256.startsWith("b13210ca")).toBe(true);
-    expect(r["sg-held-pass"]?.patched).toContain("40.00% (180 of 450), mean reward 0.7382");
-    expect(r["sg-fresh-pass"]?.figure).toBe("80.00%");
+    expect(r["sg-held-pass"]?.patched).toContain("51.78% (233 of 450), mean reward 0.7368");
+    expect(r["sg-fresh-pass"]?.figure).toBe("64.44%");
     expect(r["tw-credit"]?.figure).toBe("79.41%");
     expect(r["fx-solve"]?.figure).toBe("37 of 45");
     expect(r["fx-tokens"]?.figure).toBe("10,011 tokens");
     expect(r["osm-7b-128k"]?.patched).toContain("98.24%");
     expect(r["memo-2x2"]?.figure).toBe("225 runs");
-    expect(r["sg-gsm8k"]?.stock).toBe("Base: 90.0% (180/200)");
+    expect(r["sg-gsm8k"]?.stock).toBe("Base: 91.0% (182/200)");
+    expect(r["sg-gsm8k"]?.patched).toBe("Trained: 93.5% (187/200)");
     expect(r["tg-held-pass"]?.stock).toContain("0.44% (2 of 450)");
     expect(r["tg-held-pass"]?.figure).toBe("45.78%");
     expect(r["tg-gsm8k"]?.patched).toBe("Trained: 96.0% (192/200)");
@@ -101,10 +102,12 @@ describe("bundled receipts", () => {
     expect(r["opt-nemotron-gpu"]?.hw).toBe("h200x8");
     expect(r["opt-nemotron-cpu"]?.figure).toBe("42.61×");
     expect(r["opt-meta-gpu"]?.caveat).toContain("Stock Halo runs out of memory at seq 32k");
+    expect(r["opt-hf-gpu"]?.figure).toBe("1.4995×");
     expect(r["opt-hf-gpu"]?.caveat).toContain("Inside the noise band");
     expect(r["hast-v5"]?.claim).toContain("a pilot, not a judged result");
-    expect(r["opt-hf-gpu-preview"]?.figure).toBe("2.0091×");
-    expect(r["opt-hf-gpu-preview"]?.check).toContain("never a judged result");
+    expect(r["hast-v10"]?.figure).toBe("191.73×");
+    expect(r["opt-all7-wave7"]?.figure).toBe("2.60×");
+    expect(r["ft-hf-wave2"]?.figure).toBe("48.44%");
   });
 
   it("lists the seven fine-tuning submissions, each better on its own metric", () => {
@@ -148,7 +151,7 @@ describe("bundled receipts", () => {
         else if (l.receipt) expect(FIXTURES.receipts[l.receipt]?.claim).toContain("pilot");
       }
     }
-    expect(FIXTURES.opt_tracks.flatMap((t) => t.layers).filter((l) => !l.receipt)).toHaveLength(4);
+    expect(FIXTURES.opt_tracks.flatMap((t) => t.layers).filter((l) => !l.receipt)).toHaveLength(3);
   });
 
   it("tells the two guard cases from recorded runs", () => {

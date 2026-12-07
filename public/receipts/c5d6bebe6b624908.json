@@ -4273,7 +4273,7 @@
      "exec_error:OperationalError:near \"IF\": syntax error",
      "hid:exec_error:OperationalError:near \"IF\": syntax error"
     ],
-    "meta": "1124 completion tokens"
+    "meta": "1146 completion tokens"
    },
    "trained": {
     "label": "Trained (Halo SFT)",
@@ -4309,7 +4309,7 @@
     "notes": [
      "Every check passed."
     ],
-    "meta": "618 completion tokens"
+    "meta": "608 completion tokens"
    }
   },
   {

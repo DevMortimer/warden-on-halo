@@ -20,7 +20,7 @@ const row = (id: string) => {
 describe("stock against ours", () => {
   it("reads four rows from their receipts, each with a file to hash", () => {
     expect(MATCHUPS.map((m) => [m.id, m.receipt, m.stock.value, m.ours.value])).toEqual([
-      ["data-prep", "opt-hf-cpu", "1.5M tokens a second", "99.3x faster"],
+      ["data-prep", "opt-hf-cpu", "2.5M tokens a second", "132.1x faster"],
       ["memory-wall", "osm-8gb-7b-128k", "1,024 tokens", "131,072 tokens"],
       ["gpu-speed", "opt-inkling-gpu", "1.00x", "1.70x faster"],
       ["new-skill", "np-held-pass", "15.33% correct", "84.22% correct"],

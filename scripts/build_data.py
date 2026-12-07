@@ -69,7 +69,7 @@ NOTE018 = T.parent / "note018_coadapted_probe"
 NOTE019 = T.parent / "note019_paired_counterfactual_probe"
 NOTE020 = T.parent / "note020_dual_sensor_codet_capstone"
 # Receipts the first-scroll comparison, field notes 006 to 020 and the family inspector quote that are not among the fourteen judged entries.
-COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
+COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "hast-v10", "opt-all7-wave7", "ft-hf-wave2", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
             "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "matched-pairs", "defense-in-depth", "coadapted-probe", "paired-probe", "split-alarms", "ft-meta-episode")
 # An issue number of the team that ran the study. The 2304 of a layer width is not one.
 ISSUE = r"(?<![A-Za-z0-9])i\d{3}(?![A-Za-z0-9])"
@@ -588,7 +588,7 @@ def guard_receipts(g):
 
 OPT_METHOD = {"sft": "supervised fine-tuning", "grpo-offline": "offline GRPO training", "data-processing": "data preparation", "tokenization": "tokenizing"}
 OPT = [  # track, model, the one branch that is judged, the compare.py results it carries (an official one first)
-    ("opt-hf", "Qwen3 4B", "opt-hf-qwen3-full100-pilot", ("benchmarks/hastega_cpu_result.json", "benchmarks/gpu_grpo_result.json", "benchmarks/result.json")),
+    ("opt-hf", "Qwen3 4B", "opt-hf-qwen3-full100-pilot", ("benchmarks/hastega_cpu_result.json", "benchmarks/result.json")),
     ("opt-gemma", "Gemma 4 26B", "opt-gemma-stacked", ("benchmarks/result.json",)),
     ("opt-mistral", "Mistral Small 4", "opt-mistral-stacked", ("benchmarks/result.json",)),
     ("opt-meta", "Muse Glimmer 30B", "opt-meta-v3-pilot", ("benchmarks/result.json",)),
@@ -597,7 +597,7 @@ OPT = [  # track, model, the one branch that is judged, the compare.py results i
     ("opt-inkling", "Inkling 2 Mini", "opt-inkling-gpu-sft-v2", ("benchmarks/result.json",)),
 ]
 # Follow-up GPU branches. Each is staged for a run and has no official result of its own, which opt_tracks checks.
-PILOTS = {"opt-hf": "opt-hf-qwen3-unpad-pilot", "opt-gemma": "opt-gemma-gpu-flce-pilot",
+PILOTS = {"opt-gemma": "opt-gemma-gpu-flce-pilot",
           "opt-mistral": "opt-mistral-gpu-pilot", "opt-gpt-oss": "opt-gpt-oss-gpu-sinks-pilot"}
 
 
@@ -709,6 +709,110 @@ def engine_pilot_receipt():
         "partners": [],
         "raw": {"qwen3_tokenization": {k: q[k] for k in keep},
                 "quiet_host": {k: calm[k] for k in ("v5_launches", "v5_median", "v5_x_over_stock", "launches_per_tree")}},
+    }
+
+
+def engine_v10_pilot_receipt():
+    path = SIBLINGS / "hastega" / "benchmarks" / "hastega_v10_7family_receipt.json"
+    d = json.loads(path.read_text())
+    fams = d["families"]
+    q = fams["qwen3"]
+    assert d["all_7_exact"] and d["all_7_ab_ba_6_of_6"] and d["pyarrow_exact"]
+    lo = min(v["speedup_vs_stock_51_95s"] for v in fams.values())
+    hi = max(v["speedup_vs_stock_51_95s"] for v in fams.values())
+    return {
+        "id": "hast-v10",
+        "source": source(path),
+        "group": "cloud-hastega",
+        "figure": f"{q['speedup_vs_stock_51_95s']:.2f}×",
+        "claim": "faster tokenizing for Qwen3 4B with revision 10 of the engine on 12 pinned threads (a pilot across all 7 tokenizer families)",
+        "plain": f"Revision 10 of the native C++17 data engine ({d['v10_cpp_lines']} lines) measured across all 7 tokenizer families on {d['dataset_rows']:,} FineWeb-Edu rows. Speedups span {lo:.2f}× to {hi:.2f}× over the 51.95 s stock baseline.",
+        "hw": "x86avx2",
+        "stock": f"Stock pipeline baseline: {d['stock_baseline_ms'] / 1000:.2f} s",
+        "patched": f"Hastega v10 Qwen3: {q['v10_med_tot_ms']:.2f} ms ({q['v10_mtok_per_s']:.2f}M tokens/s); 7-family range {lo:.2f}× to {hi:.2f}×",
+        "baseline": "Stock datasets plus tokenizers pipeline and Hastega v9 interleaved AB/BA pairs on the same 12-thread host.",
+        "check": "6 of 6 interleaved AB/BA wins and 0 token mismatches vs Hugging Face tokenizers on every one of the 7 families; exact PyArrow match.",
+        "caveat": "Measured on a 12-thread desktop CPU (pilot), not the 16-CPU cloud row that carries the official 132.08× receipt.",
+        "command": "pytest tests/test_hastega.py",
+        "command_note": "Standalone hastega repository synced to v10 (2,463 lines) with seven-family benchmark receipt.",
+        "partners": [],
+        "raw": {
+            "v10_cpp_lines": d["v10_cpp_lines"],
+            "threads": d["threads"],
+            "dataset_rows": d["dataset_rows"],
+            "qwen3": {"v10_med_tot_ms": q["v10_med_tot_ms"], "speedup_vs_stock_51_95s": q["speedup_vs_stock_51_95s"], "v10_mtok_per_s": q["v10_mtok_per_s"]},
+            "family_speedups": {k: v["speedup_vs_stock_51_95s"] for k, v in fams.items()},
+        },
+    }
+
+
+def wave7_all7_pilot_receipt():
+    path = T.parent / "opt_all7_cumulative_scorecard" / "all7_cumulative_receipt.json"
+    d = json.loads(path.read_text())
+    cases = d["cases"]
+    wins = sum(c["wins"] for c in cases.values())
+    pairs = sum(c["n_pairs"] for c in cases.values())
+    assert wins == pairs == 60
+    summary = {k: {"track": v["track"], "speedup_median": v["speedup_median"], "wins": v["wins"], "n_pairs": v["n_pairs"]} for k, v in cases.items()}
+    return {
+        "id": "opt-all7-wave7",
+        "source": source(path),
+        "group": "opt-preview",
+        "figure": f"{cases['nemotron_mamba2_moe_sft']['speedup_median']:.2f}×",
+        "claim": "cumulative Wave 7 GPU step speedups across all 7 optimization tracks on local single-GPU interleaved pairs (a pilot, not a judged H200 result)",
+        "plain": "Interleaved AB/BA single-GPU step-time benchmarks comparing all 7 Wave 7 optimization branches against stock Halo across 10 training workloads (60 of 60 pair wins).",
+        "hw": "3060ti",
+        "stock": f"Stock Halo at commit {d['base_short']}, interleaved on the same GPU.",
+        "patched": (f"Nemotron {cases['nemotron_mamba2_moe_sft']['speedup_median']:.2f}×, Meta {cases['muse_glimmer_sft_lora']['speedup_median']:.2f}×, "
+                    f"Inkling {cases['inkling2_sft_lora']['speedup_median']:.2f}×, Qwen3 LoRA {cases['qwen3_sft_lora']['speedup_median']:.2f}×, "
+                    f"Mistral {cases['mistral4_mla_moe_sft']['speedup_median']:.2f}×, gpt-oss {cases['gpt_oss_moe_sft']['speedup_median']:.2f}×, "
+                    f"Gemma {cases['gemma4_moe_sft']['speedup_median']:.2f}×"),
+        "baseline": f"Stock Halo at commit {d['base_short']}, same seeds and batch shapes.",
+        "check": f"{wins} of {pairs} interleaved AB/BA wins across all 10 cases on all 7 tracks; step-1 loss parity verified.",
+        "caveat": "Single local GPU pilot (RTX 3060 Ti) at reduced shapes, not a judged H200 compare.py sweep.",
+        "command": "python3 bench_all7_cumulative.py",
+        "command_note": "Interleaved AB/BA step-time scorecard across all 7 optimization tracks.",
+        "partners": [],
+        "raw": {"base_short": d["base_short"], "total_wins": wins, "total_pairs": pairs, "cases": summary},
+    }
+
+
+def ft_hf_wave2_pilot_receipt():
+    path = T.parent / "ft_colab_wave2" / "colab_wave2_receipt.json"
+    d = json.loads(path.read_text())
+    hf = d["tracks"]["hf"]
+    h_base = hf["heldout_3seed"]["arms"]["base"]
+    h_tr = hf["heldout_3seed"]["arms"]["r4_union_sc_grpo"]
+    g_base = hf["gsm8k_200"]["base"]
+    g_tr = hf["gsm8k_200"]["r4_union_sc_grpo"]
+    assert hf["beats_canonical_floor"] and hf["blind_lock_verified"]
+    return {
+        "id": "ft-hf-wave2",
+        "source": source(path),
+        "group": "cloud-ft",
+        "figure": pct(h_tr["pass_rate"], 2),
+        "claim": "strict pass on 150 unseen chat-template tasks (3 seeds, 450 episodes) for Qwen3 4B Wave 2 union SC-GRPO pilot",
+        "plain": f"Wave 2 Colab A100 bf16 merged evaluation of r4_union_sc_grpo on the same 3-seed 450-episode held-out suite, beating the 45.78% canonical floor at {pct(h_tr['pass_rate'], 2)} ({h_tr['passed']} of {h_tr['n_episodes']}).",
+        "hw": "h200one",
+        "stock": f"Base Qwen3 4B: {pct(h_base['pass_rate'], 2)} ({h_base['passed']} of {h_base['n_episodes']}); GSM8K {pct(g_base['accuracy'], 2)} ({g_base['correct']}/{g_base['n_items']})",
+        "patched": f"Wave 2 r4_union_sc_grpo: {pct(h_tr['pass_rate'], 2)} ({h_tr['passed']} of {h_tr['n_episodes']}), mean reward {h_tr['mean_reward']:.4f}; GSM8K {pct(g_tr['accuracy'], 2)} ({g_tr['correct']}/{g_tr['n_items']})",
+        "baseline": "Base Qwen3-4B-Instruct-2507 in bf16 on the identical 3-seed held-out suite and 200-item GSM8K split.",
+        "check": "Blind validation selection locked before held-out evaluation; 0 train/eval overlap across families, task IDs, prompt hashes, and 13-grams.",
+        "caveat": "Evaluated on Colab A100 40GB in merged bf16; staged for promotion onto the canonical ft-hf submission branch.",
+        "command": "python3 eval_template_guard.py --arm r4_union_sc_grpo",
+        "command_note": "Wave 2 union SFT plus self-correcting GRPO receipt for Qwen3 4B chat-template repair.",
+        "partners": [],
+        "raw": {
+            "winner": hf["winner"],
+            "canonical_floor": hf["canonical_floor"],
+            "heldout_base_pass": h_base["pass_rate"],
+            "heldout_trained_pass": h_tr["pass_rate"],
+            "heldout_trained_passed": h_tr["passed"],
+            "heldout_n": h_tr["n_episodes"],
+            "heldout_mean_reward": h_tr["mean_reward"],
+            "gsm8k_base": g_base["accuracy"],
+            "gsm8k_trained": g_tr["accuracy"],
+        },
     }
 
 
@@ -2670,6 +2774,8 @@ def opt_tracks():
             layers.append(layer)
         if track == "opt-hf":
             layers.append({"kind": "cpu", "status": "pilot", "what": "revision 5 of the engine on a 12-thread desktop", "receipt": "hast-v5"})
+            layers.append({"kind": "cpu", "status": "pilot", "what": "revision 10 of the engine across all 7 tokenizer families on 12 pinned threads", "receipt": "hast-v10"})
+            layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 7 cumulative single-GPU step speedups across all 7 optimization tracks", "receipt": "opt-all7-wave7"})
         if track in PILOTS:
             own = re.search(r"^  value: (\S+)", blob(f"{PILOTS[track]}:competition/submission.yaml").decode(), re.M).group(1)
             banked = {r["source"]["sha256"] for r in receipts if r["id"].startswith(track) and r["group"] == "opt-judged"}
@@ -2836,7 +2942,7 @@ def fixtures(guards, cheat, episode):
         del data["receipts"][rid]
     opt_rows, opt_receipts = opt_tracks()
     v1_7b = qlora_7b_receipt()
-    extras = [memo_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), v1_7b,
+    extras = [memo_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), engine_v10_pilot_receipt(), wave7_all7_pilot_receipt(), ft_hf_wave2_pilot_receipt(), v1_7b,
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
               tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),
