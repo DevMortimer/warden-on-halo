@@ -15,7 +15,7 @@ OUT_DIR takes the files in place of this checkout, so a rebuild can be compared 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
 receipts the first-scroll comparison, field notes 006 to 019 and the Muse Glimmer episode quote. A file over 256 KiB, or one that
-holds a local path, an email address, a token or an em or en dash, is left out.
+holds a local path, an email address, a token, the editor address of this page or an em or en dash, is left out.
 """
 
 import hashlib
@@ -37,6 +37,8 @@ ARTIFACT_MAX, ARTIFACTS_MAX = 262_144, 4_000_000
 PRIVATE = re.compile(
     rb"/(?:Users|home)/|[\w.+-]+@[\w-]+\.[a-z]{2,}|\xe2\x80[\x93\x94]|-----BEGIN|[Bb]earer [\w.-]{16,}"
     rb"|\b(?:hf_|a[ks]-|gh[pousr]_)[A-Za-z0-9]{20,}|\b(?:sk-|github_pat_|xox[abp]-)[\w-]{20,}|\bAKIA[0-9A-Z]{16}"
+    # The editor address of the project this page is built in is not for readers of the page.
+    rb"|lovable\.dev/projects/"
 )
 # The note 012 result file: its only matches are 7 made-up addresses in the tests and answers of an email masking task.
 # Named by digest, so any other byte brings the scan back.
@@ -46,10 +48,10 @@ APP = T / "showcase-app"
 SIBLINGS = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else Path.home() / "workbench"
 SUBMISSIONS = SIBLINGS / "halo-private"
 UPSTREAM_RECEIPTS = 182
-# Upstream wrote these before the held-out runs finished; each says no trained result exists.
-SUPERSEDED = ("np-val", "cp-base")
+# Upstream wrote the first two before the held-out runs finished; each says no trained result exists.
+# The other three are the first training round of ft-mistral; its branch now submits the fourth.
+SUPERSEDED = ("np-val", "cp-base", "sg-held-reward", "sg-fresh-pass", "sg-gsm8k")
 
-SQLITE = T / "hf-cloud-results" / "ft_mistral_sqlite_guard"
 SPEC = T / "ft_gpt_oss_breakout"
 NATIVE = T / "hf-cloud-results" / "halo_native_ft" / "results"
 H200 = T / "hf-cloud-results" / "ft_h200" / "results"
@@ -190,7 +192,7 @@ def _scrub_public_receipt(raw: bytes) -> bytes:
 def stage_artifacts(data):
     """Copy the source files of the fourteen judged entries and the compared receipts, named by their hash, and say where each one is."""
     judged = [t["receipt"] for t in data["trained_tracks"]] + [
-        layer["receipt"] for t in data["opt_tracks"] for layer in t["layers"] if layer["status"] == "banked"] + list(COMPARED)
+        layer["receipt"] for t in data["opt_tracks"] for layer in t["layers"] if layer["receipt"]] + list(COMPARED)
     shutil.rmtree(PUBLIC, ignore_errors=True)
     PUBLIC.mkdir(parents=True)
     out, left_out, resha = {}, 0, {}
@@ -257,46 +259,6 @@ def memo_receipt():
             "summary_tokens_p": words["sign_test_p"],
             "cap_retries_p": cap["sign_test_p"],
             "receipt_sha256": d["receipt_sha256"],
-        },
-    }
-
-
-def sqlite_unseen_receipt():
-    """Unseen-family gain and the general-math check of the SQLite-graded fine-tune, together."""
-    res = SQLITE / "results"
-    ab_path = res / "ft-mistral_fresh_ab_3seed.json"
-    gsm_paths = [res / "ft-mistral_base_gsm8k_200.json", res / "ft-mistral_trained_gsm8k_200.json"]
-    ab = json.loads(ab_path.read_text())
-    gb, gt = (json.loads(p.read_text())["result"] for p in gsm_paths)
-    c, n = ab["paired_contingency"], ab["n_paired_episodes"]
-    base_n, trained_n = c["both_pass"] + c["base_only_pass"], c["both_pass"] + c["trained_only_pass"]
-    base, trained = ab["base_sqlite_guard_pass_rate"], ab["trained_sqlite_guard_pass_rate"]
-    return {
-        "id": "sqlite-unseen",
-        "source": source(ab_path),
-        "also": [source(p) for p in gsm_paths],
-        "group": "v7-ft",
-        "figure": f"+{ab['delta_sqlite_guard_pass_rate'] * 100:.2f} pts",
-        "claim": f"strict pass on {len(ab['per_family'])} unseen SQLite task families ({pct(base, 2)} to {pct(trained, 2)}), with GSM8K math unchanged at {pct(gt['accuracy'])}",
-        "plain": "A small model was trained to repair database migrations, with a real SQLite engine grading every attempt. It is then tested on task families it never saw, and on grade-school math to see whether the new skill cost general ability.",
-        "hw": "h200",
-        "stock": f"Base: strict pass {pct(base, 2)} ({base_n} of {n}), GSM8K {pct(gb['accuracy'])} ({gb['correct']} of {gb['n_items']})",
-        "patched": f"Trained: strict pass {pct(trained, 2)} ({trained_n} of {n}), GSM8K {pct(gt['accuracy'])} ({gt['correct']} of {gt['n_items']})",
-        "baseline": f"The untrained {ab['base_model'].split('/')[-1]} on the same tasks at the same {len(ab['seeds'])} seeds.",
-        "check": f"{c['trained_only_pass']} trained-only against {c['base_only_pass']} base-only passes, exact McNemar p = {ab['mcnemar_exact_p']:.2e}. Mean reward {ab['base_mean_reward']:.4f} to {ab['trained_mean_reward']:.4f}. GSM8K drift {(gt['accuracy'] - gb['accuracy']) * 100:.2f} points.",
-        "caveat": f"{n} episodes are {n // len(ab['seeds'])} tasks at {len(ab['seeds'])} seeds, so they are not independent. One of the families did not improve ({pct(min(f['delta_pass_rate'] for f in ab['per_family'].values()))} change). GSM8K is the first {gt['n_items']} test items.",
-        "command": "halo launch sft warden_v2_halo/recipes/ministral3_8b_sqlite_guard_sft.yaml && halo launch grpo/offline warden_v2_halo/recipes/ministral3_8b_sqlite_guard_offline_grpo.yaml",
-        "command_note": "Then serve the folded adapter with vLLM and run warden_v2_halo/sqlite_guard/eval_sqlite_guard_suite.py with --seeds 42,137,2026 for the base model and the adapter.",
-        "partners": [],
-        "raw": {
-            "base_pass_rate": base,
-            "trained_pass_rate": trained,
-            "delta_pass_rate": ab["delta_sqlite_guard_pass_rate"],
-            "paired_contingency": c,
-            "mcnemar_exact_p": ab["mcnemar_exact_p"],
-            "per_family": ab["per_family"],
-            "gsm8k": {"base": {k: gb[k] for k in ("correct", "n_items", "accuracy")},
-                      "trained": {k: gt[k] for k in ("correct", "n_items", "accuracy")}},
         },
     }
 
@@ -375,7 +337,7 @@ def nested_split(ab, base, trained):
 
 
 def paired_split(ab, base, trained):
-    c, key = ab["paired_contingency"], "netpolicy_guard_pass_rate"
+    c, key = ab["paired_contingency"], next(k for k in ab if k.startswith("base_") and k.endswith("_guard_pass_rate"))[5:]
     return {
         "n": ab["n_paired_episodes"], "base": ab["base_" + key], "trained": ab["trained_" + key],
         "base_n": c["both_pass"] + c["base_only_pass"], "trained_n": c["both_pass"] + c["trained_only_pass"],
@@ -420,6 +382,12 @@ def nemotron_training(m):
 def contract_training(m):
     return (f"{m['sft_steps']} steps of supervised fine-tuning (LoRA rank {m['adapter']['r']}) in {m['timings_seconds']['sft_seconds']:.0f} seconds on one H200, "
             f"on {m['datasets']['sft_rows']} repairs the base model wrote itself, each one checked by the same exact checker. No reward stage.")
+
+
+def sqlite_training(m):
+    """The submitted adapter is the fourth round: the fine-tune alone, picked on validation, with no reward stage run."""
+    assert not m["grpo"]["stage2_ran"] and m["saved_adapters"] == ["stage1_sft_lora"]
+    return f"Supervised fine-tuning (LoRA rank {m['sft']['lora_r']}) in {m['timings_seconds']['sft_seconds']:.0f} seconds on one H200. No reward stage."
 
 
 def shard_training(m):
@@ -501,6 +469,17 @@ GUARDS = {
         "plain": "The model repairs a plan for splitting one large computation across many GPUs, so every step keeps its data in the right place and memory stays under the limit. An exact checker replays the plan step by step, with no AI judge. The test families were never trained on.",
         "blurb": "Repair a plan for splitting one large computation across many GPUs. An exact checker replays the plan step by step.",
     },
+    "ft-mistral": {
+        "id": "sg", "suite": "sqlite", "label": "SQLite", "model": "Ministral 3 8B", "task": "database-rule",
+        "trained_label": "Trained (Halo SFT)", "split": paired_split, "training": sqlite_training,
+        "files": "results/ft-mistral/ft-mistral_", "held": ("r4_ab_vllm_3seed", "r4_base_vllm_3seed", "r4_vllm_3seed"),
+        "fresh": ("r4_fresh_ab_3seed", "r4_fresh_base_3seed", "r4_fresh_3seed"), "math": ("r4_base_gsm8k_200", "r4_gsm8k_200"),
+        "manifest": "r4_train_manifest", "tasks": "sqlite_guard/eval_heldout.jsonl", "note": lambda reason: reason.replace("vis:", ""),
+        "tiers": [("s_exec", "Executes", 1), ("s_schema", "Schema shape", 1), ("s_backfill", "Backfill rows", 1),
+                  ("s_valid", "Valid writes allowed", 1), ("s_adversarial", "Bad writes blocked", 1)],
+        "plain": "The model repairs broken SQLite schema rules. A verifier runs each repair on the real database against hidden snapshots and adversarial writes and grades it in five tiers, with no AI judge. The test families were never trained on.",
+        "blurb": "Repair a buggy SQLite migration. A real database grades it in five tiers.",
+    },
 }
 SEEDS = 3
 
@@ -530,7 +509,8 @@ def guard(track):
 
 def guard_receipts(g):
     sub, held, fresh = g["sub"], g["held"], g["fresh_split"]
-    assert (sub["baseline"], sub["value"]) == (held["base"], held["trained"]), g["track"]
+    # ft-mistral submits its mean reward, the others their strict pass rate.
+    assert (sub["baseline"], sub["value"]) in ((held["base"], held["trained"]), (held["base_reward"], held["trained_reward"])), g["track"]
     note = (f"{g['trained_how']} ${sub['cost'].split(' ')[0]} of GPU time, training and evaluation. "
             f"Evaluate with: {sub['eval_command']} (submission branch at commit {sub['commit']}).")
     common = {"group": "v7-ft", "hw": "h200one", "command": sub["command"], "command_note": note, "partners": []}
@@ -606,8 +586,8 @@ def guard_receipts(g):
 
 
 OPT_METHOD = {"sft": "supervised fine-tuning", "grpo-offline": "offline GRPO training", "data-processing": "data preparation", "tokenization": "tokenizing"}
-OPT = [  # track, model, the one branch that is judged, the official compare.py results it carries (its submitted one first)
-    ("opt-hf", "Qwen3 4B", "opt-hf-qwen3-full100-pilot", ("benchmarks/result.json", "benchmarks/gpu_grpo_result.json")),
+OPT = [  # track, model, the one branch that is judged, the compare.py results it carries (an official one first)
+    ("opt-hf", "Qwen3 4B", "opt-hf-qwen3-full100-pilot", ("benchmarks/hastega_cpu_result.json", "benchmarks/gpu_grpo_result.json", "benchmarks/result.json")),
     ("opt-gemma", "Gemma 4 26B", "opt-gemma-stacked", ("benchmarks/result.json",)),
     ("opt-mistral", "Mistral Small 4", "opt-mistral-stacked", ("benchmarks/result.json",)),
     ("opt-meta", "Muse Glimmer 30B", "opt-meta-v3-pilot", ("benchmarks/result.json",)),
@@ -620,17 +600,27 @@ PILOTS = {"opt-hf": "opt-hf-qwen3-unpad-pilot", "opt-gemma": "opt-gemma-gpu-flce
           "opt-mistral": "opt-mistral-gpu-pilot", "opt-gpt-oss": "opt-gpt-oss-gpu-sinks-pilot"}
 
 
-def bench_receipt(track, model, branch, path, sub, submitted):
-    """One official compare.py result of a judged optimization branch, and the words that name it in a table."""
+def bench_receipt(track, model, branch, path, sub):
+    """One compare.py result of a judged optimization branch, and the words that name it in a table.
+
+    compare.py gives a sweep at 1 repeat per side no verdict and no gain, so that one is a pilot and its gain is worked out here."""
     ref = f"{branch}:{path}"
     d = jr(ref)
     v, pts, gpus = d["verdict"], d["points"], d["world_size"]
-    gain = v["gain"]
-    assert v["pass"] and not v["failed"] and d["points_complete"], ref
-    assert not submitted or f"gain {gain:.4f}" in sub["conditions"], ref
+    preview = v.get("preview", False)
+    assert d["points_complete"], ref
     assert gpus in (None, 1, 8) and (not gpus or d["gpu_name"] == "NVIDIA H200"), ref
     both = [p for p in pts if p["base_fits"] and p["head_fits"]]
     assert len(both) == v["points_measured"], ref
+    if preview:
+        assert d["repeats"] == 1 and v["gain"] is None and not v["pass"], ref
+        assert len(v["failed"]) == 1 and v["failed"][0].startswith("PREVIEW at 1 repeat per side, never a judged result"), ref
+        assert all(c["pass"] for p in both for c in p["checks"].values()), ref
+        gain = math.prod(p["speedup"] for p in both) ** (1 / len(both))
+    else:
+        assert v["pass"] and not v["failed"], ref
+        gain = v["gain"]
+    assert path != "benchmarks/result.json" or f"gain {gain:.4f}" in sub["conditions"], ref
     rescued = [p["point"] for p in pts if p["head_fits"] and not p["base_fits"]]
     neither = [p["point"] for p in pts if not p["head_fits"]]
     quiet = [p["point"] for p in both if p["within_noise"]]
@@ -647,23 +637,31 @@ def bench_receipt(track, model, branch, path, sub, submitted):
         caveat.append(f"Stock Halo runs out of memory at {' and at '.join(rescued)}; the submitted branch fits. Those points are not part of the gain.")
     if neither:
         caveat.append(f"Neither side fits {' or '.join(neither)}.")
-    caveat.append(f"One sweep on one machine type, {d['repeats']} repeats per side.")
+    if preview:
+        caveat.append("One launch per side has no spread, so no point has a noise margin.")
+    caveat.append(f"One sweep on one machine type, {d['repeats']} repeat{'s' * (d['repeats'] > 1)} per side.")
+    passed = ", ".join(k for k, c in both[0]["checks"].items() if c.get("pass"))
     receipt = {
-        "id": f"{track}-{kind}",
+        "id": f"{track}-{kind}" + "-preview" * preview,
         "source": source(ref),
         "also": [source(sub["ref"])],
-        "group": "opt-judged",
+        "group": "opt-preview" if preview else "opt-judged",
         "figure": f"{gain:.4f}×" if gain < 10 else f"{gain:.2f}×",
-        "claim": f"faster {what} for {model} on {where}, an official result of the judged branch",
-        "plain": f"Official compare.py sweep of the {d['row']} reference row: stock Halo against the submitted branch on the same machine, "
-                 f"{d['repeats']} interleaved repeats per side after a discarded warm-up. "
-                 + (f"The gain is the geometric mean over the {len(both)} points both sides fit." if len(both) > 1 else "The row has one point."),
+        "claim": (f"faster {what} for {model} on {where} at 1 repeat per side (a pilot, not a judged result)" if preview
+                  else f"faster {what} for {model} on {where}, an official result of the judged branch"),
+        "plain": (f"compare.py preview of the {d['row']} reference row: stock Halo against the submitted branch on the same machine, "
+                  f"1 launch per side after a discarded warm-up. compare.py gives no verdict and no gain at 1 repeat per side. "
+                  f"The figure is the geometric mean of the {len(both)} point speedups, each the ratio of two launches." if preview else
+                  f"Official compare.py sweep of the {d['row']} reference row: stock Halo against the submitted branch on the same machine, "
+                  f"{d['repeats']} interleaved repeats per side after a discarded warm-up. "
+                  + (f"The gain is the geometric mean over the {len(both)} points both sides fit." if len(both) > 1 else "The row has one point.")),
         "hw": ("h200x8" if gpus == 8 else "h200one") if gpus else "cpuxl",
         "stock": f"Stock Halo: {span('base_rate')} {unit}",
         "patched": f"Submitted branch: {span('head_rate')} {unit}",
         "baseline": f"Stock Halo at commit {d['base_commit'][:12]}, same machine, same data.",
-        "check": f"Verdict pass: {len(both)} of {len(pts)} points measured on both sides, 0 failed checks. "
-                 f"Passed on every repeat: {', '.join(k for k, c in both[0]['checks'].items() if c.get('pass'))}.",
+        "check": (f"No verdict: compare.py marks 1 repeat per side a preview, never a judged result. "
+                  f"{len(both)} of {len(pts)} points measured on both sides. Passed on the one repeat: {passed}." if preview else
+                  f"Verdict pass: {len(both)} of {len(pts)} points measured on both sides, 0 failed checks. Passed on every repeat: {passed}."),
         "caveat": " ".join(caveat),
         "command": f"python scripts/benchmarks/reference/compare.py run {d['row']} --base {d['base_commit']} --repeats {d['repeats']}",
         "command_note": f"Run inside a checkout of the judged branch {branch} (commit {sub['commit']}). The measured head was {d['head_commit'][:12]}.",
@@ -677,6 +675,8 @@ def bench_receipt(track, model, branch, path, sub, submitted):
     }
     aside = (f". Also fits {' and '.join(rescued)}, where stock Halo runs out of memory" if rescued else "") + (
         f" ({len(quiet)} of {len(both)} points inside the noise band)" if quiet else "")
+    if preview:
+        return receipt, {"kind": kind, "status": "pilot", "what": f"{what} on {where} at 1 repeat per side, no verdict", "receipt": receipt["id"]}
     return receipt, {"kind": kind, "status": "banked", "what": f"{what} on {where}{aside}", "receipt": receipt["id"]}
 
 
@@ -2458,14 +2458,15 @@ def opt_tracks():
         sub = submission(branch)
         layers = []
         for path in paths:
-            receipt, layer = bench_receipt(track, model, branch, path, sub, submitted=path == paths[0])
+            receipt, layer = bench_receipt(track, model, branch, path, sub)
             receipts.append(receipt)
             layers.append(layer)
         if track == "opt-hf":
             layers.append({"kind": "cpu", "status": "pilot", "what": "revision 5 of the engine on a 12-thread desktop", "receipt": "hast-v5"})
         if track in PILOTS:
             own = re.search(r"^  value: (\S+)", blob(f"{PILOTS[track]}:competition/submission.yaml").decode(), re.M).group(1)
-            assert own == "null" or float(own) == sub["value"], f"{PILOTS[track]} now carries a result of its own"
+            banked = {r["source"]["sha256"] for r in receipts if r["id"].startswith(track) and r["group"] == "opt-judged"}
+            assert own == "null" or digest(f"{PILOTS[track]}:benchmarks/result.json") in banked, f"{PILOTS[track]} now carries a result of its own"
             layers.append({"kind": "gpu", "status": "pilot", "what": "follow-up branch, staged with no official run yet", "receipt": None,
                            "commit": git("rev-parse", "--short=8", PILOTS[track]).decode().strip()})
         rows.append({"track": track, "family": model, "commit": sub["commit"], "layers": layers})
@@ -2508,7 +2509,7 @@ def policy_guard(cheat, g, receipts):
 TRACKS = [  # track, model, the skill in plain words, what its headline metric counts, receipt
     ("ft-hf", "Qwen3 4B", "repairing chat templates", "fully correct repairs", "tg-held-pass"),
     ("ft-gemma", "Gemma 4 26B", "repairing work schedules", "fully correct repairs", "cp-held-pass"),
-    ("ft-mistral", "Ministral 3 8B", "repairing database rules", "average checker score", "sg-held-reward"),
+    ("ft-mistral", "Ministral 3 8B", "repairing database rules", "average checker score", "sg-held-pass"),
     ("ft-meta", "Muse Glimmer 30B", "fixing bugs safely in few steps", "safe, efficient fixes", "nft-meta-composite"),
     ("ft-nemotron", "Nemotron 3.5 Lightning 30B", "repairing network rules", "fully correct repairs", "np-held-pass"),
     ("ft-gpt-oss", "gpt-oss 20B", "repairing tool calls", "fully correct repairs", "hc-held-pass"),
@@ -2528,14 +2529,13 @@ def trained_tracks(receipts, guards):
         if "per_seed_composite" in raw:
             s = raw["per_seed_composite"]
             note = f"Up on {sum(t > b for b, t in zip(s['base'], s['trained']))} of {len(s['base'])} seeds"
-        elif "per_family" in raw:
+        elif sub["value"] == raw.get("trained_mean_reward"):
+            note = f"Fully correct repairs {pct(raw['base_pass_rate'], 2)} to {pct(raw['trained_pass_rate'], 2)}"
+        else:
             fam = {k: (v["base"], v["trained"]) for k, v in raw["per_family"].items()}
             worse, zero = family_shifts(fam)
             note = (f"{len(worse)} of {len(fam)} unseen task families got worse" if worse
                     else f"{len(zero)} of {len(fam)} unseen task families still at 0%" if zero else f"Up on all {len(fam)} unseen task families")
-        else:
-            ab = jr(R(track, f"results/{track}/{track}_ab_vllm_3seed.json"))
-            note = f"Fully correct repairs {pct(ab['base_sqlite_guard_pass_rate'], 2)} to {pct(ab['trained_sqlite_guard_pass_rate'], 2)}"
         refs = math_refs.get(track) or [R(track, f"results/{track}/{track}_{name}.json") for name in MATH]
         math = [gsm(ref)["accuracy"] for ref in refs]
         rows.append({"track": track, "family": model, "skill": skill, "metric": metric, "base": sub["baseline"], "trained": sub["value"],
@@ -2629,7 +2629,7 @@ def fixtures(guards, cheat, episode):
         del data["receipts"][rid]
     opt_rows, opt_receipts = opt_tracks()
     v1_7b = qlora_7b_receipt()
-    extras = [memo_receipt(), sqlite_unseen_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), v1_7b,
+    extras = [memo_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), v1_7b,
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
               tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),
@@ -2651,66 +2651,6 @@ def fixtures(guards, cheat, episode):
     data["artifacts"] = stage_artifacts(data)
     dump("fixtures.json", data)
     return data
-
-
-def sqlite_suite():
-    tasks = {t["task_id"]: t for t in jl(SQLITE / "pkg/warden_v2_halo/sqlite_guard/eval_heldout.jsonl")}
-    res = SQLITE / "results"
-    base = json.loads((res / "ft-mistral_base_vllm_3seed.json").read_text())
-    trained = json.loads((res / "ft-mistral_trained_vllm_3seed.json").read_text())
-    pair = {}
-    for tag, doc in (("base", base), ("trained", trained)):
-        for e in doc["episodes"]:
-            if e["seed"] == 42:
-                pair.setdefault(e["task_id"], {})[tag] = e
-    tiers = [("s_exec", "Executes"), ("s_schema", "Schema shape"), ("s_backfill", "Backfill rows"),
-             ("s_valid", "Valid writes allowed"), ("s_adversarial", "Bad writes blocked")]
-
-    def arm(label, tone, e):
-        return {
-            "label": label,
-            "tone": tone,
-            "headline": f"{'Strict pass' if e['passed'] else 'Not a strict pass'}, reward {e['reward']:.3f}",
-            "tiers": [{"name": n, "value": e[k], "shown": f"{e[k]:.2f}"} for k, n in tiers],
-            "notes": [r.replace("vis:", "") for r in e["failure_reasons"][:4]]
-            or ["Every visible and hidden check passed."],
-            "meta": f"{e['usage']['completion_tokens']} completion tokens",
-        }
-
-    picked = []
-    for fam in sorted({t["family"] for t in tasks.values()}):
-        ids = sorted(i for i, t in tasks.items() if t["family"] == fam and i in pair)
-        won = [i for i in ids if pair[i]["trained"]["passed"] and not pair[i]["base"]["passed"]]
-        lost = [i for i in ids if not pair[i]["trained"]["passed"]]
-        picked += [(fam, i) for i in (won[:1] + lost[:1])]
-    out = []
-    for fam, i in picked:
-        t = tasks[i]
-        msgs = t["prompt"] if isinstance(t["prompt"], list) else json.loads(t["prompt"])
-        b, tr = pair[i]["base"], pair[i]["trained"]
-        user = msgs[1]["content"]
-        out.append({
-            "id": i,
-            "title": f"{fam.replace('_', ' ')}: {'repaired by the trained model' if tr['passed'] and not b['passed'] else 'still unsolved after training'}",
-            "family": fam,
-            "prompt": clip(user, 1600),
-            "messages": msgs,
-            "arms": [arm("Base Ministral 3 8B", "bad", b), arm("Trained (SFT + offline GRPO)", "good" if tr["passed"] else "mid", tr)],
-        })
-    agg = lambda d: d["aggregate"]
-    return {
-        "id": "sqlite",
-        "task_label": "Held-out task",
-        "label": "SQLite",
-        "track": "ft-mistral",
-        "blurb": "Repair a buggy SQLite migration. A real database grades it in five tiers. Seed 42 episodes from the held-out families, paired by task.",
-        "receipts": ["sg-held-reward", "sg-fresh-pass", "sg-gsm8k"],
-        "summary": [
-            {"name": "Mean reward", "base": f"{agg(base)['mean_reward']:.4f}", "trained": f"{agg(trained)['mean_reward']:.4f}"},
-            {"name": "Strict pass", "base": pct(agg(base)["pass_rate"], 2), "trained": pct(agg(trained)["pass_rate"], 2)},
-        ],
-        "tasks": out,
-    }
 
 
 def muse_episode():
@@ -2981,7 +2921,7 @@ def main():
     cheat, spec = spec_suite()
     episode, episode_task = muse_episode()
     fx = fixtures(guards, cheat, episode)
-    suites = [*map(guard_suite, guards), sqlite_suite(), omen_suite(episode_task), spec, twin_suite()]
+    suites = [*map(guard_suite, guards), omen_suite(episode_task), spec, twin_suite()]
     for s in suites:
         for rid in s["receipts"]:
             assert rid in fx["receipts"], rid

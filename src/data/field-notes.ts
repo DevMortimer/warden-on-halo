@@ -2991,7 +2991,7 @@ export const FIELD_NOTES: FieldNote[] = [
     ],
     receipts: [
       ...TRACKS.map((t) => t.receipt),
-      "sqlite-unseen",
+      "sg-fresh-pass",
       "ft-mistral-sft",
       "h200-inkling-mem",
       "h200-inkling-speed",

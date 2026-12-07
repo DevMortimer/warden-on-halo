@@ -5,6 +5,7 @@ import { HwChip } from "./HwChip";
 
 const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
   ["Judged optimization branches: official sweeps", (r) => r.group === "opt-judged"],
+  ["Judged optimization branches: previews at 1 repeat", (r) => r.group === "opt-preview"],
   ["Cloud: data preparation on 16 CPUs", (r) => r.group === "cloud-cpu"],
   ["Cloud: Hastega native data engine on 16 CPUs", (r) => r.group === "cloud-hastega"],
   ["Osmose: one very long sequence on one GPU", (r) => r.group === "osmose"],

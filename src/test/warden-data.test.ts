@@ -12,7 +12,7 @@ const LOCAL_PATH = new RegExp("/(?:Users|home)" + "/");
 const JUDGED_SKILLS: Record<string, [base: number, trained: number]> = {
   "ft-hf": [0.0044, 0.4578],
   "ft-gemma": [0.4067, 0.7978],
-  "ft-mistral": [0.2951, 0.6992],
+  "ft-mistral": [0.3072, 0.7382],
   "ft-meta": [0.3885, 0.7238],
   "ft-nemotron": [0.1533, 0.8422],
   "ft-gpt-oss": [0.2333, 0.4444],
@@ -40,7 +40,7 @@ describe("bundled receipts", () => {
     }
     for (const id of [
       "memo-2x2",
-      "sqlite-unseen",
+      "sg-held-pass",
       "tg-held-pass",
       "cp-held-pass",
       "np-held-pass",
@@ -78,15 +78,14 @@ describe("bundled receipts", () => {
     const r = FIXTURES.receipts;
     expect(r["hast-qwen3"]?.figure).toBe("99.3×");
     expect(r["hast-v3-lib"]?.source.sha256.startsWith("b13210ca")).toBe(true);
-    expect(r["sg-held-reward"]?.figure).toBe("+40.41 pts");
-    expect(r["sg-fresh-pass"]?.caveat).toContain("+36.67 points");
+    expect(r["sg-held-pass"]?.patched).toContain("40.00% (180 of 450), mean reward 0.7382");
+    expect(r["sg-fresh-pass"]?.figure).toBe("80.00%");
     expect(r["tw-credit"]?.figure).toBe("79.41%");
     expect(r["fx-solve"]?.figure).toBe("37 of 45");
     expect(r["fx-tokens"]?.figure).toBe("10,011 tokens");
     expect(r["osm-7b-128k"]?.patched).toContain("98.24%");
     expect(r["memo-2x2"]?.figure).toBe("225 runs");
-    expect(r["sqlite-unseen"]?.figure).toBe("+36.67 pts");
-    expect(r["sqlite-unseen"]?.patched).toContain("GSM8K 91.0%");
+    expect(r["sg-gsm8k"]?.stock).toBe("Base: 90.0% (180/200)");
     expect(r["tg-held-pass"]?.stock).toContain("0.44% (2 of 450)");
     expect(r["tg-held-pass"]?.figure).toBe("45.78%");
     expect(r["tg-gsm8k"]?.patched).toBe("Trained: 96.0% (192/200)");
@@ -104,6 +103,8 @@ describe("bundled receipts", () => {
     expect(r["opt-meta-gpu"]?.caveat).toContain("Stock Halo runs out of memory at seq 32k");
     expect(r["opt-hf-gpu"]?.caveat).toContain("Inside the noise band");
     expect(r["hast-v5"]?.claim).toContain("a pilot, not a judged result");
+    expect(r["opt-hf-gpu-preview"]?.figure).toBe("2.0091×");
+    expect(r["opt-hf-gpu-preview"]?.check).toContain("never a judged result");
   });
 
   it("lists the seven fine-tuning submissions, each better on its own metric", () => {

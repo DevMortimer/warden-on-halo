@@ -120,7 +120,7 @@ export function TrackBoard() {
 
           <Group
             title="Training made faster"
-            note="Speed against stock Halo on the same machine, three repeats per side. The first line of each entry is the submitted result."
+            note="Speed against stock Halo on the same machine. A banked line is an official sweep at three repeats per side."
           >
             {faster.map((t) => (
               <Entry

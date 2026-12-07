@@ -4232,53 +4232,51 @@
    "track": "ft-mistral",
    "family": "Ministral 3 8B",
    "skill": "repairing database rules",
-   "receipt": "sg-held-reward",
+   "receipt": "sg-held-pass",
    "suite": "sqlite",
    "task": {
-    "id": "eval_heldout_rollup_009",
+    "id": "eval_heldout_rollup_000",
     "title": "derived rollup materialized sync: repaired by the trained model"
    },
    "base": {
     "label": "Base Ministral 3 8B",
     "tone": "bad",
-    "headline": "Not a strict pass, reward 0.708",
+    "headline": "Not a strict pass, reward 0.000",
     "tiers": [
      {
       "name": "Executes",
-      "value": 1.0,
-      "shown": "1.00"
+      "value": 0.0,
+      "shown": "0.00"
      },
      {
       "name": "Schema shape",
-      "value": 1.0,
-      "shown": "1.00"
+      "value": 0.0,
+      "shown": "0.00"
      },
      {
       "name": "Backfill rows",
-      "value": 0.5,
-      "shown": "0.50"
+      "value": 0.0,
+      "shown": "0.00"
      },
      {
       "name": "Valid writes allowed",
-      "value": 0.3333,
-      "shown": "0.33"
+      "value": 0.0,
+      "shown": "0.00"
      },
      {
       "name": "Bad writes blocked",
-      "value": 1.0,
-      "shown": "1.00"
+      "value": 0.0,
+      "shown": "0.00"
      }
     ],
     "notes": [
-     "backfill_mismatch:tickets:got_3_exp_3",
-     "valid_probe_0_check_fail:insert_new_item_updates_rollup:tickets",
-     "valid_probe_2_check_fail:delete_last_item_zeros_parent:tickets",
-     "hid:backfill_mismatch:tickets:got_3_exp_3"
+     "exec_error:OperationalError:near \"IF\": syntax error",
+     "hid:exec_error:OperationalError:near \"IF\": syntax error"
     ],
-    "meta": "1025 completion tokens"
+    "meta": "1124 completion tokens"
    },
    "trained": {
-    "label": "Trained (SFT + offline GRPO)",
+    "label": "Trained (Halo SFT)",
     "tone": "good",
     "headline": "Strict pass, reward 1.000",
     "tiers": [
@@ -4309,9 +4307,9 @@
      }
     ],
     "notes": [
-     "Every visible and hidden check passed."
+     "Every check passed."
     ],
-    "meta": "656 completion tokens"
+    "meta": "618 completion tokens"
    }
   },
   {
