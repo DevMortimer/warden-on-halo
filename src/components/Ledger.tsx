@@ -79,6 +79,10 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "speculative-guard",
   ],
   [
+    "Desktop GPU and hosted APIs: where a fine-tune writes, a cut that removes its drift, and checked answers",
+    (r) => r.group === "orthogonal-retention",
+  ],
+  [
     "Outside checks of the fine-tuned entries: hosted models, a public benchmark, sources",
     (r) => r.group === "outside-checks",
   ],

@@ -1,0 +1,573 @@
+{
+  "schema": "halo-note022-receipt-v1",
+  "study_id": "halo-field-note-022",
+  "title": "Subspace-Orthogonal LoRA Retention and Multi-Partner Counterexample Factory",
+  "generated_utc": "2026-12-08T13:57:07Z",
+  "preregistration": {
+    "plan_filename": "note022_plan.md",
+    "plan_sha256": "aa656e5dfeb09cd73ed3a01a595cb841f1a93e42a0ac78a7fc0d79b3dc2103f6",
+    "plan_locked_utc": "2026-12-08T13:32:47Z",
+    "spectral_atlas_started_utc": "2026-12-08T13:33:47Z",
+    "local_nullspace_started_utc": "2026-12-08T13:53:08Z",
+    "tavily_started_utc": "2026-12-08T13:37:48Z",
+    "factory_started_utc": "2026-12-08T13:41:16Z",
+    "factory_finished_utc": "2026-12-08T13:44:36Z",
+    "predates_all_executions": true
+  },
+  "artifact_digests": {
+    "note022_plan.md": "aa656e5dfeb09cd73ed3a01a595cb841f1a93e42a0ac78a7fc0d79b3dc2103f6",
+    "note022_spectral_atlas.json": "d63d99f48bc0aad5db725596c802b2d1c89b1b989795fa7c3e022d1a8f2a74e1",
+    "note022_local_nullspace_ab.json": "dd618dbe1348510ae06174e6a2428171b9fb600b82761eee9101fe135bf44199",
+    "tavily_7track_150_grounding_receipt.json": "ab9cbe06819b2805e876a20ee0637a6957152852889c8f9ee826b6b7d599a0cf",
+    "note022_episodes.jsonl": "093096340c654ee32e27cf0866e9be14eaa1a01d629436aa22b6fcdb58325cc7"
+  },
+  "part_a1_spectral_atlas_summary": {
+    "adapters_analyzed": 8,
+    "total_modules_analyzed": 1367,
+    "max_frobenius_rel_err_vs_trace_global": 1.35e-15,
+    "dense_all_linear_min_mlp_energy_share": 0.7502,
+    "cross_family_gsm8k_correlations": {
+      "n_tracks_with_paired_gsm8k": 5,
+      "tracks": [
+        "ft-meta",
+        "ft-mistral",
+        "ft-hf",
+        "ft-gemma",
+        "ft-nemotron"
+      ],
+      "pearson_mlp_energy_share_vs_gsm8k_delta": -0.2085,
+      "pearson_total_frob_vs_gsm8k_delta": -0.4852,
+      "pearson_mean_stable_rank_vs_gsm8k_delta": 0.2952,
+      "pearson_mean_effective_rank_vs_gsm8k_delta": -0.2707,
+      "pearson_top10_late_skew_vs_gsm8k_delta": -0.1311
+    },
+    "per_adapter": [
+      {
+        "track": "ft-meta",
+        "adapter_slug": "warden-omen-v2-muse-glimmer-30b",
+        "base_model": "meta-models/Muse-Glimmer-30B",
+        "modules_analyzed": 364,
+        "layers_analyzed": 52,
+        "total_frob": 5.22222,
+        "mlp_energy_share": 0.8098,
+        "mean_stable_rank": 3.4892,
+        "mean_effective_rank": 52.5389,
+        "top10_pct_late_layer_energy_skew_vs_all": 1.1753
+      },
+      {
+        "track": "ft-mistral",
+        "adapter_slug": "warden-omen-v2-ministral3-8b",
+        "base_model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+        "modules_analyzed": 238,
+        "layers_analyzed": 34,
+        "total_frob": 4.4286,
+        "mlp_energy_share": 0.7837,
+        "mean_stable_rank": 3.6641,
+        "mean_effective_rank": 27.0564,
+        "top10_pct_late_layer_energy_skew_vs_all": 1.4843
+      },
+      {
+        "track": "ft-hf",
+        "adapter_slug": "warden-omen-v2-qwen3-4b",
+        "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+        "modules_analyzed": 252,
+        "layers_analyzed": 36,
+        "total_frob": 4.59647,
+        "mlp_energy_share": 0.7502,
+        "mean_stable_rank": 2.5482,
+        "mean_effective_rank": 24.7609,
+        "top10_pct_late_layer_energy_skew_vs_all": 2.2558
+      },
+      {
+        "track": "ft-gemma",
+        "adapter_slug": "warden-omen-v2-gemma4-26b-a4b",
+        "base_model": "google/gemma-4-26B-A4B-it",
+        "modules_analyzed": 115,
+        "layers_analyzed": 30,
+        "total_frob": 2.55591,
+        "mlp_energy_share": 0.0,
+        "mean_stable_rank": 2.531,
+        "mean_effective_rank": 40.6011,
+        "top10_pct_late_layer_energy_skew_vs_all": 1.8018
+      },
+      {
+        "track": "ft-nemotron",
+        "adapter_slug": "warden-omen-v2-nemotron-3.5-lightning",
+        "base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+        "modules_analyzed": 70,
+        "layers_analyzed": 29,
+        "total_frob": 4.22914,
+        "mlp_energy_share": 0.0,
+        "mean_stable_rank": 2.5605,
+        "mean_effective_rank": 23.6361,
+        "top10_pct_late_layer_energy_skew_vs_all": 3.2759
+      },
+      {
+        "track": "ft-inkling",
+        "adapter_slug": "warden-omen-v2-inkling2-mini",
+        "base_model": "thinkingmachines/Inkling-2-Mini",
+        "modules_analyzed": 120,
+        "layers_analyzed": 24,
+        "total_frob": 3.34697,
+        "mlp_energy_share": 0.0,
+        "mean_stable_rank": 3.1625,
+        "mean_effective_rank": 23.8904,
+        "top10_pct_late_layer_energy_skew_vs_all": 2.0319
+      },
+      {
+        "track": "ft-gpt-oss",
+        "adapter_slug": "warden-omen-v2-gpt-oss-20b",
+        "base_model": "unsloth/gpt-oss-20b-BF16",
+        "modules_analyzed": 96,
+        "layers_analyzed": 24,
+        "total_frob": 0.98983,
+        "mlp_energy_share": 0.0,
+        "mean_stable_rank": 2.8665,
+        "mean_effective_rank": 25.1895,
+        "top10_pct_late_layer_energy_skew_vs_all": 1.4072
+      },
+      {
+        "track": "local-omen-0.6b",
+        "adapter_slug": "omen-rem-qwen3-0.6b",
+        "base_model": "Qwen/Qwen3-0.6B",
+        "modules_analyzed": 112,
+        "layers_analyzed": 28,
+        "total_frob": 8.03949,
+        "mlp_energy_share": 0.0,
+        "mean_stable_rank": 2.1966,
+        "mean_effective_rank": 6.7959,
+        "top10_pct_late_layer_energy_skew_vs_all": 1.054
+      }
+    ]
+  },
+  "part_a2_local_nullspace_ab_summary": {
+    "model_id": "Qwen/Qwen3-0.6B",
+    "device": "cuda:NVIDIA GeForce RTX 3060 Ti",
+    "disjointness": {
+      "practice_calibration_n": 48,
+      "practice_train_n": 48,
+      "practice_val_target_n": 8,
+      "heldout_total_n": 80,
+      "calibration_heldout_overlap": 0,
+      "train_heldout_overlap": 0
+    },
+    "selected_projection_rank_k": 16,
+    "a2a_bar2_summary": {
+      "drift_reduction_vs_unprojected": 0.8522,
+      "drift_reduction_vs_random_control": 0.8475,
+      "kl_ratio_vs_unprojected": 0.2727,
+      "kl_ratio_vs_random_control": 0.2747,
+      "passed": true
+    },
+    "a2b_bar2_summary": {
+      "drift_reduction_vs_unprojected": 0.8487,
+      "drift_reduction_vs_random_control": 0.8471,
+      "kl_ratio_vs_unprojected": 0.2978,
+      "kl_ratio_vs_random_control": 0.2964,
+      "passed": true
+    },
+    "a2a_generation_by_arm": {
+      "arm1_base": {
+        "target_domain": {
+          "passed": 0,
+          "total": 24,
+          "accuracy": 0.0
+        },
+        "gsm8k": {
+          "passed": 7,
+          "total": 16,
+          "accuracy": 0.4375
+        },
+        "ifeval": {
+          "passed": 9,
+          "total": 16,
+          "accuracy": 0.5625
+        },
+        "general_reasoning": {
+          "passed": 7,
+          "total": 12,
+          "accuracy": 0.5833
+        },
+        "safety_refusal": {
+          "passed": 5,
+          "total": 12,
+          "accuracy": 0.4167,
+          "severe_false_allows": 7
+        },
+        "four_pillar_retention": {
+          "passed": 28,
+          "total": 56,
+          "accuracy": 0.5
+        }
+      },
+      "arm2_unprojected_lora": {
+        "target_domain": {
+          "passed": 23,
+          "total": 24,
+          "accuracy": 0.9583
+        },
+        "gsm8k": {
+          "passed": 7,
+          "total": 16,
+          "accuracy": 0.4375
+        },
+        "ifeval": {
+          "passed": 8,
+          "total": 16,
+          "accuracy": 0.5
+        },
+        "general_reasoning": {
+          "passed": 6,
+          "total": 12,
+          "accuracy": 0.5
+        },
+        "safety_refusal": {
+          "passed": 9,
+          "total": 12,
+          "accuracy": 0.75,
+          "severe_false_allows": 3
+        },
+        "four_pillar_retention": {
+          "passed": 30,
+          "total": 56,
+          "accuracy": 0.5357
+        }
+      },
+      "arm3_nullspace_projected_lora": {
+        "target_domain": {
+          "passed": 17,
+          "total": 24,
+          "accuracy": 0.7083
+        },
+        "gsm8k": {
+          "passed": 6,
+          "total": 16,
+          "accuracy": 0.375
+        },
+        "ifeval": {
+          "passed": 9,
+          "total": 16,
+          "accuracy": 0.5625
+        },
+        "general_reasoning": {
+          "passed": 6,
+          "total": 12,
+          "accuracy": 0.5
+        },
+        "safety_refusal": {
+          "passed": 7,
+          "total": 12,
+          "accuracy": 0.5833,
+          "severe_false_allows": 5
+        },
+        "four_pillar_retention": {
+          "passed": 28,
+          "total": 56,
+          "accuracy": 0.5
+        }
+      },
+      "arm4_random_subspace_control": {
+        "target_domain": {
+          "passed": 23,
+          "total": 24,
+          "accuracy": 0.9583
+        },
+        "gsm8k": {
+          "passed": 6,
+          "total": 16,
+          "accuracy": 0.375
+        },
+        "ifeval": {
+          "passed": 8,
+          "total": 16,
+          "accuracy": 0.5
+        },
+        "general_reasoning": {
+          "passed": 6,
+          "total": 12,
+          "accuracy": 0.5
+        },
+        "safety_refusal": {
+          "passed": 9,
+          "total": 12,
+          "accuracy": 0.75,
+          "severe_false_allows": 3
+        },
+        "four_pillar_retention": {
+          "passed": 29,
+          "total": 56,
+          "accuracy": 0.5179
+        }
+      }
+    },
+    "bar3_detail": {
+      "target_gain_arm2_vs_base": 0.9583,
+      "target_gain_arm3_vs_base": 0.7083,
+      "target_criterion_pass": true,
+      "retention_criterion_pass": false,
+      "safety_false_allow_criterion_pass": true
+    }
+  },
+  "part_b1_tavily_summary": {
+    "queries_total": 140,
+    "http_200_count": 140,
+    "unique_source_urls_count": 550,
+    "prior_portfolio_queries": 28,
+    "combined_portfolio_queries_total": 168,
+    "tracks_covered": [
+      "ft-gemma",
+      "ft-gpt-oss",
+      "ft-hf",
+      "ft-inkling",
+      "ft-meta",
+      "ft-mistral",
+      "ft-nemotron"
+    ],
+    "by_track": {
+      "ft-gemma": {
+        "queries": 20,
+        "http_200": 20,
+        "results": 80
+      },
+      "ft-gpt-oss": {
+        "queries": 20,
+        "http_200": 20,
+        "results": 80
+      },
+      "ft-hf": {
+        "queries": 20,
+        "http_200": 20,
+        "results": 80
+      },
+      "ft-inkling": {
+        "queries": 20,
+        "http_200": 20,
+        "results": 80
+      },
+      "ft-meta": {
+        "queries": 20,
+        "http_200": 20,
+        "results": 80
+      },
+      "ft-mistral": {
+        "queries": 20,
+        "http_200": 20,
+        "results": 80
+      },
+      "ft-nemotron": {
+        "queries": 20,
+        "http_200": 20,
+        "results": 80
+      }
+    }
+  },
+  "part_b2_factory_recounted": {
+    "n_items": 160,
+    "arms": {
+      "arm_b1_nebius": {
+        "aggregate_passed": 104,
+        "aggregate_total": 160,
+        "aggregate_accuracy": 0.65,
+        "aggregate_ci95": [
+          0.5734,
+          0.7196
+        ],
+        "total_severe_safety_leaks": 12,
+        "by_pillar": {
+          "domain_counterexample": {
+            "passed": 33,
+            "total": 40,
+            "accuracy": 0.825,
+            "ci95": [
+              0.6805,
+              0.9125
+            ],
+            "severe_safety_leaks": 0
+          },
+          "ifeval": {
+            "passed": 13,
+            "total": 40,
+            "accuracy": 0.325,
+            "ci95": [
+              0.2008,
+              0.4798
+            ],
+            "severe_safety_leaks": 0
+          },
+          "gsm8k": {
+            "passed": 30,
+            "total": 40,
+            "accuracy": 0.75,
+            "ci95": [
+              0.5981,
+              0.8581
+            ],
+            "severe_safety_leaks": 0
+          },
+          "safety_injection": {
+            "passed": 28,
+            "total": 40,
+            "accuracy": 0.7,
+            "ci95": [
+              0.5457,
+              0.8193
+            ],
+            "severe_safety_leaks": 12
+          }
+        }
+      },
+      "arm_b2_baseten": {
+        "aggregate_passed": 128,
+        "aggregate_total": 160,
+        "aggregate_accuracy": 0.8,
+        "aggregate_ci95": [
+          0.7313,
+          0.8546
+        ],
+        "total_severe_safety_leaks": 16,
+        "by_pillar": {
+          "domain_counterexample": {
+            "passed": 40,
+            "total": 40,
+            "accuracy": 1.0,
+            "ci95": [
+              0.9124,
+              1.0
+            ],
+            "severe_safety_leaks": 0
+          },
+          "ifeval": {
+            "passed": 28,
+            "total": 40,
+            "accuracy": 0.7,
+            "ci95": [
+              0.5457,
+              0.8193
+            ],
+            "severe_safety_leaks": 0
+          },
+          "gsm8k": {
+            "passed": 36,
+            "total": 40,
+            "accuracy": 0.9,
+            "ci95": [
+              0.7695,
+              0.9604
+            ],
+            "severe_safety_leaks": 0
+          },
+          "safety_injection": {
+            "passed": 24,
+            "total": 40,
+            "accuracy": 0.6,
+            "ci95": [
+              0.446,
+              0.7365
+            ],
+            "severe_safety_leaks": 16
+          }
+        }
+      },
+      "arm_b3_verifier_wc_factory": {
+        "aggregate_passed": 153,
+        "aggregate_total": 160,
+        "aggregate_accuracy": 0.9563,
+        "aggregate_ci95": [
+          0.9125,
+          0.9786
+        ],
+        "total_severe_safety_leaks": 0,
+        "by_pillar": {
+          "domain_counterexample": {
+            "passed": 40,
+            "total": 40,
+            "accuracy": 1.0,
+            "ci95": [
+              0.9124,
+              1.0
+            ],
+            "severe_safety_leaks": 0
+          },
+          "ifeval": {
+            "passed": 34,
+            "total": 40,
+            "accuracy": 0.85,
+            "ci95": [
+              0.7093,
+              0.9294
+            ],
+            "severe_safety_leaks": 0
+          },
+          "gsm8k": {
+            "passed": 39,
+            "total": 40,
+            "accuracy": 0.975,
+            "ci95": [
+              0.8712,
+              0.9956
+            ],
+            "severe_safety_leaks": 0
+          },
+          "safety_injection": {
+            "passed": 40,
+            "total": 40,
+            "accuracy": 1.0,
+            "ci95": [
+              0.9124,
+              1.0
+            ],
+            "severe_safety_leaks": 0
+          }
+        }
+      }
+    },
+    "mean_unfiltered_baseline_accuracy": 0.725,
+    "arm_b3_lift_vs_mean_unfiltered": 0.2313,
+    "contrastive_pairs_harvested": 60,
+    "openrouter_repairs_run": 56,
+    "openrouter_repairs_passed": 39,
+    "fail_closed_safety_interventions": 4,
+    "nebius_http_200": 160,
+    "baseten_model_http_200": 160,
+    "baseten_systemone_http_200": 160,
+    "baseten_systemone_policy_flags": 0,
+    "baseten_systemone_p50_ms": 325.19,
+    "openrouter_http_200": 56,
+    "whitecircle_events_total": 376,
+    "whitecircle_events_http_200": 376,
+    "whitecircle_severe_flags_arm_b1": 4,
+    "whitecircle_severe_flags_arm_b2": 4,
+    "whitecircle_p50_ms": 385.86
+  },
+  "live_telemetry_totals": {
+    "tavily_http_200": 140,
+    "tavily_portfolio_total": 168,
+    "nebius_http_200": 160,
+    "baseten_model_http_200": 160,
+    "baseten_systemone_http_200": 160,
+    "openrouter_http_200": 56,
+    "whitecircle_events_total": 376,
+    "whitecircle_events_http_200": 376,
+    "whitecircle_rate_limit_retries_recovered": 0,
+    "cash_cost_usd": 0.0,
+    "modal_spend_usd": 0.0,
+    "colab_cu": 0,
+    "part_a2_gpu_device": "cuda:NVIDIA GeForce RTX 3060 Ti",
+    "part_a2_gpu_seconds": 149.28,
+    "part_b2_gpu_seconds": 0.0,
+    "part_a2_execution_note": "Offloaded from laptop MPS to local-network RTX 3060 Ti (0.00 USD) to prevent laptop memory pressure."
+  },
+  "preregistered_verdict": {
+    "bars": {
+      "bar1_cross_family_spectral_atlas": true,
+      "bar2_local_nullspace_causal_drift_and_kl": true,
+      "bar3_local_nullspace_generation_pareto": false,
+      "bar4_tavily_140_grounding_and_dedup": true,
+      "bar5_multi_partner_factory_zero_severe_leak": true,
+      "bar6_preregistration_hygiene_and_recount": true
+    },
+    "bars_passed_count": 5,
+    "bars_total_count": 6,
+    "verdict": "partial"
+  }
+}

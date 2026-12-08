@@ -1,41 +1,20 @@
 import { useEffect, useId, useState } from "react";
 import { FIXTURES } from "@/data/fixtures";
-import {
-  type FieldNote as Note,
-  type NoteMoment,
-  type NoteRow,
-  type Tone,
-} from "@/data/field-notes";
+import { type FieldNote as Note, type NoteMoment, type NoteRow } from "@/data/field-notes";
 import { bundledSource } from "@/lib/sha256";
 import { cn } from "@/lib/utils";
+import { Bar } from "./Bar";
 import { Fig } from "./Fig";
 import { LiminalArt } from "./LiminalArt";
 import { NoteGlance } from "./NoteGlance";
+import { NoteLead } from "./NoteLead";
 import { VerifyButton } from "./Sha256Check";
 
 /** The head and the body of a note sit on the same two columns. */
 const COLUMNS = "mx-auto grid max-w-6xl gap-x-12 px-5 sm:px-10 md:grid-cols-[9rem_minmax(0,1fr)]";
 
-/** Thin slate for the usual way, thick cerulean for what the note found, terracotta for cheating. */
-const BAR: Record<Tone, string> = {
-  muted: "h-0.5 bg-quiet",
-  accent: "h-1.5 bg-cerulean",
-  caution: "h-1.5 bg-caution",
-};
-
 const FOLD =
   "inline-flex cursor-pointer items-center rounded-sm border border-input px-3.5 py-2 font-mono text-xs text-ink transition-colors hover:border-ink pointer-coarse:min-h-11";
-
-function Bar({ share, tone }: { share: number; tone: Tone }) {
-  return (
-    <span className="flex h-1.5 items-center" aria-hidden="true">
-      <span
-        className={cn("block min-w-1.5 rounded-full", BAR[tone])}
-        style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }}
-      />
-    </span>
-  );
-}
 
 function Row({ row }: { row: NoteRow }) {
   return (
@@ -128,6 +107,12 @@ export function FieldNote({ note }: { note: Note }) {
     </>
   );
 
+  const first = note.glance ? (
+    <NoteGlance glance={note.glance} />
+  ) : note.lead ? (
+    <NoteLead lead={note.lead} />
+  ) : null;
+
   return (
     <article id={anchor} aria-labelledby={headId} data-note={note.no} className="horizon">
       {/* The plate stays behind the head only, so the unfolded figures always sit on clean paper.
@@ -156,16 +141,16 @@ export function FieldNote({ note }: { note: Note }) {
             >
               {note.headline}
             </h2>
-            {!note.glance && words}
+            {!first && words}
           </div>
         </div>
       </div>
 
       {/* The first read comes right after the headline, before any paragraph, and under the plate: on clean paper like every other figure. */}
-      {note.glance && (
+      {first && (
         <div className={cn(COLUMNS, "pb-8")}>
           <div className="min-w-0 md:col-start-2">
-            <NoteGlance glance={note.glance} />
+            {first}
             <div className="mt-4">{words}</div>
           </div>
         </div>

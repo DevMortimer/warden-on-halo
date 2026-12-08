@@ -11,7 +11,7 @@ const TOURNAMENT =
   process.env["TOURNAMENT_DIR"] ?? join(homedir(), "scratch", "halo-rd", "tournament");
 const SIBLINGS = process.env["SIBLING_REPOS_DIR"] ?? join(homedir(), "workbench");
 const OUT = join("node_modules", ".cache", "rebuild-check");
-const DATA = ["fixtures.json", "playground.json", "results.json"];
+const DATA = ["fixtures.json", "playground.json", "results.json", "replay.json"];
 
 describe("generated data", () => {
   it.skipIf(!existsSync(TOURNAMENT))(

@@ -219,6 +219,11 @@ describe("bundled source files", () => {
       "195040c7ce777a2db7352a7eb123ec1f79e9fcef1bd4a520965cf26a0af0a73f",
       "note021_receipt.json",
     ],
+    [
+      "022",
+      "7a87f2680a91e48c7e1bc5d2e28605c61c5cfe25f3c11c75f772a62b7e300b88",
+      "note022_receipt.json",
+    ],
   ])(
     "hashes the note %s result file under its figure to the digest its study published, on a page with no point shorthand and no dash",
     async (no, sha256, file) => {
@@ -482,6 +487,7 @@ describe("bundled source files", () => {
     expect(dataFiles.sort()).toEqual([
       "fixtures.json",
       "playground.json",
+      "replay.json",
       "results.json",
       "traces.json",
     ]);

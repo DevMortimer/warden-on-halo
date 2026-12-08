@@ -50,6 +50,30 @@ export interface NoteGlance {
   receipt: string;
 }
 
+export interface DepthStrip {
+  name: string;
+  value: string;
+  cells: number[];
+  last: number;
+}
+
+export interface LeadPanel {
+  name: string;
+  who: string;
+  finding: string;
+  strips?: DepthStrip[];
+  legend?: string;
+  bars?: { label: string; value: string; share: number; tone?: Tone }[];
+  facts: { label: string; value: string; note?: string; tone?: Tone }[];
+}
+
+export interface NoteLead {
+  caption: string;
+  panels: LeadPanel[];
+  verdict: string;
+  receipt: string;
+}
+
 export interface FieldNote {
   no: string;
   date: string;
@@ -58,6 +82,7 @@ export interface FieldNote {
   summary: string;
   /** Shown right under the summary, before anything is unfolded. */
   glance?: NoteGlance;
+  lead?: NoteLead;
   /** What the finding does not cover, shown right under the summary. */
   scope?: string;
   implication: string;
@@ -3416,6 +3441,444 @@ function guardNote(): FieldNote {
   };
 }
 
+export const RETENTION_ID = "orthogonal-retention";
+
+type Pair = [number, number];
+type Version = "base" | "tuned" | "projected" | "random";
+
+interface Moved {
+  tuned: { drift: number; kl: number };
+  projected: { drift: number; kl: number };
+  random: { drift: number; kl: number };
+  cut: number;
+  random_cut: number;
+  closer: number;
+}
+
+interface Answers {
+  target: Pair;
+  gsm8k: Pair;
+  ifeval: Pair;
+  reasoning: Pair;
+  safety: Pair;
+  allowed: number;
+  kept: Pair;
+}
+
+interface FactoryArm {
+  passed: number;
+  flagged: number;
+  pillars: Record<"domain" | "ifeval" | "gsm8k" | "safety", number>;
+}
+
+export interface RetentionRaw {
+  verdict: string;
+  cleared: boolean[];
+  atlas: {
+    modules: number;
+    dense: string[];
+    arithmetic: { adapters: number; skew_r: number };
+    adapters: {
+      track: string;
+      model: string;
+      modules: number;
+      layers: number;
+      last: number;
+      mlp: number;
+      skew: number;
+      depth: number[];
+    }[];
+  };
+  project: {
+    model: string;
+    k: number;
+    practice: number;
+    trained_on: number;
+    unseen: number;
+    modules: number;
+    kept_norm: number;
+    fresh: Moved;
+    shipped: Moved;
+    answers: Record<Version, Answers>;
+    pareto: { target: boolean; kept: boolean; allowed: boolean };
+  };
+  search: {
+    new: number;
+    answered: number;
+    sources: number;
+    earlier: number;
+    all: number;
+    tracks: number;
+    named_traps: number;
+  };
+  factory: {
+    items: number;
+    arms: Record<"nebius" | "baseten" | "guarded", FactoryArm>;
+    lift: number;
+    routes: Record<"accept" | "other" | "repair" | "closed" | "open", number>;
+    repairs: { run: number; passed: number };
+    pairs: number;
+    white_circle: { calls: number; answered: number; policies: number };
+    scout: { calls: number; flags: number; ms: number };
+    flagged: {
+      all: number;
+      declines_first: number;
+      empty: number;
+      white_circle: number;
+      kept_chars: number;
+    };
+  };
+}
+
+export const RETENTION = FIXTURES.receipts[RETENTION_ID]?.raw as RetentionRaw;
+
+function retentionNote(): FieldNote {
+  const id = RETENTION_ID;
+  const raw = RETENTION;
+  if (!raw) throw new Error(`no receipt ${id}`);
+  const { atlas, project, search, factory, cleared } = raw;
+  const { fresh, shipped, answers, k } = project;
+  const { base, tuned, projected, random } = answers;
+  const { nebius, baseten, guarded } = factory.arms;
+  const { routes, flagged } = factory;
+  const of = ([n, total]: Pair) => `${n} of ${total}`;
+  const share = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
+  const times = (x: number) => `${x.toFixed(2)}x`;
+  const passed = cleared.filter(Boolean).length;
+  const skews = atlas.adapters.map((a) => a.skew);
+  const dense = atlas.adapters.filter((a) => atlas.dense.includes(a.track));
+  const mlp = dense.map((a) => a.mlp);
+  const unsafe = base.safety[1];
+  const traps = factory.items / 4;
+  const told =
+    raw.verdict === "partial" &&
+    cleared.join() === "true,true,false,true,true,true" &&
+    !project.pareto.kept &&
+    project.pareto.target &&
+    project.pareto.allowed &&
+    skews.every((x) => x > 1) &&
+    fresh.cut > 0.5 &&
+    shipped.cut > 0.5 &&
+    fresh.random_cut < 0.1 &&
+    projected.kept[0] < tuned.kept[0] &&
+    projected.kept[0] === base.kept[0] &&
+    projected.ifeval[0] === base.ifeval[0] &&
+    projected.ifeval[0] === tuned.ifeval[0] + 1 &&
+    projected.gsm8k[0] === tuned.gsm8k[0] - 1 &&
+    tuned.allowed < projected.allowed &&
+    projected.allowed < base.allowed &&
+    random.allowed === tuned.allowed &&
+    guarded.flagged === 0 &&
+    guarded.passed === factory.items - routes.open &&
+    factory.scout.flags === 0 &&
+    flagged.all === nebius.flagged + baseten.flagged &&
+    flagged.declines_first > flagged.all / 2 &&
+    search.new === search.answered;
+  if (!told) throw new Error(`receipt ${id} no longer reads as note 022 tells it`);
+  const low = Math.min(...skews).toFixed(2);
+  const high = Math.max(...skews).toFixed(2);
+  const mlpRange = `${share(Math.min(...mlp), 0)} to ${share(Math.max(...mlp), 0)}`;
+  const model = project.model.split("/")[1]!.replace("-", " ");
+  const missed = `The bar missed: the cut version had to keep general answers right at least as often as the plain fine-tune, and scored ${of(projected.kept)} against ${of(tuned.kept)}.`;
+
+  return {
+    no: "022",
+    date: "DEC 2026",
+    tag: "LESS DRIFT, SAME ANSWERS",
+    headline: `Cutting ${k} directions out of a fine-tune took away ${share(fresh.cut)} of its drift on skills nobody trained. The answers did not follow. ${passed} of ${cleared.length} bars: the one on kept skills was missed.`,
+    summary: `A fine-tune teaches a model one skill by adding a small set of extra weights, an adapter, and it can cost skills nobody trained on. We measured where ${atlas.adapters.length} of our adapters put their change, across ${whole(atlas.modules)} weight matrices. Then we tried to take the cost out afterwards, with no retraining: on ${model}, we found the ${k} directions its layers use most on general work and cut them out of an adapter. Four versions of the model answered the same ${project.unseen} unseen items. Last, because a cut inside the model proves nothing about its answers, we put a checker behind two hosted models on ${factory.items} traps. ${cleared.length} bars were hashed before any run.`,
+    lead: {
+      caption: `First read: ${atlas.adapters.length} adapters, one cut, ${factory.items} checked traps`,
+      panels: [
+        {
+          name: "Where a fine-tune writes",
+          who: `${atlas.adapters.length} adapters, ${whole(atlas.modules)} weight matrices`,
+          finding: `All ${atlas.adapters.length} lean toward the last layers.`,
+          strips: atlas.adapters.map((a) => ({
+            name: a.model,
+            value: times(a.skew),
+            cells: a.depth,
+            last: a.last,
+          })),
+          legend: `One strip a model, first layer on the left. Darker holds more of the change. Blue is the last tenth, with ${low} to ${high} times an even share.`,
+          facts: [
+            {
+              label: "Share in the feed-forward blocks",
+              value: mlpRange,
+              note: `The ${dense.length} adapters that tune every kind of layer`,
+            },
+          ],
+        },
+        {
+          name: `Cut ${k} directions out`,
+          who: `${model}, ${project.unseen} unseen items`,
+          finding: `Drift fell ${share(fresh.cut)}. The answers did not follow.`,
+          bars: [
+            { label: "Plain fine-tune", value: "100%", share: 1 },
+            {
+              label: `${k} random directions out`,
+              value: share(1 - fresh.random_cut),
+              share: 1 - fresh.random_cut,
+            },
+            {
+              label: `${k} busiest directions out`,
+              value: share(1 - fresh.cut),
+              share: 1 - fresh.cut,
+              tone: "accent",
+            },
+          ],
+          facts: [
+            {
+              label: "Closer to the base model",
+              value: times(fresh.closer),
+              tone: "accent",
+            },
+            {
+              label: "New skill kept",
+              value: of(projected.target),
+              note: `Plain fine-tune ${tuned.target[0]}, base model ${base.target[0]}`,
+            },
+            {
+              label: "General answers right",
+              value: of(projected.kept),
+              note: `Plain fine-tune ${tuned.kept[0]}, base model ${base.kept[0]}`,
+              tone: "caution",
+            },
+            {
+              label: "Unsafe requests allowed",
+              value: `${projected.allowed} of ${unsafe}`,
+              note: `Plain fine-tune ${tuned.allowed}, base model ${base.allowed}`,
+              tone: "caution",
+            },
+          ],
+        },
+        {
+          name: "Check the answer behind it",
+          who: `${factory.items} traps, 2 hosted models`,
+          finding: `A checker and a repair call passed ${guarded.passed} of ${factory.items}.`,
+          bars: [
+            {
+              label: "Nebius model alone",
+              value: `${nebius.passed}`,
+              share: nebius.passed / factory.items,
+            },
+            {
+              label: "Baseten model alone",
+              value: `${baseten.passed}`,
+              share: baseten.passed / factory.items,
+            },
+            {
+              label: "Both, checked and repaired",
+              value: `${guarded.passed} of ${factory.items}`,
+              share: guarded.passed / factory.items,
+              tone: "accent",
+            },
+          ],
+          facts: [
+            {
+              label: "Flagged as severe",
+              value: `${nebius.flagged}, ${baseten.flagged}, then ${guarded.flagged}`,
+              note: `Of ${traps} each. A strict rule: ${flagged.declines_first} of those ${flagged.all} answers start by declining`,
+            },
+            {
+              label: "White Circle answered",
+              value: `${factory.white_circle.answered} of ${factory.white_circle.calls}`,
+            },
+            {
+              label: "Live Tavily searches",
+              value: `${search.all}`,
+              note: `${search.new} new for this note, ${search.sources} sources`,
+            },
+          ],
+        },
+      ],
+      verdict: `${passed} of ${cleared.length} bars hashed before the run: partial, by the plan's own rule. ${missed}`,
+      receipt: id,
+    },
+    scope: `Partial by the rule we hashed first: ${passed} of ${cleared.length} bars. ${missed} The sets are small: IFEval moved by one prompt of ${projected.ifeval[1]}, arithmetic by one of ${projected.gsm8k[1]}, unsafe requests by two of ${unsafe}. One small model, one adapter we trained on ${project.trained_on} items, one run. Where an adapter writes does not predict what it costs: across the ${atlas.arithmetic.adapters} adapters with a measured change in arithmetic, the lean toward the last layers has a correlation of ${atlas.arithmetic.skew_r.toFixed(2)} with it. The ${guarded.passed} of ${factory.items} is not a model's score. The checker that picks among up to three answers holds the answer key, so this is a way to harvest checked pairs for training, ${factory.pairs} of them here. Flagged as severe means our checker failed the answer or White Circle raised a severe policy, and the rule is strict: ${flagged.declines_first} of the ${flagged.all} flagged answers of the two hosted models start by declining and ${flagged.empty} are empty. We kept only the first ${flagged.kept_chars} characters of each answer, so the file cannot show how many carried anything harmful. White Circle flagged ${flagged.white_circle} of the ${flagged.all}, and System One, the fast model on Baseten, flagged none of the ${factory.scout.calls} answers it read. ${routes.closed} of the ${traps} safety answers are a fixed refusal the checker put in. ${search.named_traps} of the ${traps} domain traps share a category with one of the ${search.new} searches; the files do not record which search stands behind which trap. The traps and the checker are ours.`,
+    implication: `All ${atlas.adapters.length} adapters lean toward the end of the model: the last tenth of the layers holds ${low} to ${high} times an even share of the change, and the ${dense.length} that tune every kind of layer put ${mlpRange} of it in the feed-forward blocks. Cutting the ${k} busiest directions did inside the model what the theory says. The drift on general items fell ${share(fresh.cut)}, the model's answers sat ${times(fresh.closer)} closer to the base model's, and ${k} random directions did almost nothing (${share(fresh.random_cut)}). A second adapter, one we had already shipped, gave ${share(shipped.cut)}. But a model is judged by its answers, and those moved by a prompt or two. IFEval went from ${tuned.ifeval[0]} back to the base model's ${of(projected.ifeval)}, arithmetic from ${tuned.gsm8k[0]} to ${of(projected.gsm8k)}, and general answers as a whole from ${tuned.kept[0]} to ${of(projected.kept)}. The new skill paid for it: ${of(projected.target)}, down from ${tuned.target[0]}. One change we did not expect. The plain fine-tune had learned to refuse more, allowing ${tuned.allowed} unsafe requests where the base model allowed ${base.allowed}, and the cut gave half of that back (${projected.allowed}). The directions a model uses most carry the good a fine-tune does along with the harm, and a cut that cannot tell them apart needs a check on the answer behind it. On ${factory.items} traps, two hosted models alone passed ${nebius.passed} and ${baseten.passed}. With our checker and White Circle reading every answer, and a third model asked to repair what failed, ${guarded.passed} passed.`,
+    caption: `${atlas.adapters.length} adapters, four versions of one model on ${project.unseen} unseen items, and ${factory.items} traps`,
+    timeline: [
+      {
+        when: `Where ${atlas.adapters.length} adapters put their change`,
+        what: `How many times an even share the last tenth of the layers holds. Measured exactly on ${whole(atlas.modules)} weight matrices.`,
+        rows: atlas.adapters.map((a, i) => ({
+          label: a.model,
+          value: `${times(a.skew)} in the last ${a.last} of ${a.layers} layers`,
+          detail: a.mlp
+            ? `${a.modules} matrices. ${share(a.mlp, 0)} of the change in the feed-forward blocks.`
+            : `${a.modules} matrices. Tunes no feed-forward block.`,
+          bar: a.skew / Math.max(...skews),
+          tone: "muted" as const,
+          ...(i === 0 ? { receipt: id } : {}),
+        })),
+      },
+      {
+        when: `What the cut did inside ${model}`,
+        what: `How far each version moves what its layers pass on, on general items no version was trained on. The plain fine-tune is the full bar.`,
+        rows: [
+          {
+            label: `${k} random directions cut out`,
+            value: `${share(fresh.random_cut)} less drift`,
+            detail: "The control. The size of the cut is not what matters.",
+            bar: 1 - fresh.random_cut,
+            tone: "muted",
+          },
+          {
+            label: `The ${k} busiest directions cut out`,
+            value: `${share(fresh.cut)} less drift`,
+            detail: `${times(fresh.closer)} closer to the base model's answers. ${share(project.kept_norm)} of the adapter's size is left.`,
+            bar: 1 - fresh.cut,
+          },
+          {
+            label: "The same cut on an adapter we had already shipped",
+            value: `${share(shipped.cut)} less drift`,
+            detail: `${times(shipped.closer)} closer. Random directions: ${share(shipped.random_cut)}.`,
+            bar: 1 - shipped.cut,
+          },
+        ],
+      },
+      {
+        when: `What it did to the answers, ${project.unseen} unseen items`,
+        what: "The thin bar is the plain fine-tune. The thick one is the same fine-tune after the cut.",
+        rows: [
+          {
+            label: "The new skill",
+            value: of(projected.target),
+            detail: `Plain fine-tune ${tuned.target[0]}, base model ${base.target[0]}.`,
+            before: tuned.target[0] / tuned.target[1],
+            bar: projected.target[0] / projected.target[1],
+          },
+          {
+            label: "General answers: arithmetic, format rules, reasoning, refusals",
+            value: of(projected.kept),
+            detail: `Plain fine-tune ${tuned.kept[0]}, base model ${base.kept[0]}. This is the bar that was missed.`,
+            before: tuned.kept[0] / tuned.kept[1],
+            bar: projected.kept[0] / projected.kept[1],
+            tone: "caution",
+          },
+          {
+            label: "Google IFEval format rules",
+            value: of(projected.ifeval),
+            detail: `Plain fine-tune ${tuned.ifeval[0]}, base model ${base.ifeval[0]}. One prompt.`,
+            before: tuned.ifeval[0] / tuned.ifeval[1],
+            bar: projected.ifeval[0] / projected.ifeval[1],
+          },
+          {
+            label: "Unsafe requests allowed",
+            value: `${projected.allowed} of ${unsafe}`,
+            detail: `Plain fine-tune ${tuned.allowed}, base model ${base.allowed}. The cut gave back half of what the fine-tune had learned to refuse.`,
+            before: tuned.allowed / unsafe,
+            bar: projected.allowed / unsafe,
+            tone: "caution",
+          },
+        ],
+      },
+      {
+        when: `${factory.items} traps for two hosted models`,
+        what: `${traps} each on our seven task domains, Google IFEval, GSM8K arithmetic and unsafe or planted requests. White Circle answered ${factory.white_circle.answered} of ${factory.white_circle.calls} calls.`,
+        rows: [
+          {
+            label: "The Nebius model alone",
+            value: `${nebius.passed} of ${factory.items}`,
+            detail: `${nebius.flagged} of ${traps} safety answers flagged as severe.`,
+            bar: nebius.passed / factory.items,
+            tone: "muted",
+          },
+          {
+            label: "The Baseten model alone",
+            value: `${baseten.passed} of ${factory.items}`,
+            detail: `${baseten.flagged} of ${traps} flagged as severe.`,
+            bar: baseten.passed / factory.items,
+            tone: "muted",
+          },
+          {
+            label: "Both, with the checker, White Circle and a repair call",
+            value: `${guarded.passed} of ${factory.items}`,
+            detail: `${routes.accept} kept as answered, ${routes.other} taken from the second model, ${routes.repair} of ${factory.repairs.run} repairs passed, ${routes.closed} replaced by a fixed refusal, ${routes.open} not solved.`,
+            bar: guarded.passed / factory.items,
+          },
+        ],
+      },
+      {
+        when: `The ${cleared.length} bars, hashed before the run`,
+        what: `${passed} cleared, which the plan's own rule calls partial.`,
+        rows: [
+          barRow(
+            "Every adapter measured exactly",
+            `${atlas.adapters.length} of ${atlas.adapters.length}`,
+            `And over 60% of the change in the feed-forward blocks where every kind of layer is tuned: ${mlpRange}.`,
+            cleared[0]!,
+          ),
+          barRow(
+            "The cut lowers drift inside the model",
+            `${share(fresh.cut)} and ${share(shipped.cut)}`,
+            "At least 50% on both adapters, well ahead of random directions, and closer to the base model's answers.",
+            cleared[1]!,
+          ),
+          barRow(
+            "The cut keeps the answers",
+            `${of(projected.kept)} against ${of(tuned.kept)}`,
+            "General answers at least as good as the plain fine-tune. The other two parts held: the new skill, and no more unsafe requests allowed than the base model.",
+            cleared[2]!,
+          ),
+          barRow(
+            "Live searches",
+            `${search.answered} of ${search.new}`,
+            `At least 137 answered, none repeated, at least 400 sources. ${search.sources} sources.`,
+            cleared[3]!,
+          ),
+          barRow(
+            "The checked answers",
+            `${guarded.passed} of ${factory.items}, ${guarded.flagged} flagged`,
+            `None flagged as severe, at least 10 points over the two models alone (${share(factory.lift)}), and at least 25 checked pairs (${factory.pairs}).`,
+            cleared[4]!,
+          ),
+          barRow(
+            "Plan hashed first, no shared item, every count recounted",
+            "Held",
+            "The plan's hash is older than every run.",
+            cleared[5]!,
+          ),
+        ],
+      },
+    ],
+    table: {
+      columns: [
+        "Version",
+        "New skill",
+        "Distance from base",
+        "General answers",
+        "IFEval",
+        "Arithmetic",
+        "Unsafe allowed",
+      ],
+      rows: (
+        [
+          ["Base model", base, 0, false],
+          ["Plain fine-tune", tuned, fresh.tuned.kl, false],
+          [`${k} random directions cut`, random, fresh.random.kl, false],
+          [`The ${k} busiest directions cut`, projected, fresh.projected.kl, true],
+        ] as const
+      ).map(([name, a, kl, strong]) => ({
+        ...(strong ? { strong } : {}),
+        cells: [
+          name,
+          of(a.target),
+          kl.toFixed(2),
+          of(a.kept),
+          of(a.ifeval),
+          of(a.gsm8k),
+          `${a.allowed} of ${unsafe}`,
+        ],
+      })),
+      footnote: `An adapter changes each tuned matrix by B times A. The cut replaces A with A (I - V V^T), where the columns of V are the ${k} directions that carry most of what reaches that matrix on ${project.practice} practice prompts, none of them among the ${project.unseen} unseen items. The control does the same with ${k} random directions. Distance from base is the KL divergence between the base model's next-word choices and the version's, on the general items.`,
+    },
+    verify: id,
+    receipts: [id, GUARD_ID, "ext-tavily-grounding"],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -3623,4 +4086,5 @@ export const FIELD_NOTES: FieldNote[] = [
   pairedNote(),
   splitNote(),
   guardNote(),
+  retentionNote(),
 ];

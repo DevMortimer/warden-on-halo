@@ -4,6 +4,7 @@ import { FieldNote } from "@/components/FieldNote";
 import { LiminalArt } from "@/components/LiminalArt";
 import { NoteIndex } from "@/components/NoteIndex";
 import { PolicyGuard } from "@/components/PolicyGuard";
+import { ReplayInspector } from "@/components/ReplayInspector";
 import { AuditBar } from "@/components/Sha256Check";
 import { SiteBar, type BarLink } from "@/components/SiteBar";
 import { StockVsOurs } from "@/components/StockVsOurs";
@@ -14,6 +15,7 @@ import { useParallax } from "@/hooks/use-parallax";
 
 const NEWEST = FIELD_NOTES[FIELD_NOTES.length - 1]!;
 const LINKS: BarLink[] = [
+  { label: "Replay", href: "#replay" },
   { label: "Trace", href: "#trace" },
   { label: "Results", href: "#results" },
   { label: "Notes", href: "#notes" },
@@ -28,7 +30,7 @@ const RUNNING = Object.fromEntries(
 );
 const TITLE = "Field Notes on Halo - Ryan Joshua Z. Gapac";
 const DESCRIPTION =
-  "Twenty-one empirical discoveries on AI memory, reading speed, and honesty under pressure.";
+  "Twenty-two empirical discoveries on AI memory, reading speed, and honesty under pressure.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -59,7 +61,7 @@ function FieldNotesPage() {
               event.preventDefault();
               window.scrollTo({ top: 0 });
             }}
-            className="text-[15px] font-semibold tracking-[-0.01em] text-ink"
+            className="shrink-0 whitespace-nowrap text-[15px] font-semibold tracking-[-0.01em] text-ink"
           >
             Field Notes on Halo
           </Link>
@@ -79,7 +81,7 @@ function FieldNotesPage() {
             Field Notes on Halo
           </h1>
           <p className="mt-6 max-w-[54ch] text-lg leading-[1.6] text-quiet sm:text-xl">
-            Twenty-one surprising things we measured while pushing open AI models past their usual
+            Twenty-two surprising things we measured while pushing open AI models past their usual
             limits of memory, speed, and honesty.
           </p>
           <p className="mt-4 font-mono text-xs">
@@ -87,7 +89,7 @@ function FieldNotesPage() {
               href={`#note-${NEWEST.no}`}
               className="py-1 text-ink underline decoration-rule underline-offset-4 hover:text-cerulean"
             >
-              {`New, note ${NEWEST.no}: a fast guard with an exact check behind it caught 55 of 55 rule breaks ->`}
+              {`New, note ${NEWEST.no}: cutting 16 directions out of a fine-tune took away 85.2% of its drift, and the answers did not follow ->`}
             </a>
           </p>
           <AuditBar />
@@ -95,6 +97,7 @@ function FieldNotesPage() {
       </section>
 
       <main id="main">
+        <ReplayInspector />
         <TraceScrubber />
         <StockVsOurs />
         <div id="notes">
