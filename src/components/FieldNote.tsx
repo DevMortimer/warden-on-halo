@@ -23,6 +23,9 @@ const BAR: Record<Tone, string> = {
   caution: "h-1.5 bg-caution",
 };
 
+const FOLD =
+  "inline-flex cursor-pointer items-center rounded-sm border border-input px-3.5 py-2 font-mono text-xs text-ink transition-colors hover:border-ink pointer-coarse:min-h-11";
+
 function Bar({ share, tone }: { share: number; tone: Tone }) {
   return (
     <span className="flex h-1.5 items-center" aria-hidden="true">
@@ -90,9 +93,17 @@ export function FieldNote({ note }: { note: Note }) {
     const unfold = () => {
       if (window.location.hash === `#${anchor}`) setOpen(true);
     };
+    const follow = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest(`a[href="#${anchor}"]`))
+        setOpen(true);
+    };
     unfold();
     window.addEventListener("hashchange", unfold);
-    return () => window.removeEventListener("hashchange", unfold);
+    document.addEventListener("click", follow);
+    return () => {
+      window.removeEventListener("hashchange", unfold);
+      document.removeEventListener("click", follow);
+    };
   }, [anchor]);
 
   const words = (
@@ -110,7 +121,7 @@ export function FieldNote({ note }: { note: Note }) {
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen((v) => !v)}
-        className="quiet-link mt-8 cursor-pointer py-2 font-mono text-xs"
+        className={cn(FOLD, "mt-8")}
       >
         {open ? "Close field note" : "Read field note ->"}
       </button>
@@ -257,6 +268,19 @@ export function FieldNote({ note }: { note: Note }) {
                   <span className="mt-1 block">{note.paperNote}</span>
                 </p>
               )}
+            </div>
+
+            <div className="horizon mt-8 max-w-3xl pt-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  document.getElementById(anchor)?.scrollIntoView({ block: "start" });
+                }}
+                className={FOLD}
+              >
+                {`Close note ${note.no}`}
+              </button>
             </div>
           </div>
         </div>

@@ -107,7 +107,7 @@ export function VerifyButton({
         type="button"
         onClick={() => run(artifact)}
         disabled={check.phase === "running"}
-        className="mt-1.5 cursor-pointer rounded-sm border border-input px-2 py-1 font-mono text-[11px] text-ink transition-colors hover:border-ink"
+        className="mt-1.5 cursor-pointer rounded-sm border border-input px-2 py-1 font-mono text-[11px] text-ink transition-colors hover:border-ink disabled:cursor-progress pointer-coarse:min-h-11 pointer-coarse:px-3"
       >
         {label}
       </button>

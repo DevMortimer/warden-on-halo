@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { FIXTURES, HW_CHIP, type Receipt } from "@/data/fixtures";
 import { sources } from "@/lib/sha256";
+import { CopyButton } from "./CopyButton";
 import { VerifyButton } from "./Sha256Check";
 
 interface ReceiptDrawerProps {
@@ -58,7 +59,7 @@ export function ReceiptDrawer({ receipt, onClose }: ReceiptDrawerProps) {
                 type="button"
                 onClick={onClose}
                 aria-label="Close receipt"
-                className="cursor-pointer rounded-sm border border-rule p-2 text-ink transition-colors hover:border-ink"
+                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-sm border border-rule text-ink transition-colors hover:border-ink pointer-coarse:size-11"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -158,8 +159,12 @@ export function ReceiptDrawer({ receipt, onClose }: ReceiptDrawerProps) {
               </Collapsible>
             </div>
 
-            <div className="label-mono border-t border-rule px-6 py-3 text-[11px]">
-              END OF RECEIPT
+            <div className="flex items-center justify-between gap-4 border-t border-rule px-6 py-3">
+              <span className="label-mono text-[11px]">END OF RECEIPT</span>
+              <CopyButton
+                label="Copy link"
+                text={`${window.location.origin}${window.location.pathname}#r/${receipt.id}`}
+              />
             </div>
           </div>
         )}

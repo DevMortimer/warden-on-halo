@@ -72,7 +72,7 @@ export function TrackBoard() {
   const faster = FIXTURES.opt_tracks;
 
   return (
-    <section id="entries" aria-labelledby="entries-h" className="horizon scroll-mt-4">
+    <section id="entries" aria-labelledby="entries-h" className="horizon">
       <div className="mx-auto max-w-6xl px-5 py-24 sm:px-10 md:py-32">
         <p className="label-mono">
           {trained.length + faster.length} ENTRIES / ONE JUDGED BRANCH EACH

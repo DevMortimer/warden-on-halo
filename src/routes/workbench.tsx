@@ -4,6 +4,7 @@ import { CompareViewer } from "@/components/CompareViewer";
 import { Ledger } from "@/components/Ledger";
 import { Planner } from "@/components/Planner";
 import { Playground } from "@/components/Playground";
+import { SiteBar, type BarLink } from "@/components/SiteBar";
 import { RECEIPT_COUNT } from "@/data/fixtures";
 import { FAMILIES } from "@/lib/planner";
 
@@ -23,12 +24,12 @@ export const Route = createFileRoute("/workbench")({
   component: WorkbenchPage,
 });
 
-const SECTIONS = [
-  ["explorer", "Explorer"],
-  ["planner", "Planner"],
-  ["runs", "Runs"],
-  ["receipts", "Receipts"],
-] as const;
+const LINKS: BarLink[] = [
+  { label: "Explorer", href: "#explorer" },
+  { label: "Planner", href: "#planner" },
+  { label: "Runs", href: "#runs" },
+  { label: "Receipts", href: "#receipts" },
+];
 
 function Section({
   id,
@@ -44,7 +45,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="horizon scroll-mt-4">
+    <section id={id} aria-labelledby={`${id}-h`} className="horizon">
       <div className="mx-auto max-w-6xl px-5 py-20 sm:px-10 md:py-28">
         <p className="label-mono">{no}</p>
         <h2
@@ -63,19 +64,16 @@ function Section({
 function WorkbenchPage() {
   return (
     <div className="min-h-screen">
-      <div className="sky">
-        <header className="mx-auto flex w-full max-w-6xl flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-5 py-6 sm:px-10">
+      <SiteBar
+        label="Workbench sections"
+        links={LINKS}
+        brand={
           <Link to="/" className="py-1 font-mono text-xs text-ink hover:text-cerulean">
             {"<- Field Notes"}
           </Link>
-          <nav aria-label="Workbench sections" className="flex gap-5 font-mono text-xs text-ink">
-            {SECTIONS.map(([id, label]) => (
-              <a key={id} href={`#${id}`} className="py-1 hover:text-cerulean">
-                {label}
-              </a>
-            ))}
-          </nav>
-        </header>
+        }
+      />
+      <div className="sky pt-14">
         <div className="mx-auto max-w-6xl px-5 pb-14 pt-16 sm:px-10 sm:pt-24">
           <p className="label-mono">FIELD NOTES ON HALO / OPEN WORKBENCH</p>
           <h1 className="mt-4 text-[clamp(2.25rem,4.4vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.03em] text-ink">
@@ -88,7 +86,7 @@ function WorkbenchPage() {
         </div>
       </div>
 
-      <main>
+      <main id="main">
         <Section
           id="explorer"
           no="01"

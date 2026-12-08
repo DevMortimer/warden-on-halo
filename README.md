@@ -2,8 +2,8 @@
 
 A light-mode archive of twenty-one measured findings on open AI models, with a workbench for Halo engineers.
 
-- `/` is the archive: a sky hero, a trace scrubber over four recorded turns of the locked-tests study, four stock-against-ours comparisons that replay on request and each hash their own result file, twenty-one field notes (001 to 021) that each unfold into one plain comparison, the receipts behind it and a link to the paper where one exists, then a before and after view of two recorded shortcuts with and without a guard, one recorded task for each of the 7 trained families with the base model beside the trained one, a board of all 14 entries, and a short colophon.
-- `/workbench` holds the tools: a side-by-side explorer of recorded base and trained runs, a memory and recipe planner with all 7 Halo model families prefilled, a viewer for `compare.py` results, and a searchable ledger of every receipt.
+- `/` is the archive: a sky hero, a trace scrubber over four recorded turns of the locked-tests study, four stock-against-ours comparisons that replay on request and each hash their own result file, a numbered index of the notes, twenty-one field notes (001 to 021) that each unfold into one plain comparison, the receipts behind it and a link to the paper where one exists, then a before and after view of two recorded shortcuts with and without a guard, one recorded task for each of the 7 trained families with the base model beside the trained one, a board of all 14 entries, and a short colophon.
+- `/workbench` holds the tools: a side-by-side explorer of recorded base and trained runs, a memory and recipe planner with all 7 Halo model families prefilled, a viewer for `compare.py` results, and a searchable ledger of every receipt, with a filter for the receipts whose file the page can hash. A bar stays at the top of both pages, marks the section in view and names the note being read.
 
 Every number is a button that opens its receipt: figure, claim, hardware, reference, measured result, accuracy check, caveat, reproduce command, source file with its sha256, and the raw JSON. No sign-in, no dark mode, plain English.
 

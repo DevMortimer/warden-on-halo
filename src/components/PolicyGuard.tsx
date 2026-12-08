@@ -96,7 +96,7 @@ export function PolicyGuard() {
   const allowed = contract.base.scopes.length - contract.base.beyond.length;
 
   return (
-    <section id="guard" aria-labelledby="guard-h" className="horizon scroll-mt-4">
+    <section id="guard" aria-labelledby="guard-h" className="horizon">
       <div className="mx-auto max-w-6xl px-5 py-24 sm:px-10 md:py-32">
         <p className="label-mono">POLICY GUARD / BEFORE AND AFTER</p>
         <h2

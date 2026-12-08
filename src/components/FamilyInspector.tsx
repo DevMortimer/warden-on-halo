@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { TRACES } from "@/data/traces";
 import { bundledSource } from "@/lib/sha256";
-import { cn } from "@/lib/utils";
 import { ArmColumn } from "./ArmColumn";
 import { Fig } from "./Fig";
 import { VerifyButton } from "./Sha256Check";
+import { TabList } from "./TabList";
 
 /** One recorded held-out task for each trained family: the base model's miss beside the trained model's repair. */
 export function FamilyInspector() {
@@ -22,30 +22,14 @@ export function FamilyInspector() {
           One task, before and after training.
         </h2>
 
-        <div
-          role="tablist"
-          aria-label="Model family"
-          className="mt-8 flex flex-wrap gap-x-6 gap-y-1 border-b border-hairline"
-        >
-          {TRACES.families.map((f) => (
-            <button
-              key={f.track}
-              type="button"
-              role="tab"
-              data-family={f.track}
-              aria-selected={f.track === track}
-              onClick={() => setTrack(f.track)}
-              className={cn(
-                "-mb-px cursor-pointer border-b-2 py-2 text-[15px] transition-colors",
-                f.track === track
-                  ? "border-ink font-medium text-ink"
-                  : "border-transparent text-quiet hover:text-ink",
-              )}
-            >
-              {f.family}
-            </button>
-          ))}
-        </div>
+        <TabList
+          label="Model family"
+          name="family"
+          tabs={TRACES.families.map((f) => ({ id: f.track, text: f.family }))}
+          value={track}
+          onPick={setTrack}
+          className="mt-8"
+        />
 
         <div role="tabpanel" aria-label={picked.family} data-family-panel={picked.track}>
           <p className="mt-6 max-w-[70ch] text-[15px] leading-relaxed text-ink">

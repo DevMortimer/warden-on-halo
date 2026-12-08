@@ -5,6 +5,7 @@ import { ArmColumn } from "./ArmColumn";
 import { Fig } from "./Fig";
 import { LiveCheck } from "./LiveCheck";
 import { LiveEndpoint } from "./LiveEndpoint";
+import { TabList } from "./TabList";
 
 export function Playground() {
   const [suiteId, setSuiteId] = useState(SUITES[0]?.id ?? "");
@@ -16,26 +17,13 @@ export function Playground() {
 
   return (
     <div className="space-y-8" data-tool="playground">
-      <div role="tablist" aria-label="Task suite" className="flex flex-wrap gap-x-6 gap-y-1">
-        {SUITES.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            role="tab"
-            data-suite={s.id}
-            aria-selected={s.id === suite.id}
-            onClick={() => setSuiteId(s.id)}
-            className={cn(
-              "cursor-pointer border-b-2 py-2 text-[15px] transition-colors",
-              s.id === suite.id
-                ? "border-ink font-medium text-ink"
-                : "border-transparent text-quiet hover:text-ink",
-            )}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
+      <TabList
+        label="Task suite"
+        name="suite"
+        tabs={SUITES.map((s) => ({ id: s.id, text: s.label }))}
+        value={suite.id}
+        onPick={setSuiteId}
+      />
 
       <div className="space-y-5">
         <p className="max-w-[70ch] text-[15px] leading-relaxed text-ink">{suite.blurb}</p>

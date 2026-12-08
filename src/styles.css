@@ -126,6 +126,7 @@
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 3.5rem;
   }
 
   body {
@@ -143,6 +144,15 @@
 
   ::selection {
     background-color: var(--zenith);
+  }
+}
+
+/* iOS zooms the page when a focused field is set under 16px. Unlayered, so it outranks text-sm. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
   }
 }
 
@@ -246,6 +256,43 @@
     color: var(--cerulean);
     text-decoration-color: var(--cerulean);
   }
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -0.625rem -0.375rem;
+    }
+  }
+}
+
+@utility link-strip {
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 0.625rem,
+    #000 calc(100% - 1.25rem),
+    transparent
+  );
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility read-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background-color: var(--cerulean);
+  transform-origin: left center;
+  transform: scaleX(0);
+  @supports (animation-timeline: scroll()) {
+    animation: read-progress linear both;
+    animation-timeline: scroll(root block);
+  }
 }
 
 @utility quiet-link {
@@ -317,6 +364,12 @@
   }
 }
 
+@keyframes read-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @keyframes race-show {
   from {
     opacity: 0;
@@ -356,5 +409,9 @@
   .race-bar,
   .race-mark {
     animation: none !important;
+  }
+
+  .read-progress {
+    animation-duration: auto !important;
   }
 }

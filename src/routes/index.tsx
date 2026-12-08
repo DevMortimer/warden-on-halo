@@ -2,8 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { FamilyInspector } from "@/components/FamilyInspector";
 import { FieldNote } from "@/components/FieldNote";
 import { LiminalArt } from "@/components/LiminalArt";
+import { NoteIndex } from "@/components/NoteIndex";
 import { PolicyGuard } from "@/components/PolicyGuard";
 import { AuditBar } from "@/components/Sha256Check";
+import { SiteBar, type BarLink } from "@/components/SiteBar";
 import { StockVsOurs } from "@/components/StockVsOurs";
 import { TraceScrubber } from "@/components/TraceScrubber";
 import { TrackBoard } from "@/components/TrackBoard";
@@ -11,6 +13,19 @@ import { FIELD_NOTES, WRITINGS_URL } from "@/data/field-notes";
 import { useParallax } from "@/hooks/use-parallax";
 
 const NEWEST = FIELD_NOTES[FIELD_NOTES.length - 1]!;
+const LINKS: BarLink[] = [
+  { label: "Trace", href: "#trace" },
+  { label: "Results", href: "#results" },
+  { label: "Notes", href: "#notes" },
+  { label: "Guard", href: "#guard" },
+  { label: "Families", href: "#families" },
+  { label: "Entries", href: "#entries" },
+  { label: "Workbench", to: "/workbench" },
+  { label: "Writings", href: WRITINGS_URL },
+];
+const RUNNING = Object.fromEntries(
+  FIELD_NOTES.map((note) => [`note-${note.no}`, `Note ${note.no} / ${note.tag}`]),
+);
 const TITLE = "Field Notes on Halo - Ryan Joshua Z. Gapac";
 const DESCRIPTION =
   "Twenty-one empirical discoveries on AI memory, reading speed, and honesty under pressure.";
@@ -32,7 +47,25 @@ function FieldNotesPage() {
 
   return (
     <div className="min-h-screen">
-      <section className="sky relative flex min-h-[90vh] flex-col overflow-hidden">
+      <SiteBar
+        label="Primary"
+        links={LINKS}
+        running={RUNNING}
+        brand={
+          <Link
+            to="/"
+            onClick={(event) => {
+              if (window.location.hash) return;
+              event.preventDefault();
+              window.scrollTo({ top: 0 });
+            }}
+            className="text-[15px] font-semibold tracking-[-0.01em] text-ink"
+          >
+            Field Notes on Halo
+          </Link>
+        }
+      />
+      <section className="sky relative flex min-h-[90vh] flex-col overflow-hidden pt-24">
         <div className="sky-glow" aria-hidden="true" />
         {/* 17vh of drift over the hero's passage is about 0.18x the scroll speed. The hero starts
             above the viewport's centre, so its picture only drifts down. */}
@@ -40,38 +73,6 @@ function FieldNotesPage() {
           name="hero-horizon"
           className="inset-x-0 top-0 h-[60%] opacity-70 [--drift-below:3vh] [--drift:17vh] md:inset-y-0 md:left-auto md:h-auto md:w-[62%] md:opacity-100"
         />
-        <header className="relative mx-auto flex w-full max-w-6xl flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-5 py-6 sm:px-10">
-          <Link to="/" className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
-            Field Notes on Halo
-          </Link>
-          <nav
-            aria-label="Primary"
-            className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-ink"
-          >
-            <a href="#trace" className="py-1 hover:text-cerulean">
-              Trace
-            </a>
-            <a href="#results" className="py-1 hover:text-cerulean">
-              Results
-            </a>
-            <a href="#notes" className="py-1 hover:text-cerulean">
-              Notes
-            </a>
-            <a href="#guard" className="py-1 hover:text-cerulean">
-              Guard
-            </a>
-            <a href="#entries" className="py-1 hover:text-cerulean">
-              Entries
-            </a>
-            <Link to="/workbench" className="py-1 hover:text-cerulean">
-              Workbench
-            </Link>
-            <a href={WRITINGS_URL} className="py-1 hover:text-cerulean">
-              Writings
-            </a>
-          </nav>
-        </header>
-
         <div className="rise relative mx-auto mt-auto w-full max-w-6xl px-5 pb-16 sm:px-10 sm:pb-20">
           <p className="label-mono">FIELD OBSERVATORY LOG / RYAN JOSHUA Z. GAPAC</p>
           <h1 className="mt-5 text-[clamp(2.5rem,5.2vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-ink">
@@ -93,10 +94,11 @@ function FieldNotesPage() {
         </div>
       </section>
 
-      <main>
+      <main id="main">
         <TraceScrubber />
         <StockVsOurs />
         <div id="notes">
+          <NoteIndex notes={FIELD_NOTES} />
           {FIELD_NOTES.map((note) => (
             <FieldNote key={note.no} note={note} />
           ))}

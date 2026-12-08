@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { FIXTURES, RECEIPT_COUNT, type Receipt } from "@/data/fixtures";
+import { AUDITABLE } from "@/lib/sha256";
 import { Fig } from "./Fig";
 import { HwChip } from "./HwChip";
+import { Seg } from "./Seg";
 
 const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
   ["Judged optimization branches: official sweeps", (r) => r.group === "opt-judged"],
@@ -96,32 +98,46 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
 ];
 
 const ALL = Object.values(FIXTURES.receipts);
+const HASHABLE = new Set(AUDITABLE.map((a) => a.receipt));
+type Scope = "all" | "hash";
 const haystack = (r: Receipt) =>
   [r.id, r.figure, r.claim, r.source.file, r.source.sha256].join(" ").toLowerCase();
 
 export function Ledger() {
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<Scope>("all");
   const shown = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-    return terms.length ? ALL.filter((r) => terms.every((t) => haystack(r).includes(t))) : ALL;
-  }, [query]);
+    return ALL.filter(
+      (r) => (scope === "all" || HASHABLE.has(r.id)) && terms.every((t) => haystack(r).includes(t)),
+    );
+  }, [query, scope]);
 
   return (
-    <div className="space-y-8" data-tool="ledger">
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
-        <label className="block w-full max-w-md space-y-1.5">
-          <span className="label-mono">Search receipts</span>
+    <div className="space-y-6" data-tool="ledger">
+      <Seg<Scope>
+        label="Receipts shown"
+        options={[
+          { value: "all", text: `All ${RECEIPT_COUNT}` },
+          { value: "hash", text: `Verifiable here ${HASHABLE.size}` },
+        ]}
+        value={scope}
+        onPick={setScope}
+      />
+      <div className="sticky top-14 z-20 -mx-5 flex flex-wrap items-center gap-x-6 gap-y-1.5 border-b border-hairline bg-background px-5 py-3 sm:-mx-10 sm:px-10">
+        <label className="block min-w-0 basis-full sm:max-w-md sm:flex-1 sm:basis-auto">
+          <span className="sr-only">Search receipts</span>
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="id, figure, claim, file or sha256"
+            placeholder="Search id, figure, claim, file or sha256"
             spellCheck={false}
             className="field block w-full px-3 py-2 text-sm placeholder:text-quiet"
           />
         </label>
         <p
-          className="py-2 font-mono-num text-xs text-quiet"
+          className="shrink-0 font-mono-num text-xs text-quiet"
           role="status"
           data-testid="ledger-count"
         >
@@ -130,7 +146,20 @@ export function Ledger() {
       </div>
 
       {shown.length === 0 && (
-        <p className="text-sm text-quiet">No receipt matches. Try an id such as hast-qwen3.</p>
+        <p className="text-sm text-quiet">
+          No receipt matches. Try an id such as hast-qwen3, or{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setScope("all");
+            }}
+            className="quiet-link cursor-pointer"
+          >
+            show all {RECEIPT_COUNT}
+          </button>
+          .
+        </p>
       )}
 
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
@@ -139,7 +168,10 @@ export function Ledger() {
           if (rows.length === 0) return null;
           return (
             <div key={title} className="min-w-0">
-              <h4 className="label-mono border-b border-hairline pb-2 text-ink">{title}</h4>
+              <h3 className="label-mono flex items-baseline justify-between gap-x-4 border-b border-hairline pb-2 text-ink">
+                <span>{title}</span>
+                <span className="font-mono-num text-quiet">{rows.length}</span>
+              </h3>
               <ul className="divide-y divide-hairline">
                 {rows.map((r) => (
                   <li
