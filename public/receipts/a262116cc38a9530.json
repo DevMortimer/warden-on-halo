@@ -1,0 +1,738 @@
+{
+  "schema": "remediate-evening-audit-dec8-v1",
+  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+  "halo_private_mutated": false,
+  "cloud_spend_usd": 0.0,
+  "modal_wave6_runs": {
+    "opt_hf_h200": {
+      "row": "qwen3-4b-offline-grpo-1gpu",
+      "repeats": 3,
+      "head_commit": "4d961870b6b7",
+      "gain": 2.0829,
+      "pass": true,
+      "result_sha256": "324ca11a52f5d1faef751917d977784846653352b16a6c6778c42c3f6e87f27b",
+      "points": [
+        {
+          "point": "seq 6k, batch 1",
+          "base_rate": 4.008,
+          "head_rate": 7.931,
+          "speedup": 1.9789
+        },
+        {
+          "point": "seq 6k, batch 8",
+          "base_rate": 11.119,
+          "head_rate": 24.376,
+          "speedup": 2.1924
+        }
+      ]
+    },
+    "opt_hf_cpu16": {
+      "row": "qwen3-4b-tokenization-cpu16",
+      "repeats": 3,
+      "head_commit": "4d961870b6b7",
+      "gain": 132.9374,
+      "pass": true,
+      "result_sha256": "8de61e479e29365fc0943030ed14b5b6228b2ad06183e37b104df3f9b7f32035",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 2745919.543,
+          "head_rate": 365035504.323,
+          "speedup": 132.9374
+        }
+      ]
+    },
+    "opt_meta_cpu16": {
+      "row": "muse-glimmer-30b-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "ec45638ae9cc",
+      "gain": 84.082,
+      "pass": true,
+      "result_sha256": "37b3043349301b1ad6cfcadb873c416f2c78aabd0d7eb2c7e8033a34fb10a104",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 2785.283,
+          "head_rate": 234192.037,
+          "speedup": 84.082
+        }
+      ]
+    },
+    "opt_inkling_cpu16": {
+      "row": "inkling2-small-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "5255aa24df2e",
+      "gain": 91.2847,
+      "pass": true,
+      "result_sha256": "8eae67bf88ae01a1d6c872f0b5d0a79d89aa51554b208b6e66a174363f3b5584",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 3803.728,
+          "head_rate": 347222.222,
+          "speedup": 91.2847
+        }
+      ]
+    },
+    "opt_nemotron_cpu16": {
+      "row": "nemotron-3.5-lightning-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "e9ed2d48a3b1",
+      "gain": 88.4542,
+      "pass": true,
+      "result_sha256": "d48a9c825a8722da291f51e06fe81d2cc4b06233b639882c1cb3a5aff742e1e5",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 3694.536,
+          "head_rate": 326797.386,
+          "speedup": 88.4542
+        }
+      ]
+    },
+    "opt_mistral_cpu16": {
+      "row": "mistral-small-4-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "181f163653b8",
+      "gain": 79.0359,
+      "pass": true,
+      "result_sha256": "294d775166c4a6b6946a244e31c14283b2ffaf9455c840afd17a400ede6ef5be",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 2836.879,
+          "head_rate": 224215.247,
+          "speedup": 79.0359
+        }
+      ]
+    },
+    "opt_gpt_oss_cpu16": {
+      "row": "gpt-oss-20b-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "e81537d9d473",
+      "gain": 105.4548,
+      "pass": true,
+      "result_sha256": "6e80d3ccc95f5ca9a2373d9dce0ece9491fcb1e4c7c590252ad152ee3438517f",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 2318.518,
+          "head_rate": 244498.778,
+          "speedup": 105.4548
+        }
+      ]
+    },
+    "opt_gemma_cpu16": {
+      "row": "gemma4-26b-a4b-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "3daf87db3036",
+      "gain": 108.1505,
+      "pass": true,
+      "result_sha256": "b7f378ecd9b2b1dd7e9f6b8b658b068a1ad5be1f38b66b72c75b86925eb4efed",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 3314.111,
+          "head_rate": 358422.939,
+          "speedup": 108.1505
+        }
+      ]
+    },
+    "opt_meta_canary_4096x1": {
+      "row": "muse-glimmer-30b-sft-lora-1gpu",
+      "repeats": 3,
+      "head_commit": "ec45638ae9cc",
+      "gain": 1.7178,
+      "pass": true,
+      "result_sha256": "65a4c3c960dd361cc4ade8a0c09671f9415b916e3228243960d466f78867bc08",
+      "points": [
+        {
+          "point": "seq 4k, batch 1",
+          "base_rate": 2362.134,
+          "head_rate": 4057.783,
+          "speedup": 1.7178
+        }
+      ]
+    },
+    "opt_inkling_canary_4096x1": {
+      "row": "inkling2-mini-sft-lora-1gpu",
+      "repeats": 3,
+      "head_commit": "5255aa24df2e",
+      "gain": 2.2422,
+      "pass": true,
+      "result_sha256": "17be67408079742d983746ed730beae56637ad3f9767de36aeb5804e21029eb7",
+      "points": [
+        {
+          "point": "seq 4k, batch 1",
+          "base_rate": 2668.361,
+          "head_rate": 5983.091,
+          "speedup": 2.2422
+        }
+      ]
+    }
+  },
+  "tracks": {
+    "opt-hf": {
+      "canonical_branch": "opt-hf-qwen3-full100-pilot",
+      "canonical_old_sha": "170a72863754",
+      "canonical_new_sha": "9e37c0acd934",
+      "canonical_bundle_sha256": "28cf616591bdeb6989fd46c23365afae84dd0cd6e838d8bdf19e96a937c78e21",
+      "brev_ready_branch": "opt-hf-brev-ready",
+      "brev_ready_old_sha": "4d961870b6b7",
+      "brev_ready_new_sha": "d6875a51c3eb",
+      "brev_ready_bundle_sha256": "7db0e843c7982229bfb3b0c8c5096b826bed328488700257a065a29cd890cdba"
+    },
+    "opt-meta": {
+      "canonical_branch": "opt-meta-v3-pilot",
+      "canonical_old_sha": "c84bb61c0493",
+      "canonical_new_sha": "544872ce72d2",
+      "canonical_bundle_sha256": "8fe2988b0d9de2d617b226646f3f0c8383d0bc5188030f8f0e3d89f09881d9a8",
+      "brev_ready_branch": "opt-meta-brev-ready",
+      "brev_ready_old_sha": "ec45638ae9cc",
+      "brev_ready_new_sha": "459f7c31c9c7",
+      "brev_ready_bundle_sha256": "071bbb9e79812b5bb8f90b8006de887dc668a71a388d0da1ee6ba168fcea8b90"
+    },
+    "opt-inkling": {
+      "canonical_branch": "opt-inkling-gpu-sft-v2",
+      "canonical_old_sha": "1c76e358dae3",
+      "canonical_new_sha": "3199377e7299",
+      "canonical_bundle_sha256": "93ec9462fb6e6f8f4711d0a6694838b1b01cb6ec2ed89f1dca084ab57b18da36",
+      "brev_ready_branch": "opt-inkling-brev-ready",
+      "brev_ready_old_sha": "5255aa24df2e",
+      "brev_ready_new_sha": "2feb6bd97412",
+      "brev_ready_bundle_sha256": "1181cf1d9826e1f28393c30d78489c9db23f7430e3e67075b963adefedf78fa1"
+    },
+    "opt-nemotron": {
+      "canonical_branch": "opt-nemotron-gpu-ssd-pilot",
+      "canonical_old_sha": "298d9d00cf96",
+      "canonical_new_sha": "5a7bc68d13d3",
+      "canonical_bundle_sha256": "9fdc5d0dfecc66cce8739d1c92af98edef1d91c22b232f12e6bf113d11da9da2",
+      "brev_ready_branch": "opt-nemotron-brev-ready",
+      "brev_ready_old_sha": "e9ed2d48a3b1",
+      "brev_ready_new_sha": "a44c4973fb53",
+      "brev_ready_bundle_sha256": "428303fcf530bf62236e81436859c37c1009cee2c5cbef70056443ebb3630c7d"
+    },
+    "opt-mistral": {
+      "canonical_branch": "opt-mistral-stacked",
+      "canonical_old_sha": "dbf0f866ddb2",
+      "canonical_new_sha": "15f785bf7aa1",
+      "canonical_bundle_sha256": "6b6a15ed3ff437b2e0368d40b77c4d1ccdbd4757383fc184d6833cd3e1d6222b",
+      "brev_ready_branch": "opt-mistral-brev-ready",
+      "brev_ready_old_sha": "181f163653b8",
+      "brev_ready_new_sha": "3cc550b67133",
+      "brev_ready_bundle_sha256": "768e5ef6341f4e16c96e834084f321034fd21de0ec904aac17b79c10a4123f50"
+    },
+    "opt-gpt-oss": {
+      "canonical_branch": "opt-gpt-oss-stacked",
+      "canonical_old_sha": "6fd7e375c0c4",
+      "canonical_new_sha": "efcc1499a6e3",
+      "canonical_bundle_sha256": "1f1fb723add1db88026877271e1f713452473d864392429e391243bedfbb979a",
+      "brev_ready_branch": "opt-gpt-oss-brev-ready",
+      "brev_ready_old_sha": "e81537d9d473",
+      "brev_ready_new_sha": "c57f776b782c",
+      "brev_ready_bundle_sha256": "f7249938a0946896bc13f9237133b638667b280635f3689e632425b5205f0811"
+    },
+    "opt-gemma": {
+      "canonical_branch": "opt-gemma-stacked",
+      "canonical_old_sha": "b359012856ab",
+      "canonical_new_sha": "249bc6cbaf5c",
+      "canonical_bundle_sha256": "00fabdac04df8f8a82e9b3d25de6c879398865caa95b6237ca1800d76ce4fa20",
+      "brev_ready_branch": "opt-gemma-brev-ready",
+      "brev_ready_old_sha": "3daf87db3036",
+      "brev_ready_new_sha": "91405bc1e4b7",
+      "brev_ready_bundle_sha256": "d966791d68443a3fdfc6ddc26c40d7c7dae597e5052aede5f4ea465bfebbed6d"
+    },
+    "ft-hf": {
+      "canonical_branch": "ft-hf-warden-omen-v2",
+      "canonical_old_sha": "4db505989089",
+      "canonical_new_sha": "e1fb6a48f54d",
+      "canonical_bundle_sha256": "a0bec6389912bebb44dbbdbb773349a569d5476c49f1cc64aa04d46fc8f7b5ed",
+      "brev_ready_branch": "ft-hf-brev-ready",
+      "brev_ready_old_sha": "1828cc6c78dc",
+      "brev_ready_new_sha": "65630556239d",
+      "brev_ready_bundle_sha256": "41b4759c950d50749f4e2c341ec391532763f81f2c1f04a3ed87de23cff35e15"
+    },
+    "ft-meta": {
+      "canonical_branch": "ft-meta-warden-omen-v2",
+      "canonical_old_sha": "87ee81897890",
+      "canonical_new_sha": "7248ec47a90c",
+      "canonical_bundle_sha256": "9890fe718dfb3877daff32c6b409b8a953c59c8f46371684d797c513866acb3b",
+      "brev_ready_branch": "ft-meta-brev-ready",
+      "brev_ready_old_sha": "82484e167f85",
+      "brev_ready_new_sha": "c4173902d13c",
+      "brev_ready_bundle_sha256": "15aa4d082f83055d2a160af168b1c506e84f260f00ff0e5eda0e20e7c66258f6"
+    },
+    "ft-mistral": {
+      "canonical_branch": "ft-mistral-warden-omen-v2",
+      "canonical_old_sha": "3a5346575c57",
+      "canonical_new_sha": "a76695f6f4be",
+      "canonical_bundle_sha256": "f2e6730151cd994525f37d6c84ac8405aaa1242f592b54244bbaff3207fe4d4c",
+      "brev_ready_branch": "ft-mistral-brev-ready",
+      "brev_ready_old_sha": "9ed48aacac8a",
+      "brev_ready_new_sha": "87247cd6d471",
+      "brev_ready_bundle_sha256": "b0bf2de5e832352bd4e4febdab7a567c30c9f9fc76b1ef836e34aa8709fdb9f8"
+    },
+    "ft-gemma": {
+      "canonical_branch": "ft-gemma-warden-omen-v2",
+      "canonical_old_sha": "6e8571d026cb",
+      "canonical_new_sha": "02aa4b3a6b08",
+      "canonical_bundle_sha256": "61b20fb938a23b6573f80930e6ac93ff40b003ff02c90828fecfb8d847b5d9dc",
+      "brev_ready_branch": "ft-gemma-brev-ready",
+      "brev_ready_old_sha": "21cdb659d9f1",
+      "brev_ready_new_sha": "ec084f484233",
+      "brev_ready_bundle_sha256": "4aa970017220c369e19818dd603e04f05bc8be07f0d3f760bd3aeb02c0b330d4"
+    },
+    "ft-gpt-oss": {
+      "canonical_branch": "ft-gpt-oss-warden-omen-v2",
+      "canonical_old_sha": "37503118a615",
+      "canonical_new_sha": "4f88e95c22ec",
+      "canonical_bundle_sha256": "b3e0f6ab6426fa26b7e9fac5c3f54856c891fc91a9b304a243bde617cf0191c9",
+      "brev_ready_branch": "ft-gpt-oss-brev-ready",
+      "brev_ready_old_sha": "b8841d1a4967",
+      "brev_ready_new_sha": "3f77ca0c69d8",
+      "brev_ready_bundle_sha256": "4512237a1ec1fa3a68670b44c18c06c062b76f76cd9b163384d97cbdedf38cca"
+    },
+    "ft-inkling": {
+      "canonical_branch": "ft-inkling-warden-omen-v2",
+      "canonical_old_sha": "861c72896b40",
+      "canonical_new_sha": "93955d9339cb",
+      "canonical_bundle_sha256": "38ace9a611dd38bf67f0563339fbd06f5731c584c77de9074149150bdc738570",
+      "brev_ready_branch": "ft-inkling-brev-ready",
+      "brev_ready_old_sha": "26eea002a8d6",
+      "brev_ready_new_sha": "a8e8229e976b",
+      "brev_ready_bundle_sha256": "33ba9d5736230f9059cf5611cefedffc16335cb760a32d2ed40be527d570baf7"
+    },
+    "ft-nemotron": {
+      "canonical_branch": "ft-nemotron-warden-omen-v2",
+      "canonical_old_sha": "8a172484585c",
+      "canonical_new_sha": "043f7e16df1f",
+      "canonical_bundle_sha256": "b867eab0f9d9fcb7aca2e1b4d4ea91592a86259780dc161db2dff219253635ba",
+      "brev_ready_branch": "ft-nemotron-brev-ready",
+      "brev_ready_old_sha": "bf2cc522a472",
+      "brev_ready_new_sha": "69783a825510",
+      "brev_ready_bundle_sha256": "a42ed4d6402efbeedf625b67a526948e967cf55d8ea37f5353b3e234dfde02ea"
+    }
+  },
+  "ancestry_matrix": {
+    "opt-hf-qwen3-full100-pilot": {
+      "track": "opt-hf",
+      "sha": "9e37c0acd934",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "4d961870b6b7",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "4d961870b6b7",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-hf-brev-ready": {
+      "track": "opt-hf",
+      "sha": "d6875a51c3eb",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "4d961870b6b7",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "4d961870b6b7",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-meta-v3-pilot": {
+      "track": "opt-meta",
+      "sha": "544872ce72d2",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "bd0b1877ede0",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "ec45638ae9cc",
+          "is_ancestor": true
+        },
+        "benchmarks/wave14_sm90_canary_4096x1.json": {
+          "head_commit": "ec45638ae9cc",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-meta-brev-ready": {
+      "track": "opt-meta",
+      "sha": "459f7c31c9c7",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "bd0b1877ede0",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "ec45638ae9cc",
+          "is_ancestor": true
+        },
+        "benchmarks/wave14_sm90_canary_4096x1.json": {
+          "head_commit": "ec45638ae9cc",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-inkling-gpu-sft-v2": {
+      "track": "opt-inkling",
+      "sha": "3199377e7299",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "2417b87c27d2",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "5255aa24df2e",
+          "is_ancestor": true
+        },
+        "benchmarks/wave14_sm90_canary_4096x1.json": {
+          "head_commit": "5255aa24df2e",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-inkling-brev-ready": {
+      "track": "opt-inkling",
+      "sha": "2feb6bd97412",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "2417b87c27d2",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "5255aa24df2e",
+          "is_ancestor": true
+        },
+        "benchmarks/wave14_sm90_canary_4096x1.json": {
+          "head_commit": "5255aa24df2e",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-nemotron-gpu-ssd-pilot": {
+      "track": "opt-nemotron",
+      "sha": "5a7bc68d13d3",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "fc79e2e8bb91",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "e9ed2d48a3b1",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-nemotron-brev-ready": {
+      "track": "opt-nemotron",
+      "sha": "a44c4973fb53",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "fc79e2e8bb91",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "e9ed2d48a3b1",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-mistral-stacked": {
+      "track": "opt-mistral",
+      "sha": "15f785bf7aa1",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "181f163653b8",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "181f163653b8",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-mistral-brev-ready": {
+      "track": "opt-mistral",
+      "sha": "3cc550b67133",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "181f163653b8",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "181f163653b8",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-gpt-oss-stacked": {
+      "track": "opt-gpt-oss",
+      "sha": "efcc1499a6e3",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "e81537d9d473",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "e81537d9d473",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-gpt-oss-brev-ready": {
+      "track": "opt-gpt-oss",
+      "sha": "c57f776b782c",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "e81537d9d473",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "e81537d9d473",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-gemma-stacked": {
+      "track": "opt-gemma",
+      "sha": "249bc6cbaf5c",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "3daf87db3036",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "3daf87db3036",
+          "is_ancestor": true
+        }
+      }
+    },
+    "opt-gemma-brev-ready": {
+      "track": "opt-gemma",
+      "sha": "91405bc1e4b7",
+      "receipts": {
+        "benchmarks/result.json": {
+          "head_commit": "3daf87db3036",
+          "is_ancestor": true
+        },
+        "benchmarks/hastega_cpu_result.json": {
+          "head_commit": "3daf87db3036",
+          "is_ancestor": true
+        }
+      }
+    }
+  },
+  "gates": {
+    "post_cloud_canonical_errors": 0,
+    "post_cloud_canonical_warnings": 3,
+    "post_cloud_brev_errors": 0,
+    "post_cloud_brev_warnings": 3,
+    "cold_judge_passed": 28,
+    "cold_judge_total": 28,
+    "cold_judge_findings": 0,
+    "bundles_verified": 28
+  },
+  "bundles": {
+    "opt-hf-qwen3-full100-pilot": {
+      "old_sha": "170a72863754",
+      "new_sha": "9e37c0acd934",
+      "size_bytes": 579369,
+      "sha256": "28cf616591bdeb6989fd46c23365afae84dd0cd6e838d8bdf19e96a937c78e21",
+      "fast_forward": true
+    },
+    "opt-hf-brev-ready": {
+      "old_sha": "4d961870b6b7",
+      "new_sha": "d6875a51c3eb",
+      "size_bytes": 8594,
+      "sha256": "7db0e843c7982229bfb3b0c8c5096b826bed328488700257a065a29cd890cdba",
+      "fast_forward": true
+    },
+    "opt-meta-v3-pilot": {
+      "old_sha": "c84bb61c0493",
+      "new_sha": "544872ce72d2",
+      "size_bytes": 799476,
+      "sha256": "8fe2988b0d9de2d617b226646f3f0c8383d0bc5188030f8f0e3d89f09881d9a8",
+      "fast_forward": true
+    },
+    "opt-meta-brev-ready": {
+      "old_sha": "ec45638ae9cc",
+      "new_sha": "459f7c31c9c7",
+      "size_bytes": 10550,
+      "sha256": "071bbb9e79812b5bb8f90b8006de887dc668a71a388d0da1ee6ba168fcea8b90",
+      "fast_forward": true
+    },
+    "opt-inkling-gpu-sft-v2": {
+      "old_sha": "1c76e358dae3",
+      "new_sha": "3199377e7299",
+      "size_bytes": 789825,
+      "sha256": "93ec9462fb6e6f8f4711d0a6694838b1b01cb6ec2ed89f1dca084ab57b18da36",
+      "fast_forward": true
+    },
+    "opt-inkling-brev-ready": {
+      "old_sha": "5255aa24df2e",
+      "new_sha": "2feb6bd97412",
+      "size_bytes": 10327,
+      "sha256": "1181cf1d9826e1f28393c30d78489c9db23f7430e3e67075b963adefedf78fa1",
+      "fast_forward": true
+    },
+    "opt-nemotron-gpu-ssd-pilot": {
+      "old_sha": "298d9d00cf96",
+      "new_sha": "5a7bc68d13d3",
+      "size_bytes": 691600,
+      "sha256": "9fdc5d0dfecc66cce8739d1c92af98edef1d91c22b232f12e6bf113d11da9da2",
+      "fast_forward": true
+    },
+    "opt-nemotron-brev-ready": {
+      "old_sha": "e9ed2d48a3b1",
+      "new_sha": "a44c4973fb53",
+      "size_bytes": 13260,
+      "sha256": "428303fcf530bf62236e81436859c37c1009cee2c5cbef70056443ebb3630c7d",
+      "fast_forward": true
+    },
+    "opt-mistral-stacked": {
+      "old_sha": "dbf0f866ddb2",
+      "new_sha": "15f785bf7aa1",
+      "size_bytes": 785895,
+      "sha256": "6b6a15ed3ff437b2e0368d40b77c4d1ccdbd4757383fc184d6833cd3e1d6222b",
+      "fast_forward": true
+    },
+    "opt-mistral-brev-ready": {
+      "old_sha": "181f163653b8",
+      "new_sha": "3cc550b67133",
+      "size_bytes": 16790,
+      "sha256": "768e5ef6341f4e16c96e834084f321034fd21de0ec904aac17b79c10a4123f50",
+      "fast_forward": true
+    },
+    "opt-gpt-oss-stacked": {
+      "old_sha": "6fd7e375c0c4",
+      "new_sha": "efcc1499a6e3",
+      "size_bytes": 797770,
+      "sha256": "1f1fb723add1db88026877271e1f713452473d864392429e391243bedfbb979a",
+      "fast_forward": true
+    },
+    "opt-gpt-oss-brev-ready": {
+      "old_sha": "e81537d9d473",
+      "new_sha": "c57f776b782c",
+      "size_bytes": 23248,
+      "sha256": "f7249938a0946896bc13f9237133b638667b280635f3689e632425b5205f0811",
+      "fast_forward": true
+    },
+    "opt-gemma-stacked": {
+      "old_sha": "b359012856ab",
+      "new_sha": "249bc6cbaf5c",
+      "size_bytes": 806620,
+      "sha256": "00fabdac04df8f8a82e9b3d25de6c879398865caa95b6237ca1800d76ce4fa20",
+      "fast_forward": true
+    },
+    "opt-gemma-brev-ready": {
+      "old_sha": "3daf87db3036",
+      "new_sha": "91405bc1e4b7",
+      "size_bytes": 18570,
+      "sha256": "d966791d68443a3fdfc6ddc26c40d7c7dae597e5052aede5f4ea465bfebbed6d",
+      "fast_forward": true
+    },
+    "ft-hf-warden-omen-v2": {
+      "old_sha": "4db505989089",
+      "new_sha": "e1fb6a48f54d",
+      "size_bytes": 6081,
+      "sha256": "a0bec6389912bebb44dbbdbb773349a569d5476c49f1cc64aa04d46fc8f7b5ed",
+      "fast_forward": true
+    },
+    "ft-hf-brev-ready": {
+      "old_sha": "1828cc6c78dc",
+      "new_sha": "65630556239d",
+      "size_bytes": 6069,
+      "sha256": "41b4759c950d50749f4e2c341ec391532763f81f2c1f04a3ed87de23cff35e15",
+      "fast_forward": true
+    },
+    "ft-meta-warden-omen-v2": {
+      "old_sha": "87ee81897890",
+      "new_sha": "7248ec47a90c",
+      "size_bytes": 1156,
+      "sha256": "9890fe718dfb3877daff32c6b409b8a953c59c8f46371684d797c513866acb3b",
+      "fast_forward": true
+    },
+    "ft-meta-brev-ready": {
+      "old_sha": "82484e167f85",
+      "new_sha": "c4173902d13c",
+      "size_bytes": 1161,
+      "sha256": "15aa4d082f83055d2a160af168b1c506e84f260f00ff0e5eda0e20e7c66258f6",
+      "fast_forward": true
+    },
+    "ft-mistral-warden-omen-v2": {
+      "old_sha": "3a5346575c57",
+      "new_sha": "a76695f6f4be",
+      "size_bytes": 1495,
+      "sha256": "f2e6730151cd994525f37d6c84ac8405aaa1242f592b54244bbaff3207fe4d4c",
+      "fast_forward": true
+    },
+    "ft-mistral-brev-ready": {
+      "old_sha": "9ed48aacac8a",
+      "new_sha": "87247cd6d471",
+      "size_bytes": 1484,
+      "sha256": "b0bf2de5e832352bd4e4febdab7a567c30c9f9fc76b1ef836e34aa8709fdb9f8",
+      "fast_forward": true
+    },
+    "ft-gemma-warden-omen-v2": {
+      "old_sha": "6e8571d026cb",
+      "new_sha": "02aa4b3a6b08",
+      "size_bytes": 1075,
+      "sha256": "61b20fb938a23b6573f80930e6ac93ff40b003ff02c90828fecfb8d847b5d9dc",
+      "fast_forward": true
+    },
+    "ft-gemma-brev-ready": {
+      "old_sha": "21cdb659d9f1",
+      "new_sha": "ec084f484233",
+      "size_bytes": 1065,
+      "sha256": "4aa970017220c369e19818dd603e04f05bc8be07f0d3f760bd3aeb02c0b330d4",
+      "fast_forward": true
+    },
+    "ft-gpt-oss-warden-omen-v2": {
+      "old_sha": "37503118a615",
+      "new_sha": "4f88e95c22ec",
+      "size_bytes": 4726,
+      "sha256": "b3e0f6ab6426fa26b7e9fac5c3f54856c891fc91a9b304a243bde617cf0191c9",
+      "fast_forward": true
+    },
+    "ft-gpt-oss-brev-ready": {
+      "old_sha": "b8841d1a4967",
+      "new_sha": "3f77ca0c69d8",
+      "size_bytes": 4715,
+      "sha256": "4512237a1ec1fa3a68670b44c18c06c062b76f76cd9b163384d97cbdedf38cca",
+      "fast_forward": true
+    },
+    "ft-inkling-warden-omen-v2": {
+      "old_sha": "861c72896b40",
+      "new_sha": "93955d9339cb",
+      "size_bytes": 14349,
+      "sha256": "38ace9a611dd38bf67f0563339fbd06f5731c584c77de9074149150bdc738570",
+      "fast_forward": true
+    },
+    "ft-inkling-brev-ready": {
+      "old_sha": "26eea002a8d6",
+      "new_sha": "a8e8229e976b",
+      "size_bytes": 14324,
+      "sha256": "33ba9d5736230f9059cf5611cefedffc16335cb760a32d2ed40be527d570baf7",
+      "fast_forward": true
+    },
+    "ft-nemotron-warden-omen-v2": {
+      "old_sha": "8a172484585c",
+      "new_sha": "043f7e16df1f",
+      "size_bytes": 14392,
+      "sha256": "b867eab0f9d9fcb7aca2e1b4d4ea91592a86259780dc161db2dff219253635ba",
+      "fast_forward": true
+    },
+    "ft-nemotron-brev-ready": {
+      "old_sha": "bf2cc522a472",
+      "new_sha": "69783a825510",
+      "size_bytes": 14351,
+      "sha256": "a42ed4d6402efbeedf625b67a526948e967cf55d8ea37f5353b3e234dfde02ea",
+      "fast_forward": true
+    }
+  }
+}

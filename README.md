@@ -11,7 +11,7 @@ This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/4db7056a-1655-44a2-9f39-45bdbbdbdda6).
+View the live showcase at [Field Notes on Halo](https://github.com/DevMortimer/warden-on-halo).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.
@@ -40,7 +40,7 @@ VITE_HALO_PLAYGROUND_URL=https://playground.example npm run build
 
 ## Data
 
-Every number comes from `src/data/fixtures.json` (239 receipts, each with the sha256 of its source file), `src/data/playground.json` and `src/data/results.json`. Regenerate them from the measured artifacts with the script below. It recomputes the sha256 of every source file a receipt names and stops if one does not match. The seven fine-tuning results are read from their submission branches in the Halo fork next to this checkout, without switching its branch; a source named `BRANCH:PATH` is a file on that branch. The seven optimization results are read the same way, each from the one branch that is judged. On the board, banked means an official run on a judged branch, and pilot means newer work that is not judged; a pilot shows a number only when a receipt backs it.
+Every number comes from `src/data/fixtures.json` (254 receipts, each with the sha256 of its source file), `src/data/playground.json` and `src/data/results.json`. Regenerate them from the measured artifacts with the script below. It recomputes the sha256 of every source file a receipt names and stops if one does not match. The seven fine-tuning results are read from their submission branches in the Halo fork next to this checkout, without switching its branch; a source named `BRANCH:PATH` is a file on that branch. The seven optimization results are read the same way, each from the one branch that is judged. On the board, banked means an official run on a judged branch, and pilot means newer work that is not judged; a pilot shows a number only when a receipt backs it.
 
 The same script copies the source files behind the 14 judged entries, and behind the receipts the four comparisons and notes 006 to 021 quote, byte for byte into `public/receipts`, each named by the first 16 hex digits of its sha256. "Audit a random receipt" on the home page, and "Verify SHA-256" on a comparison, on an entry, under the figure of notes 006 to 021, or in a receipt, fetch one of those files, hash it in the browser with WebCrypto and show the recorded and the computed digest. A file over 256 KiB, or one that holds a local path, an email address, a token, the editor address of this page or an em or en dash, is left out, so its receipt has no verify button. One file is served although it holds email-shaped text: the result file of note 012 records the tests and answers of an email masking task, and its 7 addresses are made up. The script names it by its sha256, so any other byte brings the scan back.
 

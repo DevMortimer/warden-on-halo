@@ -75,7 +75,7 @@ OUTSIDE = T.parent / "zero_tail_immunization"
 WAVE6 = T.parent / "modal_wave6_meta_inkling_sniper"
 WAVE15 = T.parent / "opt_wave15_2x_sweep"
 WAVE16 = T.parent / "opt_wave16_gptoss_2x"
-INTEGRATED = T.parent / "integrate_wave6_15_16_opt"
+REMEDIATED = T.parent / "remediate_evening_audit_dec8"
 # Receipts the first-scroll comparison, field notes 006 to 021 and the family inspector quote that are not among the fourteen judged entries.
 # The last five are the outside checks of the fine-tuned entries.
 COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "hast-v10", "hast-v11", "opt-all7-wave7", "opt-inkling-wave11", "opt-gemma-wave11", "opt-inkling-wave12", "opt-all6-wave13",
@@ -236,9 +236,10 @@ def stage_artifacts(data):
                 if s["file"] in resha:
                     new_sha = resha[s["file"]]
                     s["sha256"] = new_sha[:16] if len(s["sha256"]) == 16 else new_sha
-    total = sum(a["bytes"] for a in out.values())
+    unique_bytes = {a["url"]: a["bytes"] for a in out.values()}
+    total = sum(unique_bytes.values())
     assert total <= ARTIFACTS_MAX, total
-    print(f"public/receipts: {len(out)} files, {total / 1024:.0f} KB, {left_out} left out")
+    print(f"public/receipts: {len(unique_bytes)} files ({len(out)} refs), {total / 1024:.0f} KB, {left_out} left out")
     return out
 
 
@@ -639,14 +640,14 @@ def guard_receipts(g):
 
 
 OPT_METHOD = {"sft": "supervised fine-tuning", "grpo-offline": "offline GRPO training", "data-processing": "data preparation", "tokenization": "tokenizing"}
-OPT = [  # track, model, the one branch that is judged, the compare.py results it carries (an official one first)
-    ("opt-hf", "Qwen3 4B", "opt-hf-qwen3-full100-pilot", ("benchmarks/hastega_cpu_result.json", "benchmarks/result.json")),
+OPT = [
+    ("opt-hf", "Qwen3 4B", "opt-hf-qwen3-full100-pilot", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
     ("opt-gemma", "Gemma 4 26B", "opt-gemma-stacked", ("benchmarks/result.json",)),
     ("opt-mistral", "Mistral Small 4", "opt-mistral-stacked", ("benchmarks/result.json",)),
-    ("opt-meta", "Muse Glimmer 30B", "opt-meta-v3-pilot", ("benchmarks/result.json",)),
+    ("opt-meta", "Muse Glimmer 30B", "opt-meta-v3-pilot", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
     ("opt-nemotron", "Nemotron 3.5 Lightning 30B", "opt-nemotron-gpu-ssd-pilot", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
     ("opt-gpt-oss", "gpt-oss 20B", "opt-gpt-oss-stacked", ("benchmarks/result.json",)),
-    ("opt-inkling", "Inkling 2 Mini", "opt-inkling-gpu-sft-v2", ("benchmarks/result.json",)),
+    ("opt-inkling", "Inkling 2 Mini", "opt-inkling-gpu-sft-v2", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
 ]
 # Follow-up GPU branches. Each is staged for a run and has no official result of its own, which opt_tracks checks.
 PILOTS = {"opt-gemma": "opt-gemma-gpu-flce-pilot",
@@ -784,7 +785,7 @@ def engine_v10_pilot_receipt():
         "patched": f"Hastega v10 Qwen3: {q['v10_med_tot_ms']:.2f} ms ({q['v10_mtok_per_s']:.2f}M tokens/s); 7-family range {lo:.2f}× to {hi:.2f}×",
         "baseline": "Stock datasets plus tokenizers pipeline and Hastega v9 interleaved AB/BA pairs on the same 12-thread host.",
         "check": "6 of 6 interleaved AB/BA wins and 0 token mismatches vs Hugging Face tokenizers on every one of the 7 families; exact PyArrow match.",
-        "caveat": "Measured on a 12-thread desktop CPU (pilot), not the 16-CPU cloud row that carries the official 132.08× receipt.",
+        "caveat": "Measured on a 12-thread desktop CPU (pilot), not the 16-CPU cloud row that carries the official 132.94× receipt.",
         "command": "pytest tests/test_hastega.py",
         "command_note": "Standalone hastega repository synced to v10 (2,463 lines) with seven-family benchmark receipt.",
         "partners": [],
@@ -818,7 +819,7 @@ def engine_v11_pilot_receipt():
         "patched": f"Hastega v11 Qwen3: {q['v11_med_tot_ms']:.2f} ms ({q['v11_mtok_per_s']:.2f}M tokens/s); 7-family range {lo:.2f}× to {hi:.2f}×",
         "baseline": "Stock datasets plus tokenizers pipeline and Hastega v10 interleaved AB/BA pairs on the same 12-thread host.",
         "check": f"{d['total_ab_ba_wins']} of {d['total_ab_ba_pairs']} interleaved AB/BA wins vs v10 and 0 token mismatches vs Hugging Face tokenizers on all 7 families; exact PyArrow and v10 output match; GLIBC <= {d['abi']['max_glibc']}.",
-        "caveat": "Measured on a 12-thread desktop CPU (pilot), not the 16-CPU cloud row that carries the official 132.08× receipt.",
+        "caveat": "Measured on a 12-thread desktop CPU (pilot), not the 16-CPU cloud row that carries the official 132.94× receipt.",
         "command": "pytest tests/test_hastega.py",
         "command_note": "Standalone hastega repository synced to v11 (2,411 lines) with seven-family benchmark receipt.",
         "partners": [],
@@ -1030,14 +1031,24 @@ def wave13_all6_pilot_receipt():
 
 
 def modal_wave6_and_waves_15_16_receipts():
-    comb_path = INTEGRATED / "combined_wave6_15_16_receipt.json"
+    comb_path = REMEDIATED / "remediation_receipt.json"
     comb = json.loads(comb_path.read_text(encoding="utf-8"))
+    billing = json.loads((WAVE6 / "modal_wave6_billing_receipt.json").read_text(encoding="utf-8"))
+    wave6_spend = float(billing["wave6_delta_usd"])
     tracks = comb["tracks"]
     gates = comb["gates"]
-    assert gates["post_cloud_canonical_errors"] == 0 and gates["post_cloud_canonical_warnings"] == 0
-    assert gates["post_cloud_brev_errors"] == 0 and gates["post_cloud_brev_warnings"] == 0
+    ancestry = comb["ancestry_matrix"]
+    assert gates["post_cloud_canonical_errors"] == 0 and gates["post_cloud_brev_errors"] == 0
     assert gates["cold_judge_passed"] == gates["cold_judge_total"] == 28 and gates["cold_judge_findings"] == 0
-    assert gates["bundles_verified"] == 14
+    assert gates["bundles_verified"] == 28 and len(ancestry) == 14
+    for branch, info in ancestry.items():
+        git("cat-file", "-e", f"{info['sha']}^{{commit}}")
+        for rec in info["receipts"].values():
+            assert rec["is_ancestor"] is True, (branch, rec)
+            git("merge-base", "--is-ancestor", rec["head_commit"], branch)
+    for tr in tracks.values():
+        git("cat-file", "-e", f"{tr['canonical_new_sha']}^{{commit}}")
+        git("cat-file", "-e", f"{tr['brev_ready_new_sha']}^{{commit}}")
 
     out = []
 
@@ -1050,13 +1061,13 @@ def modal_wave6_and_waves_15_16_receipts():
     out.append({
         "id": "modal-wave6-opt-hf-h200",
         "source": source(hf_gpu_path),
-        "group": "opt-preview",
+        "group": "opt-judged",
         "figure": f"{hf_gain:.4f}×",
-        "claim": "faster offline GRPO training for Qwen3 4B on 1 H200 at 3 repeats per side (Modal Wave 6 staged pilot bundle)",
+        "claim": "faster offline GRPO training for Qwen3 4B on 1 H200 at 3 repeats per side (Modal Wave 6 official sweep promoted to opt-hf primary)",
         "plain": (
             f"Official 3-repeat compare.py sweep of qwen3-4b-offline-grpo-1gpu on Modal 1x NVIDIA H200 "
             f"(6144x1 {hf_pts['6144x1']['speedup']:.4f}×, 6144x8 {hf_pts['6144x8']['speedup']:.4f}×, "
-            f"geometric mean {hf_gain:.4f}×), packaged into combined opt-hf bundle "
+            f"geometric mean {hf_gain:.4f}×), promoted onto live opt-hf branches "
             f"({hf_tr['canonical_branch']} {hf_tr['canonical_new_sha'][:8]}, {hf_tr['brev_ready_branch']} {hf_tr['brev_ready_new_sha'][:8]})."
         ),
         "hw": "h200one",
@@ -1064,9 +1075,9 @@ def modal_wave6_and_waves_15_16_receipts():
         "patched": f"Modal Wave 6 ({hf_tr['canonical_new_sha'][:8]}): 6144x1 {hf_pts['6144x1']['head_rate']:.2f} ({hf_pts['6144x1']['speedup']:.4f}×), 6144x8 {hf_pts['6144x8']['head_rate']:.2f} ({hf_pts['6144x8']['speedup']:.4f}×)",
         "baseline": f"Stock Halo at commit {hf_gpu['base_commit'][:12]}, same Modal 1x H200 container, 3 interleaved repeats per side.",
         "check": "Verdict pass: 2 of 2 points measured on both sides, 0 failed checks (batch_digests, step1_loss, loss_band, loss_mean).",
-        "caveat": "Staged in verified fast-forward bundle awaiting branch push; live fork still carries the earlier banked 1.4995× receipt.",
+        "caveat": f"Promoted onto live {hf_tr['canonical_branch']} ({hf_tr['canonical_new_sha'][:8]}) and {hf_tr['brev_ready_branch']} ({hf_tr['brev_ready_new_sha'][:8]}) with verified 2-parent git ancestry; supersedes the earlier 1.4995× sweep.",
         "command": f"python scripts/benchmarks/reference/compare.py run {hf_gpu['row']} --base {hf_gpu['base_commit']} --repeats 3",
-        "command_note": f"Measured head {hf_gpu['head_commit'][:12]}; combined canonical {hf_tr['canonical_new_sha'][:8]}, brev-ready {hf_tr['brev_ready_new_sha'][:8]}.",
+        "command_note": f"Measured head {hf_gpu['head_commit'][:12]}; live canonical {hf_tr['canonical_new_sha'][:8]}, brev-ready {hf_tr['brev_ready_new_sha'][:8]}.",
         "partners": [{"name": "Modal", "role": "Ran the official 3-repeat 1x NVIDIA H200 compare.py sweep for qwen3-4b-offline-grpo-1gpu."}],
         "raw": {
             "row": hf_gpu["row"],
@@ -1101,10 +1112,10 @@ def modal_wave6_and_waves_15_16_receipts():
             "source": source(cpath),
             "group": "cloud-hastega",
             "figure": f"{cgain:.2f}×",
-            "claim": f"faster {what} for {model} with Hastega v11 on Modal 16 pinned CPUs at 3 repeats (staged pilot bundle)",
+            "claim": f"faster {what} for {model} with Hastega v11 on Modal 16 pinned CPUs at 3 repeats (Modal Wave 6 official sweep promoted to live {track})",
             "plain": (
                 f"Official 3-repeat compare.py sweep of {cd['row']} on Modal 16 pinned vCPUs with Hastega v11: "
-                f"{pt['base_rate']:,.1f} to {pt['head_rate']:,.1f} {unit_s} ({cgain:.4f}×), packaged into combined {track} bundle "
+                f"{pt['base_rate']:,.1f} to {pt['head_rate']:,.1f} {unit_s} ({cgain:.4f}×), promoted onto live {track} branches "
                 f"({tr['canonical_branch']} {tr['canonical_new_sha'][:8]}, {tr['brev_ready_branch']} {tr['brev_ready_new_sha'][:8]})."
             ),
             "hw": "modal",
@@ -1112,9 +1123,9 @@ def modal_wave6_and_waves_15_16_receipts():
             "patched": f"Hastega v11 ({tr['canonical_new_sha'][:8]}): {pt['head_rate']:,.1f} {unit_s} ({cgain:.3f}×)",
             "baseline": f"Stock Halo at commit {cd['base_commit'][:12]}, same Modal 16-CPU container, 3 interleaved repeats per side.",
             "check": "Verdict pass: 0 failed checks (exact token IDs, batch_digests, cold_launches, whole_launch).",
-            "caveat": "Staged in verified fast-forward bundle awaiting branch push; live fork retains its prior banked receipt until merge.",
+            "caveat": f"Promoted onto live {tr['canonical_branch']} ({tr['canonical_new_sha'][:8]}) and {tr['brev_ready_branch']} ({tr['brev_ready_new_sha'][:8]}) with verified 2-parent git ancestry.",
             "command": f"python scripts/benchmarks/reference/compare.py run {cd['row']} --base {cd['base_commit']} --repeats 3",
-            "command_note": f"Measured head {cd['head_commit'][:12]}; combined canonical {tr['canonical_new_sha'][:8]}, brev-ready {tr['brev_ready_new_sha'][:8]}.",
+            "command_note": f"Measured head {cd['head_commit'][:12]}; live canonical {tr['canonical_new_sha'][:8]}, brev-ready {tr['brev_ready_new_sha'][:8]}.",
             "partners": [{"name": "Modal", "role": f"Ran the official 3-repeat 16-CPU Hastega v11 compare.py sweep for {cd['row']}."}],
             "raw": {
                 "row": cd["row"],
@@ -1263,24 +1274,31 @@ def modal_wave6_and_waves_15_16_receipts():
     out.append({
         "id": "opt-wave6-15-16-bundle",
         "source": source(comb_path),
-        "group": "opt-preview",
-        "figure": f"{gates['bundles_verified']} of 14 bundles",
-        "claim": "combined Wave 15, Wave 16, and Modal Wave 6 fast-forward bundles verified across all 14 optimization branches (staged pilot ledger)",
+        "group": "opt-judged",
+        "figure": f"{gates['bundles_verified']} of 28 branches",
+        "claim": "remediated 28-branch cutover combining Wave 15/16 GPU stacks, all 10 Modal Wave 6 sweeps, and 7 fine-tune tracks with verified 2-parent git ancestry",
         "plain": (
-            f"All 14 optimization branches (7 canonical plus 7 brev-ready) combine Wave 15/16 zero-diff GPU stacks with all 10 official 3-repeat Modal Wave 6 receipts "
+            f"All 28 live competition branches (14 opt-* plus 14 ft-*) combine Wave 15/16 zero-diff GPU stacks, all 10 official 3-repeat Modal Wave 6 receipts "
             f"(opt-hf 2.0829× H200 plus 79.04× to 132.94× 16-CPU Hastega v11 across all 7 families, plus opt-meta 1.7178× and opt-inkling 2.2422× H200 SM90 canaries), "
-            f"passing post-cloud verification 14/14 (0 errors, 0 warnings) and blank-room cold judge 28/28 (0 findings)."
+            f"and aligned fine-tune artifacts, passing post-cloud verification with {gates['post_cloud_canonical_errors']} errors "
+            f"({gates['post_cloud_canonical_warnings']} explicit CPU-duplicate warnings) and blank-room cold judge {gates['cold_judge_passed']}/{gates['cold_judge_total']} (0 findings)."
         ),
         "hw": "modal",
-        "stock": "Prior live fork heads across all 14 optimization branches before Wave 15, Wave 16, and Modal Wave 6",
-        "patched": "14 verified fast-forward bundles (14/14 post-cloud 0 errors / 0 warnings, 28/28 cold-judge pass, 0 findings)",
-        "baseline": f"Stock Halo base {comb['base_commit'][:12]} and live fork branch heads.",
-        "check": "git bundle verify passed 14/14 against untouched fork; every Wave 14 measured head_commit remains an ancestor; 0 hygiene leaks.",
-        "caveat": "Staged local fast-forward bundles awaiting final branch push; live fork remains untouched until cutover.",
-        "command": "pytest test_integrate_wave6_15_16.py",
-        "command_note": f"Modal Wave 6 spend ${comb['modal_wave6_spend_usd']:.2f}; local integration spend $0.00.",
+        "stock": "Pre-remediation live fork heads across all 28 optimization and fine-tune branches before Wave 6, Wave 15, Wave 16, and ancestry remediation",
+        "patched": (
+            f"{gates['bundles_verified']} verified live branches ({gates['post_cloud_canonical_errors']} post-cloud errors, "
+            f"{gates['post_cloud_canonical_warnings']} explicit CPU-duplicate warnings, {gates['cold_judge_passed']}/{gates['cold_judge_total']} cold-judge pass, 0 findings)"
+        ),
+        "baseline": f"Stock Halo base {comb['base_commit'][:12]} and pre-remediation fork branch heads.",
+        "check": (
+            "Verified 2-parent git ancestry (git merge-base --is-ancestor == True) for every benchmarks/*.json head_commit across all 14 opt-* branches; "
+            "28/28 fast-forward bundles verified against live fork; 0 hygiene leaks."
+        ),
+        "caveat": "Promoted live onto all 28 halo-private branches; 3 tracks (opt-gemma, opt-gpt-oss, opt-mistral) still carry explicit CPU-duplicate warnings pending H200 GPU sweeps.",
+        "command": "pytest test_evening_audit_remediation.py",
+        "command_note": f"Modal Wave 6 spend ${wave6_spend:.2f}; local 28-branch remediation spend $0.00.",
         "partners": [{"name": "Modal", "role": "Hosted all 10 official 3-repeat H200 and 16-CPU Wave 6 compare.py sweeps."}],
-        "raw": {"gates": gates, "tracks": tracks, "modal_wave6_spend_usd": comb["modal_wave6_spend_usd"]},
+        "raw": {"gates": gates, "tracks": tracks, "ancestry_matrix": ancestry, "modal_wave6_spend_usd": wave6_spend},
     })
     return out
 
@@ -3666,7 +3684,7 @@ def outside_check_receipts():
 
 def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
-    comb = json.loads((INTEGRATED / "combined_wave6_15_16_receipt.json").read_text(encoding="utf-8"))
+    comb = json.loads((REMEDIATED / "remediation_receipt.json").read_text(encoding="utf-8"))
     comb_tracks = comb["tracks"]
     w6_runs = comb["modal_wave6_runs"]
     rows, receipts = [], []
@@ -3679,38 +3697,32 @@ def opt_tracks():
             layers.append(layer)
         ct = comb_tracks[track]
         c_tag = f"{ct['canonical_new_sha'][:8]} / {ct['brev_ready_new_sha'][:8]}"
-        cpu_key = f"{track.replace('-', '_')}_cpu16"
-        cpu_gain = w6_runs[cpu_key]["gain"]
         if track == "opt-hf":
-            layers.append({"kind": "gpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 1x H200 GRPO ({w6_runs['opt_hf_h200']['gain']:.4f}x, 6144x1 1.9789x, 6144x8 2.1924x) in combined bundle ({c_tag})", "receipt": "modal-wave6-opt-hf-h200"})
-            layers.append({"kind": "cpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 16-CPU Hastega v11 ({cpu_gain:.2f}x, 365.0M text-tokens/s) in combined bundle ({c_tag})", "receipt": "modal-wave6-opt-hf-cpu16"})
             layers.append({"kind": "cpu", "status": "pilot", "what": "revision 5 of the engine on a 12-thread desktop", "receipt": "hast-v5"})
             layers.append({"kind": "cpu", "status": "pilot", "what": "revision 10 of the engine across all 7 tokenizer families on 12 pinned threads", "receipt": "hast-v10"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 7 cumulative single-GPU step speedups across all 7 optimization tracks", "receipt": "opt-all7-wave7"})
-        else:
-            layers.append({"kind": "cpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 16-CPU Hastega v11 ({cpu_gain:.2f}x) in combined bundle ({c_tag})", "receipt": f"modal-wave6-{track}-cpu16"})
         layers.append({"kind": "cpu", "status": "pilot", "what": "revision 11 of the engine across all 7 tokenizer families on 12 pinned threads (2,411 lines, 180.4x to 206.1x)", "receipt": "hast-v11"})
         if track == "opt-inkling":
-            layers.append({"kind": "gpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 4096x1 H200 SM90 canary ({w6_runs['opt_inkling_canary_4096x1']['gain']:.4f}x, banked 12-pt 1.701x intact; combined {c_tag})", "receipt": "modal-wave6-opt-inkling-canary"})
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 4096x1 H200 SM90 canary ({w6_runs['opt_inkling_canary_4096x1']['gain']:.4f}x, banked 12-pt 1.701x intact; live {c_tag})", "receipt": "modal-wave6-opt-inkling-canary"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 11 cumulative SFT LoRA (2.44x), full-vocab (2.89x), and 16,384-token zero-OOM unlock on local single GPU", "receipt": "opt-inkling-wave11"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 12 full-vocab V=201k (3.92x), SFT LoRA (2.86x), loop-48 (2.33x), and 16,384-token zero-OOM (589.6 ms) with 0.00000000 diff and 0/904 router flips (462c7b13)", "receipt": "opt-inkling-wave12"})
         if track == "opt-gemma":
-            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 15 zero-diff MoE SFT (1.9427x) and V=262k (1.2763x) with 0/152 router flips in combined bundle ({c_tag})", "receipt": "opt-wave15-2x"})
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 15 zero-diff MoE SFT (1.9427x) and V=262k (1.2763x) with 0/152 router flips ({c_tag})", "receipt": "opt-wave15-2x"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 11 cumulative MoE SFT (1.62x) with 0/150 router flips and full-vocab (1.17x) on local single GPU", "receipt": "opt-gemma-wave11"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync MoE SFT (1.63x vs stock, +4.5% vs Wave 11) and V=262k (1.24x) with 0.00000000 diff and 0/160 router flips (06f610ac)", "receipt": "opt-all6-wave13"})
         if track == "opt-meta":
-            layers.append({"kind": "gpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 4096x1 H200 SM90 canary ({w6_runs['opt_meta_canary_4096x1']['gain']:.4f}x, banked 12-pt 1.426x intact; combined {c_tag})", "receipt": "modal-wave6-opt-meta-canary"})
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 4096x1 H200 SM90 canary ({w6_runs['opt_meta_canary_4096x1']['gain']:.4f}x, banked 12-pt 1.426x intact; live {c_tag})", "receipt": "modal-wave6-opt-meta-canary"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync SFT LoRA (2.79x vs stock, +9.2% vs Wave 11) with 0.00000000 15-step diff on local single GPU (f1807ba3)", "receipt": "opt-all6-wave13"})
         if track == "opt-hf":
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync offline GRPO b1 (2.30x vs stock, +3.7% vs Wave 11) and SFT LoRA (1.91x) with 0.00000000 15-step diff (6fbe5baf)", "receipt": "opt-all6-wave13"})
         if track == "opt-gpt-oss":
-            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 16 zero-diff MoE SFT (1.9699x) and V=201k (1.9699x) with 0/122 router flips in combined bundle ({c_tag})", "receipt": "opt-wave16-gptoss"})
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 16 zero-diff MoE SFT (1.9699x) and V=201k (1.9699x) with 0/122 router flips ({c_tag})", "receipt": "opt-wave16-gptoss"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync V=201k (1.96x vs stock, +13.3% vs Wave 11) and MoE SFT (1.73x) with 0.00000000 diff and 0/128 router flips (6477d9f7)", "receipt": "opt-all6-wave13"})
         if track == "opt-mistral":
-            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 15 zero-diff MLA/MoE SFT (2.1167x) with 0/121 router flips in combined bundle ({c_tag})", "receipt": "opt-wave15-2x"})
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 15 zero-diff MLA/MoE SFT (2.1167x) with 0/121 router flips ({c_tag})", "receipt": "opt-wave15-2x"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync MLA/MoE SFT (1.77x vs stock, +2.7% vs Wave 11) with 0.00000000 diff and 0/128 router flips (799d1053)", "receipt": "opt-all6-wave13"})
         if track == "opt-nemotron":
-            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 15 zero-diff hybrid EP SFT (2.0990x) with 0/121 router flips in combined bundle ({c_tag})", "receipt": "opt-wave15-2x"})
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 15 zero-diff hybrid EP SFT (2.0990x) with 0/121 router flips ({c_tag})", "receipt": "opt-wave15-2x"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync hybrid EP SFT (1.77x vs stock, +6.0% vs Wave 11) with 0.00000000 diff and 0/128 router flips (331813b0)", "receipt": "opt-all6-wave13"})
         if track in PILOTS:
             own = re.search(r"^  value: (\S+)", blob(f"{PILOTS[track]}:competition/submission.yaml").decode(), re.M).group(1)

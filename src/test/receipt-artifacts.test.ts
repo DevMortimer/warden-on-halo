@@ -34,6 +34,7 @@ const PUBLIC_RECEIPT_HYGIENE = new RegExp(
   [
     "guix-" + "direct",
     "/(?:Users|home)" + "/",
+    "lovable\\.dev/" + "projects/",
     "closes_" + "issue",
     "car" + "vel",
     "helms" + "man",
@@ -57,6 +58,7 @@ const SRC_HYGIENE = new RegExp(
     "guix-" + "direct",
     "/" + "Users/",
     "/" + "home/anon",
+    "lovable\\.dev/" + "projects/",
     "closes_" + "issue",
     "[Cc]ar" + "vel",
     "[Hh]elms" + "man",
@@ -73,13 +75,15 @@ afterEach(() => {
 
 describe("bundled source files", () => {
   it("ships exactly the files the data names, inside the size limits", () => {
+    const uniqueByUrl = [...new Map(ARTIFACTS.map((a) => [a.url, a])).values()];
     expect(readdirSync("public/receipts").sort()).toEqual(
-      ARTIFACTS.map((a) => a.url.replace("/receipts/", "")).sort(),
+      uniqueByUrl.map((a) => a.url.replace("/receipts/", "")).sort(),
     );
-    const sizes = ARTIFACTS.map((a) => read(a.url).length);
-    expect(sizes).toEqual(ARTIFACTS.map((a) => a.bytes));
-    // One file is served over the limit: the per-turn file every figure of note 021 is recounted from.
-    const over = ARTIFACTS.filter((a) => a.bytes > 262_144);
+    for (const a of ARTIFACTS) {
+      expect(read(a.url).length, a.url).toBe(a.bytes);
+    }
+    const sizes = uniqueByUrl.map((a) => read(a.url).length);
+    const over = uniqueByUrl.filter((a) => a.bytes > 262_144);
     expect(over.map((a) => a.url)).toEqual([FIXTURES.artifacts[GUARD_TURNS]!.url]);
     expect(sizes.reduce((sum, n) => sum + n, 0)).toBeLessThanOrEqual(5_000_000);
   });
@@ -437,6 +441,11 @@ describe("bundled source files", () => {
     ];
     expect(entries).toHaveLength(14);
     for (const id of entries) expect(bundledSource(id), id).toBeDefined();
+    for (const t of FIXTURES.opt_tracks) {
+      for (const l of t.layers) {
+        if (l.status === "banked" && l.receipt) expect(bundledSource(l.receipt), l.receipt).toBeDefined();
+      }
+    }
   });
 
   it("holds no local path, email address or em or en dash, but for the made-up inputs of one email masking task", () => {

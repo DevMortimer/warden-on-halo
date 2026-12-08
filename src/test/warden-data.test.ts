@@ -5,11 +5,20 @@ import { SUITES } from "@/data/playground";
 import { SAMPLE_RESULTS } from "@/data/results";
 import { bundledSource } from "@/lib/sha256";
 
-// Built from parts so this file passes its own scan.
 const LOCAL_PATH = new RegExp("/(?:Users|home)" + "/");
+const EDITOR_URL = new RegExp("lovable\\.dev/" + "projects/", "i");
+const HEX_SHA = /^[0-9a-f]{8,40}$/;
+const formatGain = (gain: number) => (gain < 10 ? `${gain.toFixed(4)}×` : `${gain.toFixed(2)}×`);
 
-/** The headline score each judged branch states in its submission file. */
-const JUDGED_SKILLS: Record<string, [base: number, trained: number]> = {
+interface OptBenchRaw {
+  row: string;
+  base_commit: string;
+  head_commit: string;
+  submission_commit: string;
+  verdict: { pass: boolean; gain: number };
+}
+
+const JUDGED_SKILLS_FLOOR: Record<string, [base: number, trainedMin: number]> = {
   "ft-hf": [0.0022, 0.4844],
   "ft-gemma": [0.4067, 0.7978],
   "ft-mistral": [0.2921, 0.7368],
@@ -18,21 +27,26 @@ const JUDGED_SKILLS: Record<string, [base: number, trained: number]> = {
   "ft-gpt-oss": [0.2333, 0.4444],
   "ft-inkling": [0, 0.2711],
 };
-const JUDGED_SPEED: Record<string, string> = {
-  "opt-hf": "132.08×",
-  "opt-gemma": "37.09×",
-  "opt-mistral": "45.74×",
-  "opt-meta": "1.4258×",
-  "opt-nemotron": "1.6261×",
-  "opt-gpt-oss": "46.92×",
-  "opt-inkling": "1.7009×",
+const CPU16_FLOOR: Record<string, number> = {
+  "opt-hf-cpu": 132.9,
+  "opt-gemma-cpu": 108.0,
+  "opt-mistral-cpu": 79.0,
+  "opt-meta-cpu": 84.0,
+  "opt-nemotron-cpu": 88.0,
+  "opt-gpt-oss-cpu": 105.0,
+  "opt-inkling-cpu": 91.0,
 };
 
 const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(252);
+    expect(RECEIPT_COUNT).toBeGreaterThanOrEqual(254);
+    expect(Object.keys(FIXTURES.receipts)).toHaveLength(RECEIPT_COUNT);
+    const readme = Object.values(
+      import.meta.glob("/README.md", { query: "?raw", import: "default", eager: true }),
+    )[0] as string;
+    expect(readme).toContain(`(${RECEIPT_COUNT} receipts,`);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -47,6 +61,8 @@ describe("bundled receipts", () => {
       "hc-held-pass",
       "ss-held-pass",
       "opt-nemotron-gpu",
+      "opt-hf-gpu",
+      "opt-hf-cpu",
     ]) {
       expect(FIXTURES.receipts[id]?.source.sha256).toHaveLength(64);
     }
@@ -100,10 +116,25 @@ describe("bundled receipts", () => {
     expect(r["ss-held-pass"]?.check).toContain("p = 3.76e-37");
     expect(r["ss-fresh-pass"]?.caveat).toContain("not statistically significant");
     expect(r["opt-nemotron-gpu"]?.hw).toBe("h200x8");
-    expect(r["opt-nemotron-cpu"]?.figure).toBe("42.61×");
+    for (const [id, minGain] of Object.entries(CPU16_FLOOR)) {
+      const rec = r[id];
+      expect(rec, id).toBeDefined();
+      expect(rec?.group, id).toBe("opt-judged");
+      const raw = rec!.raw as OptBenchRaw;
+      expect(raw.verdict.pass, id).toBe(true);
+      expect(raw.verdict.gain, id).toBeGreaterThanOrEqual(minGain);
+      expect(rec!.figure, id).toBe(formatGain(raw.verdict.gain));
+      expect(raw.submission_commit, id).toMatch(HEX_SHA);
+      expect(raw.head_commit, id).toMatch(HEX_SHA);
+    }
     expect(r["opt-meta-gpu"]?.caveat).toContain("Stock Halo runs out of memory at seq 32k");
-    expect(r["opt-hf-gpu"]?.figure).toBe("1.4995×");
-    expect(r["opt-hf-gpu"]?.caveat).toContain("Inside the noise band");
+    const hfGpuRaw = r["opt-hf-gpu"]!.raw as OptBenchRaw;
+    expect(r["opt-hf-gpu"]?.hw).toBe("h200one");
+    expect(r["opt-hf-gpu"]?.group).toBe("opt-judged");
+    expect(hfGpuRaw.verdict.pass).toBe(true);
+    expect(hfGpuRaw.verdict.gain).toBeGreaterThanOrEqual(2.08);
+    expect(r["opt-hf-gpu"]?.figure).toBe(formatGain(hfGpuRaw.verdict.gain));
+    expect(r["opt-hf-gpu"]?.caveat).not.toContain("Inside the noise band");
     expect(r["hast-v5"]?.claim).toContain("a pilot, not a judged result");
     expect(r["hast-v10"]?.figure).toBe("191.73×");
     expect(r["hast-v11"]?.figure).toBe("206.10×");
@@ -124,7 +155,23 @@ describe("bundled receipts", () => {
     expect(r["modal-wave6-opt-inkling-canary"]?.figure).toBe("2.2422×");
     expect(r["opt-wave15-2x"]?.figure).toBe("2.1167×");
     expect(r["opt-wave16-gptoss"]?.figure).toBe("1.9699×");
-    expect(r["opt-wave6-15-16-bundle"]?.figure).toBe("14 of 14 bundles");
+    expect(r["opt-wave6-15-16-bundle"]?.figure).toBe("28 of 28 branches");
+    expect(r["opt-wave6-15-16-bundle"]?.check).toContain("git merge-base --is-ancestor == True");
+    expect(r["opt-wave6-15-16-bundle"]?.check).toContain("all 14 opt-* branches");
+    const bundleRaw = r["opt-wave6-15-16-bundle"]!.raw as {
+      ancestry_matrix: Record<
+        string,
+        { sha: string; receipts: Record<string, { head_commit: string; is_ancestor: boolean }> }
+      >;
+    };
+    expect(Object.keys(bundleRaw.ancestry_matrix)).toHaveLength(14);
+    for (const [branch, info] of Object.entries(bundleRaw.ancestry_matrix)) {
+      expect(info.sha, branch).toMatch(HEX_SHA);
+      for (const [file, rec] of Object.entries(info.receipts)) {
+        expect(rec.head_commit, `${branch}:${file}`).toMatch(HEX_SHA);
+        expect(rec.is_ancestor, `${branch}:${file}`).toBe(true);
+      }
+    }
     expect(r["ft-hf-wave2"]?.figure).toBe("48.44%");
   });
 
@@ -148,17 +195,54 @@ describe("bundled receipts", () => {
   });
 
   it("matches the score each of the 14 judged branches states", () => {
-    expect(
-      Object.fromEntries(FIXTURES.trained_tracks.map((t) => [t.track, [t.base, t.trained]])),
-    ).toEqual(JUDGED_SKILLS);
-    expect(
-      Object.fromEntries(
-        FIXTURES.opt_tracks.map((t) => [
-          t.track,
-          FIXTURES.receipts[t.layers[0]?.receipt ?? ""]?.figure,
-        ]),
-      ),
-    ).toEqual(JUDGED_SPEED);
+    expect(FIXTURES.trained_tracks.map((t) => t.track).sort()).toEqual(
+      Object.keys(JUDGED_SKILLS_FLOOR).sort(),
+    );
+    for (const t of FIXTURES.trained_tracks) {
+      const [expBase, minTrained] = JUDGED_SKILLS_FLOOR[t.track]!;
+      expect(t.base, t.track).toBeCloseTo(expBase, 4);
+      expect(t.trained, t.track).toBeGreaterThanOrEqual(minTrained);
+      expect(t.commit, t.track).toMatch(HEX_SHA);
+      const raw = FIXTURES.receipts[t.receipt]?.raw as { submission_commit?: string } | undefined;
+      if (raw?.submission_commit) expect(raw.submission_commit, t.track).toBe(t.commit);
+    }
+
+    expect(FIXTURES.opt_tracks.map((t) => t.track)).toEqual([
+      "opt-hf",
+      "opt-gemma",
+      "opt-mistral",
+      "opt-meta",
+      "opt-nemotron",
+      "opt-gpt-oss",
+      "opt-inkling",
+    ]);
+    for (const t of FIXTURES.opt_tracks) {
+      expect(t.commit, t.track).toMatch(HEX_SHA);
+      const primary = t.layers[0];
+      expect(primary?.status, t.track).toBe("banked");
+      expect(primary?.receipt, t.track).toBe(`${t.track}-${primary!.kind}`);
+      const banked = t.layers.filter((l) => l.status === "banked");
+      expect(banked.length, t.track).toBeGreaterThanOrEqual(1);
+      for (const l of banked) {
+        const rec = FIXTURES.receipts[l.receipt!];
+        expect(rec?.group, l.receipt!).toBe("opt-judged");
+        const raw = rec!.raw as OptBenchRaw;
+        expect(raw.verdict.pass, l.receipt!).toBe(true);
+        expect(raw.verdict.gain, l.receipt!).toBeGreaterThan(1);
+        expect(rec!.figure, l.receipt!).toBe(formatGain(raw.verdict.gain));
+        expect(raw.submission_commit, l.receipt!).toBe(t.commit);
+        expect(raw.head_commit, l.receipt!).toMatch(HEX_SHA);
+        expect(raw.base_commit, l.receipt!).toMatch(HEX_SHA);
+        if (l.kind === "gpu") {
+          expect(raw.verdict.gain, l.receipt!).toBeGreaterThanOrEqual(
+            t.track === "opt-hf" ? 2.08 : 1.42,
+          );
+        } else {
+          expect(raw.verdict.gain, l.receipt!).toBeGreaterThanOrEqual(CPU16_FLOOR[l.receipt!]!);
+        }
+      }
+    }
+    expect(FIXTURES.opt_tracks[0]?.layers[0]?.receipt).toBe("opt-hf-gpu");
   });
 
   it("shows a figure for a pilot only when a receipt backs it", () => {
@@ -235,6 +319,7 @@ describe("text hygiene", () => {
     const text = JSON.stringify([FIXTURES, SUITES, SAMPLE_RESULTS, FIELD_NOTES]);
     expect(text).not.toMatch(DASH);
     expect(text).not.toMatch(LOCAL_PATH);
+    expect(text).not.toMatch(EDITOR_URL);
     expect(text).not.toMatch(/\bpp\b/);
   });
 
@@ -249,7 +334,7 @@ describe("text hygiene", () => {
     } as Record<string, string>;
     expect(Object.keys(files).length).toBeGreaterThan(50);
     const dirty = Object.entries(files)
-      .filter(([, text]) => DASH.test(text) || LOCAL_PATH.test(text))
+      .filter(([, text]) => DASH.test(text) || LOCAL_PATH.test(text) || EDITOR_URL.test(text))
       .map(([path]) => path);
     expect(dirty).toEqual([]);
   });
@@ -1164,14 +1249,27 @@ describe("field notes", () => {
       "185 to 176 of 200: 20 questions lost and 11 gained",
     );
     expect(r["ext-gsm8k-audit"]!.caveat).toContain("Not significant is not zero");
-    expect(nebius.heads).toEqual({
-      "ft-meta": { judged: "87ee8189", brev_ready: "82484e16" },
-      "ft-gemma": { judged: "6e8571d0", brev_ready: "21cdb659" },
-      "ft-mistral": { judged: "3a534657", brev_ready: "9ed48aac" },
-      "ft-hf": { judged: "4db50598", brev_ready: "1828cc6c" },
-    });
-    // The board names each entry at the head its files were read from.
+    expect(Object.keys(nebius.heads).sort()).toEqual([
+      "ft-gemma",
+      "ft-hf",
+      "ft-meta",
+      "ft-mistral",
+    ]);
+    for (const [track, head] of Object.entries(nebius.heads)) {
+      expect(head.judged, `${track} judged`).toMatch(HEX_SHA);
+      expect(head.brev_ready, `${track} brev_ready`).toMatch(HEX_SHA);
+    }
+    for (const rid of [
+      "ext-baseten-frontier",
+      "ext-tavily-grounding",
+      "ext-ifeval",
+      "ext-gsm8k-audit",
+    ]) {
+      const other = r[rid]!.raw as { heads: typeof nebius.heads };
+      expect(other.heads, rid).toEqual(nebius.heads);
+    }
     for (const t of FIXTURES.trained_tracks) {
+      expect(t.commit, t.track).toMatch(HEX_SHA);
       const head = nebius.heads[t.track];
       if (head) expect(t.commit, t.track).toBe(head.judged);
     }

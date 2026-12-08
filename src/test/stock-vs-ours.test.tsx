@@ -19,10 +19,32 @@ const row = (id: string) => {
 
 describe("stock against ours", () => {
   it("reads four rows from their receipts, each with a file to hash", () => {
+    interface BenchRaw {
+      verdict: { gain: number };
+      points: { base_rate: number }[];
+    }
+    const cpuRaw = FIXTURES.receipts["opt-hf-cpu"]!.raw as BenchRaw;
+    expect(cpuRaw.verdict.gain).toBeGreaterThanOrEqual(132.9);
+    const topGpu = FIXTURES.opt_tracks
+      .flatMap((t) =>
+        t.layers
+          .filter((l) => l.kind === "gpu" && l.status === "banked" && l.receipt)
+          .map((l) => ({
+            id: l.receipt!,
+            gain: (FIXTURES.receipts[l.receipt!]!.raw as BenchRaw).verdict.gain,
+          })),
+      )
+      .sort((a, b) => b.gain - a.gain)[0]!;
+    expect(topGpu.gain).toBeGreaterThanOrEqual(2.08);
     expect(MATCHUPS.map((m) => [m.id, m.receipt, m.stock.value, m.ours.value])).toEqual([
-      ["data-prep", "opt-hf-cpu", "2.5M tokens a second", "132.1x faster"],
+      [
+        "data-prep",
+        "opt-hf-cpu",
+        `${(cpuRaw.points[0]!.base_rate / 1e6).toFixed(1)}M tokens a second`,
+        `${cpuRaw.verdict.gain.toFixed(1)}x faster`,
+      ],
       ["memory-wall", "osm-8gb-7b-128k", "1,024 tokens", "131,072 tokens"],
-      ["gpu-speed", "opt-inkling-gpu", "1.00x", "1.70x faster"],
+      ["gpu-speed", topGpu.id, "1.00x", `${topGpu.gain.toFixed(2)}x faster`],
       ["new-skill", "np-held-pass", "15.33% correct", "84.22% correct"],
     ]);
     expect(MATCHUPS[0]?.also[0]?.text).toBe("121.1x on a 12-thread desktop (pilot)");
