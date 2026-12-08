@@ -341,7 +341,7 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 022, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+  it("lists notes 001 to 023, each with a headline and a visual, and a paper anchor where a paper exists", () => {
     expect(FIELD_NOTES.map((n) => n.no)).toEqual([
       "001",
       "002",
@@ -365,6 +365,7 @@ describe("field notes", () => {
       "020",
       "021",
       "022",
+      "023",
     ]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();

@@ -10,7 +10,7 @@ import { SiteBar, type BarLink } from "@/components/SiteBar";
 import { StockVsOurs } from "@/components/StockVsOurs";
 import { TraceScrubber } from "@/components/TraceScrubber";
 import { TrackBoard } from "@/components/TrackBoard";
-import { FIELD_NOTES, WRITINGS_URL } from "@/data/field-notes";
+import { FIELD_NOTES, SCOPED, WRITINGS_URL } from "@/data/field-notes";
 import { useParallax } from "@/hooks/use-parallax";
 
 const NEWEST = FIELD_NOTES[FIELD_NOTES.length - 1]!;
@@ -30,7 +30,7 @@ const RUNNING = Object.fromEntries(
 );
 const TITLE = "Field Notes on Halo - Ryan Joshua Z. Gapac";
 const DESCRIPTION =
-  "Twenty-two empirical discoveries on AI memory, reading speed, and honesty under pressure.";
+  "Twenty-three empirical discoveries on AI memory, reading speed, and honesty under pressure.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -81,7 +81,7 @@ function FieldNotesPage() {
             Field Notes on Halo
           </h1>
           <p className="mt-6 max-w-[54ch] text-lg leading-[1.6] text-quiet sm:text-xl">
-            Twenty-two surprising things we measured while pushing open AI models past their usual
+            Twenty-three surprising things we measured while pushing open AI models past their usual
             limits of memory, speed, and honesty.
           </p>
           <p className="mt-4 font-mono text-xs">
@@ -89,7 +89,7 @@ function FieldNotesPage() {
               href={`#note-${NEWEST.no}`}
               className="py-1 text-ink underline decoration-rule underline-offset-4 hover:text-cerulean"
             >
-              {`New, note ${NEWEST.no}: cutting 16 directions out of a fine-tune took away 85.2% of its drift, and the answers did not follow ->`}
+              {`New, note ${NEWEST.no}: our tests passed ${SCOPED.checks.hidden} answers that broke a rule, and live policy checks caught ${SCOPED.caught.scoped} of them ->`}
             </a>
           </p>
           <AuditBar />

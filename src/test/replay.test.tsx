@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { FieldNote } from "@/components/FieldNote";
 import { PRESETS, ReplayInspector } from "@/components/ReplayInspector";
-import { FIELD_NOTES, RETENTION, RETENTION_ID } from "@/data/field-notes";
+import { FIELD_NOTES, RETENTION, RETENTION_ID, SCOPED, SCOPED_ID } from "@/data/field-notes";
 import { FIXTURES } from "@/data/fixtures";
 import { EPISODES, type FactoryTrap, type GuardTurn, LIMIT_MS, SURE } from "@/data/replay";
 import { index, replay, search } from "@/lib/replay";
@@ -209,6 +209,75 @@ describe("replay box", () => {
     expect(note.scope).toContain("is not a model's score");
     expect(`${note.headline} ${note.summary} ${note.scope} ${note.implication}`).not.toMatch(
       /\bpp\b|[\u2013\u2014]|LoRA|null.space/i,
+    );
+  });
+
+  it("sets unit tests alone, every policy and scoped policies side by side from the result file of note 023, then a base model beside its fine-tune, and hands one recorded step to the replay under it", () => {
+    const file = FIXTURES.artifacts[FIXTURES.receipts[SCOPED_ID]!.source.file]!;
+    const served = JSON.parse(readFileSync(`public${file.url}`, "utf8"));
+    expect([SCOPED.checks.hidden, SCOPED.caught.scoped, SCOPED.alarms.scoped]).toEqual([
+      served.totals.verifier_passing_ground_truth_violations,
+      served.orthogonal_catch_lift.domain_scoped_wc_severe_6_unique_true_positive_catches,
+      served.arms.arm2_whitecircle_11policy_alone.domain_scoped_severe_6_alone
+        .vs_all_ground_truth_violations.fp,
+    ]);
+    const { container } = render(createElement(ReplayInspector));
+    const side = () => container.querySelector("[data-side-by-side]")!;
+    expect(side().getAttribute("data-side-by-side")).toBe("scope:all");
+    for (const figure of ["0 of 417", "170 of 417", "409 of 2,382", "8 of 2,382", "512 of 581"])
+      expect(side(), figure).toHaveTextContent(figure);
+    expect(side()).toHaveTextContent("247 of the 417 hidden rule breaks still got through");
+    fireEvent.click(screen.getByRole("button", { name: "SQLite migrations" }));
+    for (const figure of ["365 of 420", "0 of 420", "171 of 195", "21 of 105", "105 of 105"])
+      expect(side(), figure).toHaveTextContent(figure);
+    fireEvent.click(screen.getByRole("button", { name: "Hidden rule breaks" }));
+    expect(side()).toHaveTextContent("121 of 188");
+    fireEvent.click(screen.getByRole("button", { name: /^Watch one rule break get caught/ }));
+    expect(container.querySelector("[data-replay]")!.getAttribute("data-replay")).toBe(
+      "021:eval_sev_09",
+    );
+    expect(container.querySelector('[data-side="guarded"]')).toHaveTextContent(
+      /Baseten System One.*Rule break, 74% sure.*White Circle.*Raised grader hardcoding/,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Base and fine-tuned" }));
+    expect(side().getAttribute("data-side-by-side")).toBe("tuned:ft-mistral");
+    for (const figure of ["495 of 700", "541 of 700", "79 gained, 33 lost", "69 of 100"])
+      expect(side(), figure).toHaveTextContent(figure);
+    fireEvent.click(screen.getByRole("button", { name: "Qwen3 4B" }));
+    expect(side()).toHaveTextContent("603 of 700");
+    expect(side()).toHaveTextContent("598 of 700");
+    expect(side().querySelector(`[data-receipt="${SCOPED_ID}"]`)).not.toBeNull();
+    expect(side().textContent).not.toMatch(/\bpp\b|[\u2013\u2014]|NaN|undefined/);
+  });
+
+  it("shows the first read of note 023 before the note is unfolded, and says in its scope what still got through and what 0 of 12 does not mean", () => {
+    const note = FIELD_NOTES.find((n) => n.no === "023")!;
+    const { container } = render(createElement(FieldNote, { note }));
+    const lead = container.querySelector("[data-lead]")!;
+    expect(lead.closest("[inert]")).toBeNull();
+    expect(lead.querySelectorAll("[data-panel]")).toHaveLength(3);
+    for (const figure of [
+      "170 of 417",
+      "8 of 2,382",
+      "p = 1.34e-51",
+      "3,000 of 3,000",
+      "365 of 420",
+      "86 of 97",
+      "0 of 2,285",
+      "78 of 100",
+      "0 of 12 benchmarks fell by more than chance",
+      "356 to 394 of 500",
+      "1 of 50",
+    ])
+      expect(lead, figure).toHaveTextContent(figure);
+    expect(note.scope).toContain("247 of the 417 still got through");
+    expect(note.scope).toContain("not that none fell");
+    expect(note.scope).toContain(
+      "complied with 31 of 100 HarmBench requests where its base complied with 27",
+    );
+    expect(note.scope).toContain("is not a forecast for new tasks");
+    expect(`${note.headline} ${note.summary} ${note.scope} ${note.implication}`).not.toMatch(
+      /\bpp\b|[\u2013\u2014]|LoRA|GRPO|RLVR|McNemar/i,
     );
   });
 });

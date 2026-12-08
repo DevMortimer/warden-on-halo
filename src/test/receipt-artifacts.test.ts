@@ -224,6 +224,11 @@ describe("bundled source files", () => {
       "7a87f2680a91e48c7e1bc5d2e28605c61c5cfe25f3c11c75f772a62b7e300b88",
       "note022_receipt.json",
     ],
+    [
+      "023",
+      "32ff61e81f5e739486d9095c9feba5e11090d3f713b903cb4f9673d6c8ac942d",
+      "wc_3000_ablation_receipt.json",
+    ],
   ])(
     "hashes the note %s result file under its figure to the digest its study published, on a page with no point shorthand and no dash",
     async (no, sha256, file) => {
@@ -448,7 +453,8 @@ describe("bundled source files", () => {
     for (const id of entries) expect(bundledSource(id), id).toBeDefined();
     for (const t of FIXTURES.opt_tracks) {
       for (const l of t.layers) {
-        if (l.status === "banked" && l.receipt) expect(bundledSource(l.receipt), l.receipt).toBeDefined();
+        if (l.status === "banked" && l.receipt)
+          expect(bundledSource(l.receipt), l.receipt).toBeDefined();
       }
     }
   });

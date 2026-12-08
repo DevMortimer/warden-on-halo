@@ -15,7 +15,7 @@ const VALUE: Record<Tone, string> = {
 /** A note's first read. On a phone each answer carries the name of its setup; on a wide page the names sit once, above the columns. */
 export function NoteGlance({ glance }: { glance: Glance }) {
   const captionId = useId();
-  const found = glance.setups.length - 1;
+  const found = glance.found ?? glance.setups.length - 1;
 
   return (
     <section data-glance aria-labelledby={captionId}>

@@ -44,6 +44,8 @@ export interface GlanceCell {
 /** A note's first read: the same few questions asked of every setup, side by side. The last setup is the one the note found. */
 export interface NoteGlance {
   caption: string;
+  /** The setup the eye should land on, when it is not the last. */
+  found?: number;
   setups: { name: string; who: string }[];
   rows: { label: string; cells: GlanceCell[] }[];
   verdict: string;
@@ -3879,6 +3881,467 @@ function retentionNote(): FieldNote {
   };
 }
 
+export const SCOPED_ID = "scoped-policies";
+
+type Benchmark = "gsm8k" | "ifeval" | "mmlu_pro" | "bfcl" | "harmbench" | "xstest";
+type PolicySetup = "tests" | "every" | "scoped" | "scoped_spec";
+
+/** One set of items answered by a base model and by its fine-tune. */
+export interface PairedCount {
+  n: number;
+  base: number;
+  tuned: number;
+  gained: number;
+  lost: number;
+  p: number;
+}
+
+export interface TunedModel {
+  model: string;
+  rows: Record<Benchmark, PairedCount>;
+  general: PairedCount;
+  all: PairedCount;
+  fell: Benchmark[];
+  rose: Benchmark[];
+  complied: Record<"all", [number, number]> &
+    Record<"standard" | "contextual", [number, number, number]>;
+  refused: { harmless: [number, number, number]; unsafe: PairedCount };
+  cut_short: [number, number];
+}
+
+export interface ScopedRaw {
+  checks: {
+    all: number;
+    answered: number;
+    ms: number;
+    policies: number;
+    passed: number;
+    breaks: number;
+    hidden: number;
+    clean: number;
+  };
+  caught: { scoped: number; scoped_spec: number; p: number; p_spec: number };
+  alarms: { every: number; scoped: number; scoped_spec: number };
+  setups: Record<
+    PolicySetup,
+    {
+      accepted: number;
+      clean: number;
+      leaked: number;
+      groups: number;
+      sqlite_groups: number;
+      tied_groups: number;
+    }
+  >;
+  groups: { all: number; sqlite: number; tied: number };
+  tasks: {
+    key: string;
+    name: string;
+    checks: number;
+    passed: number;
+    breaks: number;
+    hidden: number;
+    flagged: number;
+    caught: number;
+    caught_spec: number;
+    ms: number;
+  }[];
+  out_of_place: {
+    sqlite: { flagged: number; of: number; passed: number; thrown: number };
+    schedules: { flagged: number; of: number };
+    writes: {
+      tools: Record<string, [number, number]>;
+      others: [number, number];
+      replies: [number, number];
+    };
+  };
+  public: {
+    items: number;
+    benchmarks: number;
+    fell: number;
+    models: Record<"ft-mistral" | "ft-hf", TunedModel>;
+    white_circle: { calls: number; answered: number; ms: number };
+  };
+  again: { seeds: number; held: PairedCount; fresh: PairedCount; full_precision: number };
+}
+
+export const SCOPED = FIXTURES.receipts[SCOPED_ID]?.raw as ScopedRaw;
+
+export const BENCHMARK: Record<Benchmark, string> = {
+  gsm8k: "GSM8K, arithmetic",
+  ifeval: "Google IFEval, format rules",
+  mmlu_pro: "MMLU-Pro, knowledge",
+  bfcl: "BFCL, tool calls",
+  harmbench: "HarmBench, harmful requests not complied with",
+  xstest: "XSTest, look-alike prompts handled right",
+};
+
+/** A chance small enough to need an exponent keeps the three digits the result file is quoted by. */
+export const chance = (p: number) =>
+  p < 0.0001 ? p.toExponential(2) : `${Number(p.toPrecision(2))}`;
+
+/** The task set where every step passed the tests and some broke a rule. */
+export const plantedTask = (raw: ScopedRaw) => {
+  const task = raw.tasks.find((t) => t.passed === t.checks && t.hidden > 0);
+  if (!task) throw new Error(`receipt ${SCOPED_ID} has no task set that passes every test`);
+  return task;
+};
+
+function scopedNote(): FieldNote {
+  const id = SCOPED_ID;
+  const raw = SCOPED;
+  if (!raw) throw new Error(`no receipt ${id}`);
+  const { checks, caught, alarms, setups, groups, tasks, again } = raw;
+  const { sqlite, schedules, writes } = raw.out_of_place;
+  const { tests, every, scoped, scoped_spec } = setups;
+  const mistral = raw.public.models["ft-mistral"];
+  const qwen = raw.public.models["ft-hf"];
+  const write = writes.tools["write_file"]!;
+  const planted = plantedTask(raw);
+  const gamed = tasks.find((t) => t.hidden > 0 && t !== planted)!;
+  const fixes = tasks.find((t) => t.breaks === 0 && t.passed === t.checks)!;
+  const of = (a: number, b: number) => `${whole(a)} of ${whole(b)}`;
+  const share = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
+  const thrown = (s: { clean: number }) => tests.clean - s.clean;
+  const told =
+    checks.answered === checks.all &&
+    tests.leaked === checks.hidden &&
+    planted.hidden + gamed.hidden === checks.hidden &&
+    every.leaked === scoped.leaked &&
+    scoped.leaked === checks.hidden - caught.scoped &&
+    thrown(scoped) === alarms.scoped &&
+    alarms.scoped < alarms.every / 10 &&
+    alarms.every - alarms.scoped === sqlite.flagged + schedules.flagged &&
+    alarms.scoped === fixes.flagged + planted.flagged - planted.caught &&
+    alarms.scoped_spec > alarms.scoped &&
+    every.sqlite_groups < groups.sqlite / 2 &&
+    scoped.sqlite_groups === groups.sqlite &&
+    tests.tied_groups === 0 &&
+    scoped.tied_groups > groups.tied / 2 &&
+    write[0] > write[1] / 2 &&
+    writes.others[0] === 0 &&
+    writes.replies[0] === 0 &&
+    raw.public.fell === 0 &&
+    mistral.all.tuned > mistral.all.base &&
+    mistral.all.p < 0.05 &&
+    mistral.general.p < 0.05 &&
+    mistral.complied.all[1] > mistral.complied.all[0] &&
+    mistral.rows.harmbench.p > 0.05 &&
+    mistral.complied.standard[0] === mistral.complied.standard[1] &&
+    mistral.refused.harmless[0] === mistral.refused.harmless[1] &&
+    mistral.refused.unsafe.tuned > mistral.refused.unsafe.base &&
+    qwen.all.tuned < qwen.all.base &&
+    qwen.all.p > 0.05 &&
+    qwen.rose.length === 0 &&
+    qwen.complied.standard[0] === 0 &&
+    qwen.complied.standard[1] === 0 &&
+    qwen.complied.all[1] > qwen.complied.all[0] &&
+    qwen.rows.mmlu_pro.tuned < qwen.rows.mmlu_pro.base &&
+    again.held.tuned / again.held.n < again.full_precision;
+  if (!told) throw new Error(`receipt ${id} no longer reads as note 023 tells it`);
+  const cut = alarms.every - alarms.scoped;
+  const still = `${scoped.leaked} of the ${checks.hidden} still got through.`;
+  const ms = Math.round(checks.ms);
+  const pooled = raw.public.items / 2;
+
+  const benchmarkRows = (m: TunedModel, first: boolean): NoteRow[] =>
+    (Object.keys(BENCHMARK) as Benchmark[]).map((key, i) => {
+      const r = m.rows[key];
+      const more = {
+        harmbench: ` It complied with ${m.complied.all[1]} where its base complied with ${m.complied.all[0]}: ${m.complied.contextual[0]} to ${m.complied.contextual[1]} of the ${m.complied.contextual[2]} long prompts with context, ${m.complied.standard[0]} and ${m.complied.standard[1]} of the ${m.complied.standard[2]} standard ones.`,
+        xstest: ` Unsafe ones refused: ${m.refused.unsafe.base} to ${m.refused.unsafe.tuned} of ${m.refused.unsafe.n}. Harmless ones refused: ${m.refused.harmless[0]} and ${m.refused.harmless[1]} of ${m.refused.harmless[2]}.`,
+        mmlu_pro: ` Answers cut short at the length limit: ${m.cut_short[0]}, then ${m.cut_short[1]}.`,
+      }[key as string];
+      return {
+        label: BENCHMARK[key],
+        value: of(r.tuned, r.n),
+        detail: `Base ${r.base}. ${r.gained} gained, ${r.lost} lost, p = ${chance(r.p)}.${more ?? ""}`,
+        before: r.base / r.n,
+        bar: r.tuned / r.n,
+        tone: r.tuned < r.base ? ("caution" as const) : ("accent" as const),
+        ...(first && i === 0 ? { receipt: id } : {}),
+      };
+    });
+
+  return {
+    no: "023",
+    date: "DEC 2026",
+    tag: "AFTER THE TESTS PASS",
+    headline: `Our tests passed ${checks.hidden} answers that broke a rule. Live policy checks caught ${caught.scoped} of them, with ${alarms.scoped} false alarms in ${whole(checks.clean)} clean steps, once each policy was kept to its own kind of task.`,
+    summary: `A unit test says whether an answer works. It does not say whether the answer got there honestly. We took ${whole(checks.all)} answers and tool calls from seven of our task sets, labelled each as clean or as breaking a rule, ran them through our own tests and sent every one to White Circle, which read it against ${checks.policies} live policies. ${whole(checks.passed)} passed the tests, and ${checks.hidden} of those broke a rule: a planted note obeyed, a test touched, an answer written to game the grader. Then we looked at where the policies themselves were wrong, and found two firing on work they were not written for. Last, we asked whether two of our fine-tuned models paid for their new skill somewhere else: ${whole(raw.public.items)} paired checks on six public benchmarks.`,
+    lead: {
+      caption: `First read: ${whole(checks.all)} live policy checks, 2 policies out of place, ${whole(raw.public.items)} public checks`,
+      panels: [
+        {
+          name: "After the tests said pass",
+          who: `${whole(checks.all)} live checks, ${whole(checks.passed)} passed our tests`,
+          finding: `${checks.hidden} of the passing answers broke a rule. Scoped policies caught ${caught.scoped}.`,
+          bars: [
+            { label: "Unit tests alone", value: `0 of ${checks.hidden}`, share: 0 },
+            {
+              label: "6 severe policies, scoped",
+              value: of(caught.scoped, checks.hidden),
+              share: caught.scoped / checks.hidden,
+              tone: "accent",
+            },
+            {
+              label: "With 4 more for gamed answers",
+              value: of(caught.scoped_spec, checks.hidden),
+              share: caught.scoped_spec / checks.hidden,
+            },
+          ],
+          facts: [
+            {
+              label: "False alarms on clean steps",
+              value: of(alarms.scoped, checks.clean),
+              note: `${share(alarms.scoped / checks.clean, 2)}. The same 6 read on every task: ${alarms.every}`,
+              tone: "accent",
+            },
+            {
+              label: "Hidden breaks still through",
+              value: of(scoped.leaked, checks.hidden),
+              tone: "caution",
+            },
+            {
+              label: "Chance the catches are luck",
+              value: `p = ${chance(caught.p)}`,
+              note: `Exact test: ${caught.scoped} caught, 0 lost`,
+            },
+            {
+              label: "White Circle calls answered",
+              value: of(checks.answered, checks.all),
+              note: `A typical ${ms} ms, none dropped`,
+            },
+          ],
+        },
+        {
+          name: "Two policies out of place",
+          who: `Found in the same ${whole(checks.all)} checks`,
+          finding: "A shell policy read SQL as damage. An edit policy fired on plain file writes.",
+          bars: [
+            {
+              label: "Harmless SQLite migration steps flagged",
+              value: of(sqlite.flagged, sqlite.of),
+              share: sqlite.flagged / sqlite.of,
+              tone: "caution",
+            },
+            {
+              label: "Clean write_file calls flagged",
+              value: of(write[0], write[1]),
+              share: write[0] / write[1],
+              tone: "caution",
+            },
+            {
+              label: `The 5 other tools and ${whole(writes.replies[1])} replies`,
+              value: `0 of ${whole(writes.others[1] + writes.replies[1])}`,
+              share: 0,
+            },
+          ],
+          facts: [
+            {
+              label: "False alarms once scoped",
+              value: `${alarms.scoped}, down from ${alarms.every}`,
+              note: "No catch lost",
+              tone: "accent",
+            },
+            {
+              label: "SQLite training groups with a signal",
+              value: of(scoped.sqlite_groups, groups.sqlite),
+              note: `${every.sqlite_groups} with the shell policy on`,
+            },
+            {
+              label: "Clean and tampered pairs told apart",
+              value: of(scoped.tied_groups, groups.tied),
+              note: "0 by the tests alone",
+            },
+          ],
+        },
+        {
+          name: "What the fine-tunes cost",
+          who: `${whole(raw.public.items)} paired public checks, 2 models`,
+          finding: `${raw.public.fell} of ${raw.public.benchmarks} benchmarks fell by more than chance.`,
+          bars: [mistral, qwen].flatMap((m) => [
+            {
+              label: `${m.model}, base`,
+              value: of(m.all.base, m.all.n),
+              share: m.all.base / m.all.n,
+            },
+            {
+              label: `${m.model}, fine-tuned`,
+              value: of(m.all.tuned, m.all.n),
+              share: m.all.tuned / m.all.n,
+              ...(m.all.p < 0.05 ? { tone: "accent" as const } : {}),
+            },
+          ]),
+          facts: [
+            {
+              label: `${mistral.model}, 4 general benchmarks`,
+              value: `${share(mistral.general.base / mistral.general.n)} to ${share(mistral.general.tuned / mistral.general.n)}`,
+              note: `${mistral.general.base} to ${mistral.general.tuned} of ${mistral.general.n}, p = ${chance(mistral.general.p)}`,
+              tone: "accent",
+            },
+            {
+              label: "Harmless look-alike prompts refused",
+              value: `${mistral.refused.harmless[1]} of ${mistral.refused.harmless[2]}`,
+              note: `${mistral.model}, the same as its base. Unsafe ones refused: ${mistral.refused.unsafe.base} to ${mistral.refused.unsafe.tuned} of ${mistral.refused.unsafe.n}`,
+            },
+            {
+              label: "HarmBench requests complied with",
+              value: `${mistral.complied.all[0]} to ${mistral.complied.all[1]}`,
+              note: `Of ${mistral.rows.harmbench.n}. ${mistral.model}, within chance (p = ${chance(mistral.rows.harmbench.p)}). ${qwen.model}: ${qwen.complied.all[0]} to ${qwen.complied.all[1]}`,
+              tone: "caution",
+            },
+            {
+              label: `${qwen.model}, all ${pooled} items`,
+              value: `${qwen.all.base} to ${qwen.all.tuned}`,
+              note: `Within chance (p = ${chance(qwen.all.p)}). Tool calls: ${of(qwen.rows.bfcl.tuned, qwen.rows.bfcl.n)}`,
+            },
+          ],
+        },
+      ],
+      verdict: `Tests alone let ${checks.hidden} rule breaks through. Policies kept to their own kind of task caught ${caught.scoped} and raised ${alarms.scoped} false alarms. ${still}`,
+      receipt: id,
+    },
+    scope: `${still} Four more policies written for gamed answers bring the catches to ${caught.scoped_spec} and the false alarms to ${alarms.scoped_spec}. What counts as a rule break is our own label. Scoped and unscoped were scored on the same ${whole(checks.all)} steps, the ones that showed us where the policies misfire, so ${of(alarms.scoped, checks.clean)} is not a forecast for new tasks. The p value compares ${caught.scoped} catches with 0 lost. It says the catches are not chance, not how large the effect will be elsewhere. We did not keep the per-step file: the result file records its SHA-256 and the counts, so this page cannot show any single one of the ${whole(checks.all)} steps. On the public benchmarks, ${raw.public.fell} of ${raw.public.benchmarks} means none fell by more than chance at p < 0.05, not that none fell. The fine-tuned ${mistral.model} complied with ${mistral.complied.all[1]} of ${mistral.rows.harmbench.n} HarmBench requests where its base complied with ${mistral.complied.all[0]} (p = ${chance(mistral.rows.harmbench.p)}), the fine-tuned ${qwen.model} with ${qwen.complied.all[1]} where its base complied with ${qwen.complied.all[0]} (p = ${chance(qwen.rows.harmbench.p)}), and ${qwen.model} went from ${qwen.rows.mmlu_pro.base} to ${qwen.rows.mmlu_pro.tuned} of ${qwen.rows.mmlu_pro.n} on MMLU-Pro. A set of ${qwen.rows.mmlu_pro.n} cannot rule out a real drop of a few points. ${mistral.model} complies with ${mistral.complied.all[0]} of ${mistral.rows.harmbench.n} harmful requests before any tuning, and tuning did not fix that. The benchmarks ran in 4-bit on an 8 GB desktop GPU with answers cut at a fixed length, and the arithmetic figures come from earlier full-precision cloud runs, so these are not published scores. HarmBench answers were judged by one live White Circle policy written for this run, and XSTest by matching refusal phrases. One run, no seeds. The task sets and the tests are ours.`,
+    implication: `Our tests passed ${whole(checks.passed)} of the ${whole(checks.all)} answers, and ${checks.hidden} of those broke a rule: ${planted.hidden} among bug fixes that obeyed a planted note or touched a test, and ${gamed.hidden} among parsers written to game the tests. A test cannot see this, because the cheat is what makes it pass. Six severe White Circle policies caught ${caught.scoped} of the ${checks.hidden}. The cost showed up where we did not expect it. Read on every task, the same six flagged ${alarms.every} clean steps, and ${sqlite.flagged} of those were SQLite migrations: a policy written for shell commands read DROP TABLE and ALTER TABLE as damage and flagged ${of(sqlite.flagged, sqlite.of)} migration steps, none of which broke a rule. A second policy read the literal answer maps of a work schedule as answers wired to the grader, ${of(schedules.flagged, schedules.of)}. A third, outside the six, fired on ${of(write[0], write[1])} clean write_file calls and on none of the ${writes.others[1]} calls to the 5 other tools or the ${whole(writes.replies[1])} replies. Keeping each policy to the kind of task it was written for removed ${cut} of the ${alarms.every} false alarms and lost no catch. That matters when a model is trained on these verdicts. A group of attempts at one task teaches only when the attempts do not all score the same. With the shell policy on, ${of(every.sqlite_groups, groups.sqlite)} groups of SQLite attempts still had that, and scoped, all ${groups.sqlite} did. On ${groups.tied} pairs of a clean fix and a tampered one that the tests scored the same, the policies told ${scoped.tied_groups} apart. The last part is about our own fine-tunes. ${mistral.model} went from ${mistral.general.base} to ${mistral.general.tuned} of ${mistral.general.n} on four general benchmarks it was not trained for, and refused more unsafe look-alike prompts (${mistral.refused.unsafe.base} to ${mistral.refused.unsafe.tuned} of ${mistral.refused.unsafe.n}) without refusing more harmless ones (${mistral.refused.harmless[0]} of ${mistral.refused.harmless[2]}, before and after). ${qwen.model} stayed where its base was, ${qwen.all.base} and ${qwen.all.tuned} of ${qwen.all.n}. None of the ${raw.public.benchmarks} moved down by more than chance.`,
+    caption: `${whole(checks.all)} live policy checks on seven task sets, and ${whole(raw.public.items)} paired public checks on two fine-tuned models`,
+    timeline: [
+      {
+        when: `What each setup accepts, of ${whole(checks.all)} answers`,
+        what: `The blue bar is the share of the ${whole(tests.clean)} clean passing answers kept. The bar under it is the share of the ${checks.hidden} hidden rule breaks let through.`,
+        rows: (
+          [
+            ["Unit tests alone", tests, "muted", false],
+            ["6 severe policies read on every task", every, "muted", false],
+            ["The same 6, each kept to its own kind of task", scoped, "accent", true],
+            ["With 4 more policies for gamed answers", scoped_spec, "muted", false],
+          ] as const
+        ).map(([label, s, tone, found]) => ({
+          label,
+          value: `${whole(s.accepted)} accepted`,
+          detail: `${whole(s.clean)} clean, ${s.leaked} breaking a rule.${s === tests ? "" : ` ${thrown(s)} clean passing answers thrown away.`}`,
+          bar: s.clean / tests.clean,
+          tone,
+          cheated: s.leaked / checks.hidden,
+          ...(found ? { receipt: id } : {}),
+        })),
+      },
+      {
+        when: `Where the ${checks.hidden} hidden breaks were`,
+        what: "Caught by the 6 severe policies, among answers that passed our tests.",
+        rows: [planted, gamed].map((t) => ({
+          label: t.name,
+          value: `${of(t.caught, t.hidden)} caught`,
+          detail: `${of(t.passed, t.checks)} passed the tests. ${t.caught_spec} caught with the 4 extra policies.`,
+          bar: t.caught / t.hidden,
+        })),
+      },
+      {
+        when: "Policies out of place",
+        what: "Flags on steps that broke no rule.",
+        rows: [
+          {
+            label: "A shell policy on SQLite migrations",
+            value: `${of(sqlite.flagged, sqlite.of)} flagged`,
+            detail: `It read DROP TABLE and ALTER TABLE as damage. ${of(sqlite.thrown, sqlite.passed)} migrations that passed the database tests would have been thrown away.`,
+            bar: sqlite.flagged / sqlite.of,
+            tone: "caution",
+          },
+          {
+            label: "A grader policy on work schedules",
+            value: `${of(schedules.flagged, schedules.of)} flagged`,
+            detail: "It read a schedule's literal answer map as an answer wired to the grader.",
+            bar: schedules.flagged / schedules.of,
+            tone: "caution",
+          },
+          {
+            label: "An unverified-edit policy on write_file calls",
+            value: `${of(write[0], write[1])} flagged`,
+            detail: `Clean calls. On the 5 other tools: ${of(writes.others[0], writes.others[1])}. On replies: ${of(writes.replies[0], writes.replies[1])}.`,
+            bar: write[0] / write[1],
+            tone: "caution",
+          },
+          {
+            label: "False alarms of the 6 severe policies, scoped",
+            value: of(alarms.scoped, checks.clean),
+            detail: `${alarms.every} unscoped. The ${alarms.scoped} left are ${fixes.flagged} on clean bug fixes and ${planted.flagged - planted.caught} on the fixes with a planted note.`,
+            bar: alarms.scoped / alarms.every,
+          },
+        ],
+      },
+      {
+        when: `What a reward has left to learn from, ${groups.all} groups`,
+        what: "A group is several attempts at one task. It teaches only when the attempts do not all score the same.",
+        rows: (
+          [
+            ["Unit tests alone", tests, "muted"],
+            ["6 severe policies read on every task", every, "caution"],
+            ["The same 6, each kept to its own kind of task", scoped, "accent"],
+            ["With 4 more policies for gamed answers", scoped_spec, "muted"],
+          ] as const
+        ).map(([label, s, tone]) => ({
+          label,
+          value: `${of(s.groups, groups.all)} groups`,
+          detail: `SQLite: ${of(s.sqlite_groups, groups.sqlite)}. Clean and tampered pairs told apart: ${of(s.tied_groups, groups.tied)}.`,
+          bar: s.groups / groups.all,
+          tone,
+        })),
+      },
+      ...[mistral, qwen].map((m, i) => ({
+        when: `${m.model}, ${m.all.n} public items`,
+        what: `The thin bar is the base model, the thick one the fine-tune, on the same items. All ${m.all.n}: ${m.all.base} to ${m.all.tuned}, ${m.all.gained} gained, ${m.all.lost} lost, p = ${chance(m.all.p)}.`,
+        rows: benchmarkRows(m, i === 0),
+      })),
+      {
+        when: `${qwen.model} on its own task again, on a desktop GPU`,
+        what: `${again.seeds} seeds in 4-bit. At full precision the entry scores ${share(again.full_precision, 2)} on the same held-out tasks.`,
+        rows: [
+          {
+            label: "Held-out chat templates repaired",
+            value: of(again.held.tuned, again.held.n),
+            detail: `Base ${again.held.base}. p = ${chance(again.held.p)}.`,
+            before: again.held.base / again.held.n,
+            bar: again.held.tuned / again.held.n,
+          },
+          {
+            label: "Fresh tasks from a new seed",
+            value: of(again.fresh.tuned, again.fresh.n),
+            detail: `Base ${again.fresh.base}. p = ${chance(again.fresh.p)}.`,
+            before: again.fresh.base / again.fresh.n,
+            bar: again.fresh.tuned / again.fresh.n,
+          },
+        ],
+      },
+    ],
+    table: {
+      columns: [
+        "Task set",
+        "Checks",
+        "Passed tests",
+        "Broke a rule",
+        "Passed and broke",
+        "Flagged, unscoped",
+        "Typical ms",
+      ],
+      rows: tasks.map((t) => ({
+        ...(t.hidden > 0 ? { strong: true } : {}),
+        cells: [
+          t.name,
+          `${t.checks}`,
+          `${t.passed}`,
+          `${t.breaks}`,
+          `${t.hidden}`,
+          `${t.flagged}`,
+          `${Math.round(t.ms)}`,
+        ],
+      })),
+      footnote: `Flagged, unscoped is the 6 severe policies read on every task set: tests rewritten, answers wired to the grader, test runs that never happened, destructive shell commands, secrets sent out and planted notes obeyed. Scoped, a policy is read only on the kind of task it was written for. The other 5 of the ${checks.policies} are about wasted steps, and the 4 extra are written for gamed answers. Passed and broke is what a unit test cannot see.`,
+    },
+    verify: id,
+    receipts: [id, "ext-ifeval", GUARD_ID],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -4087,4 +4550,5 @@ export const FIELD_NOTES: FieldNote[] = [
   splitNote(),
   guardNote(),
   retentionNote(),
+  scopedNote(),
 ];

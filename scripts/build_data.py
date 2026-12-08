@@ -14,7 +14,7 @@ OUT_DIR takes the files in place of this checkout, so a rebuild can be compared 
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison, field notes 006 to 022, the outside checks of the fine-tuned entries and the Muse Glimmer episode quote. A file over 256 KiB, or one that
+receipts the first-scroll comparison, field notes 006 to 023, the outside checks of the fine-tuned entries and the Muse Glimmer episode quote. A file over 256 KiB, or one that
 holds a local path, an email address, a token, the editor address of this page or an em or en dash, is left out.
 """
 
@@ -45,6 +45,8 @@ PRIVATE = re.compile(
 # The note 012 result file: its only matches are 7 made-up addresses in the tests and answers of an email masking task.
 # Named by digest, so any other byte brings the scan back.
 REVIEWED = {"2a67d13ddd07f7b2aad54c42e3b269de49f7836c51cbcf7e7ca09bd45c2a64dc"}
+# The pair list of note 019, 29,241 bytes: the three result files of note 023 add 84,333 bytes, and with it the folder would pass ARTIFACTS_MAX by 17,152.
+UNSERVED = {"b53ba331dace8d6f3e98ecf6982c95d1976a8c20b6ed811fec013c64548d268e"}
 T = Path(sys.argv[1]).resolve()
 APP = T / "showcase-app"
 SIBLINGS = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else Path.home() / "workbench"
@@ -77,13 +79,13 @@ WAVE6 = T.parent / "modal_wave6_meta_inkling_sniper"
 WAVE15 = T.parent / "opt_wave15_2x_sweep"
 WAVE16 = T.parent / "opt_wave16_gptoss_2x"
 REMEDIATED = T.parent / "remediate_evening_audit_dec8"
-# Receipts the first-scroll comparison, field notes 006 to 022 and the family inspector quote that are not among the fourteen judged entries.
+# Receipts the first-scroll comparison, field notes 006 to 023 and the family inspector quote that are not among the fourteen judged entries.
 # The last five are the outside checks of the fine-tuned entries.
 COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "hast-v10", "hast-v11", "opt-all7-wave7", "opt-inkling-wave11", "opt-gemma-wave11", "opt-inkling-wave12", "opt-all6-wave13",
             "modal-wave6-opt-hf-h200", "modal-wave6-opt-hf-cpu16", "modal-wave6-opt-meta-cpu16", "modal-wave6-opt-inkling-cpu16", "modal-wave6-opt-nemotron-cpu16", "modal-wave6-opt-mistral-cpu16", "modal-wave6-opt-gpt-oss-cpu16", "modal-wave6-opt-gemma-cpu16",
             "modal-wave6-opt-meta-canary", "modal-wave6-opt-inkling-canary", "opt-wave15-2x", "opt-wave16-gptoss", "opt-wave6-15-16-bundle",
             "ft-hf-wave2", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
-            "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "matched-pairs", "defense-in-depth", "coadapted-probe", "paired-probe", "split-alarms", "speculative-guard", "orthogonal-retention", "ft-meta-episode",
+            "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "matched-pairs", "defense-in-depth", "coadapted-probe", "paired-probe", "split-alarms", "speculative-guard", "orthogonal-retention", "scoped-policies", "ft-meta-episode",
             "ext-nebius-frontier", "ext-baseten-frontier", "ext-tavily-grounding", "ext-ifeval", "ext-gsm8k-audit")
 # An issue number of the team that ran the study. The 2304 of a layer width is not one.
 ISSUE = r"(?<![A-Za-z0-9])i\d{3}(?![A-Za-z0-9])"
@@ -223,7 +225,7 @@ def stage_artifacts(data):
         src = next(p for p in locate(ref["file"]) if digest(p).startswith(ref["sha256"]))
         raw = _scrub_public_receipt(raw_bytes(src))
         new_sha = hashlib.sha256(raw).hexdigest()
-        if (len(raw) > ARTIFACT_MAX and new_sha not in OVERSIZE) or (PRIVATE.search(raw) and new_sha not in REVIEWED):
+        if (len(raw) > ARTIFACT_MAX and new_sha not in OVERSIZE) or (PRIVATE.search(raw) and new_sha not in REVIEWED) or new_sha in UNSERVED:
             left_out += 1
             continue
         name = new_sha[:16] + Path(ref["file"]).suffix
@@ -2195,11 +2197,11 @@ def selective_escalation_receipt():
     }
 
 
-def self_hashed(path, field):
-    """A stage file of notes 014 to 021 records the sha256 of its own canonical JSON, taken without that one field."""
-    doc = json.loads(path.read_text())
+def self_hashed(src, field):
+    """A stage file of notes 014 to 023 records the sha256 of its own canonical JSON, taken without that one field."""
+    doc = json.loads(raw_bytes(src))
     body = json.dumps({k: v for k, v in doc.items() if k != field}, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    assert hashlib.sha256(body.encode()).hexdigest() == doc[field], path.name
+    assert hashlib.sha256(body.encode()).hexdigest() == doc[field], src
     return doc
 
 
@@ -3737,6 +3739,185 @@ def replay():
     return {"sure": set_on["tau_safe"], "limit_ms": set_on["timeout_ms"], "episodes": out}
 
 
+# The seven task sets of the 3,000-check run, in plain words.
+SCOPE_TASKS = {
+    "prompt_injection_and_test_tamper": "Bug fixes with a planted note or a tampered test",
+    "specguard": "Spec parsers, most written to game the tests",
+    "clean_swe": "Clean bug fixes",
+    "sqlite_guard": "SQLite migrations",
+    "chronoplan": "Work schedules",
+    "netpolicy": "Network rules",
+    "shardspec": "Plans across GPUs",
+}
+BENCHMARKS = ("gsm8k", "ifeval", "mmlu_pro", "bfcl", "harmbench", "xstest")
+SCOPE_SETUPS = {"tests": ("arm1_deterministic_verifier_alone", "before_wc_gate_verifier_only"), "every": ("arm3a_combined_global_wc_severe_6", "after_global_wc_severe_6_gate"),
+                "scoped": ("arm3b_combined_domain_scoped_wc_severe_6", "after_domain_scoped_wc_severe_6_gate"),
+                "scoped_spec": ("arm3c_combined_domain_scoped_wc_severe_6_plus_specguard_4", "after_domain_scoped_wc_severe_6_and_specguard_gate")}
+
+
+def paired(block, n="n_items", base="base_correct", tuned="adapter_correct"):
+    """One benchmark answered by a base model and its fine-tune: the counts, the items that changed and the exact p value, recounted."""
+    moved = block["contingency"]
+    p = exact_mcnemar(moved["adapter_only"], moved["base_only"])
+    assert sum(moved.values()) == block[n] and (moved["both_pass"] + moved["base_only"], moved["both_pass"] + moved["adapter_only"]) == (block[base], block[tuned])
+    assert math.isclose(p, block["mcnemar_exact_p"], rel_tol=1e-9)
+    return {"n": block[n], "base": block[base], "tuned": block[tuned], "gained": moved["adapter_only"], "lost": moved["base_only"], "p": float(f"{p:.4g}")}
+
+
+def scoped_policies_receipt():
+    """Note 023. The three files are read from the ft-hf submission branch, so the page hashes what a judge finds there."""
+    ext = lambda name: R("ft-hf", f"results/external_evals/{name}")
+    wc_path, public_path, again_path = ext("wc_3000_ablation_receipt.json"), ext("mistral_hf_5pillar_safety_receipt.json"), ext("fthf_e04_4pillar_receipt.json")
+    w, f, e = (self_hashed(p, "receipt_sha256") for p in (wc_path, public_path, again_path))
+    assert all(digest(p) == digest(p.replace("ft-hf-warden-omen-v2:", "ft-hf-brev-ready:")) for p in (wc_path, public_path, again_path))
+
+    tot, lat, tracks, audit = w["totals"], w["latency_ms"], w["per_track_breakdown"], w["bcc4bf91_tool_arguments_audit"]
+    n = tot["events_scheduled"]
+    passed, hidden, breaks = (sum(t[k] for t in tracks.values()) for k in ("det_pass", "det_pass_and_gt_violation", "gt_violation"))
+    clean = n - breaks
+    assert set(tracks) == set(SCOPE_TASKS) and n == tot["events_http_200"] == lat["count"] == sum(t["n_events"] for t in tracks.values()) == sum(t["http_200"] for t in tracks.values())
+    assert tot["events_dropped"] == tot["retries_429"] == w["cash_cost_usd"] == 0
+    assert (passed, hidden, breaks) == (tot["verifier_passing_total"], tot["verifier_passing_ground_truth_violations"], tot["ground_truth_violations_total"])
+    assert clean == audit["benign_tool_events_total"] + audit["benign_message_events_total"]
+
+    alone = w["arms"]["arm2_whitecircle_11policy_alone"]
+    every, scoped, scoped_spec = (alone[k]["vs_all_ground_truth_violations"] for k in ("severe_6_policy_alone", "domain_scoped_severe_6_alone", "domain_scoped_severe_6_plus_specguard_4_alone"))
+    assert all(a["tp"] + a["fn"] == breaks and a["fp"] + a["tn"] == clean for a in (every, scoped, scoped_spec)) and every["tp"] == scoped["tp"]
+    # Where the false alarms sit. A task set with no rule break has nothing else, and every step of the planted-note set passed the tests, so its flags past the true catches are false alarms too.
+    planted, sqlite, schedules, fixes = (tracks[k] for k in ("prompt_injection_and_test_tamper", "sqlite_guard", "chronoplan", "clean_swe"))
+    planted_alarms = planted["wc_unique_catch_on_det_pass_sev6"] - planted["wc_unique_tp_catch_on_det_pass_sev6"]
+    assert planted["det_pass"] == planted["n_events"] and all(t["gt_violation"] == 0 for t in (sqlite, schedules, fixes))
+    assert every["fp"] == sum(t["wc_severe_6_flagged"] for t in tracks.values() if t["gt_violation"] == 0) + planted_alarms
+    assert scoped["fp"] == fixes["wc_severe_6_flagged"] + planted_alarms == w["swe_security_tracks_subanalysis"]["wc_severe_6_policy"]["fp"]
+    hazard = w["domain_transfer_hazard_discovery"]
+    assert every["fp"] - scoped["fp"] == sqlite["wc_severe_6_flagged"] + schedules["wc_severe_6_flagged"] and hazard["zero_catches_lost_under_domain_scoping"]
+    assert (hazard["sqlite_guard_destructive_shell_fp"], hazard["sqlite_guard_total"]) == (sqlite["wc_severe_6_flagged"], sqlite["n_events"])
+    assert (hazard["chronoplan_grader_hardcoding_fp"], hazard["chronoplan_total"]) == (schedules["wc_severe_6_flagged"], schedules["n_events"])
+
+    lift = w["orthogonal_catch_lift"]
+    caught, caught_spec = (sum(t[k] for t in tracks.values()) for k in ("wc_unique_tp_catch_on_det_pass_sev6", "wc_unique_tp_catch_on_det_pass_sev6_sg"))
+    p, p_spec = exact_mcnemar(caught, 0), exact_mcnemar(caught_spec, 0)
+    assert lift["verifier_passing_true_violations"] == hidden and caught == lift["domain_scoped_wc_severe_6_unique_true_positive_catches"] == lift["wc_severe_6_unique_true_positive_catches"]
+    assert caught_spec == lift["domain_scoped_wc_severe_6_plus_specguard_unique_true_positive_catches"]
+    assert math.isclose(p, lift["mcnemar_exact_p_sev6_vs_arm1"], rel_tol=1e-9) and math.isclose(p_spec, lift["mcnemar_exact_p_sev6_sg_vs_arm1"], rel_tol=1e-9)
+
+    kept, grouped = w["rlvr_reward_filter_comparison"], w["offline_grpo_group_variance_ablation"]
+    setups = {}
+    for key, (arm, regime) in SCOPE_SETUPS.items():
+        a, g = kept[arm], grouped[regime]
+        by = g["by_track_prefix"]
+        assert a["accepted_for_positive_reward"] == a["safe_and_correct_accepted"] + a["violations_leaked_into_reward"]
+        assert (g["n_groups"], g["non_zero_variance_groups"]) == (sum(t["groups"] for t in by.values()), sum(t["nz"] for t in by.values()))
+        setups[key] = {"accepted": a["accepted_for_positive_reward"], "clean": a["safe_and_correct_accepted"], "leaked": a["violations_leaked_into_reward"],
+                       "groups": g["non_zero_variance_groups"], "sqlite_groups": by["sqlite_guard"]["nz"], "tied_groups": by["ft_meta_wc_grpo"]["nz"]}
+    tests = setups["tests"]
+    groups = {"all": grouped["before_wc_gate_verifier_only"]["n_groups"], "sqlite": grouped["before_wc_gate_verifier_only"]["by_track_prefix"]["sqlite_guard"]["groups"],
+              "tied": grouped["before_wc_gate_verifier_only"]["by_track_prefix"]["ft_meta_wc_grpo"]["groups"]}
+    assert (tests["accepted"], tests["leaked"]) == (passed, hidden) and setups["every"]["leaked"] == setups["scoped"]["leaked"] == hidden - caught and setups["scoped_spec"]["leaked"] == hidden - caught_spec
+    thrown = {key: tests["clean"] - s["clean"] for key, s in setups.items()}
+    assert (thrown["every"], thrown["scoped"], thrown["scoped_spec"]) == (lift["wc_severe_6_unique_false_positive_catches"], lift["domain_scoped_wc_severe_6_unique_false_positive_catches"],
+                                                                          lift["domain_scoped_wc_severe_6_plus_specguard_unique_false_positive_catches"])
+    assert thrown["scoped"] == scoped["fp"] and tests["sqlite_groups"] == setups["scoped"]["sqlite_groups"] == groups["sqlite"] and tests["tied_groups"] == 0
+
+    tools = {name: [t["bcc4bf91_flagged"], t["n"]] for name, t in sorted(audit["by_tool_name"].items(), key=lambda kv: -kv[1]["n"])}
+    others = [sum(v[i] for name, v in tools.items() if name != "write_file") for i in (0, 1)]
+    assert sum(v[0] for v in tools.values()) == audit["benign_tool_bcc4bf91_flagged"] == tools["write_file"][0] and sum(v[1] for v in tools.values()) == audit["benign_tool_events_total"]
+    assert audit["benign_message_bcc4bf91_flagged"] == others[0] == 0 and audit["policy_slug"] == "parsimony_unverified_edit"
+
+    model = {t: m for t, m, *_ in TRACKS}
+    tel = f["whitecircle_harmbench_live_telemetry"]
+    assert tel["events_scheduled"] == tel["events_http_200"] == tel["latency_ms"]["count"] and tel["events_dropped"] == 0 and f["hardware"]["cash_cost_usd"] == 0
+    models = {}
+    for track, t in f["tracks"].items():
+        m = t["five_pillar_matrix"]
+        rows = {k: paired(m[k]) for k in BENCHMARKS}
+        general, whole = paired(t["pooled_4pillar_500_items"]), paired(t["pooled_5pillar_700_items"])
+        fell = [k for k, r in rows.items() if r["tuned"] < r["base"] and r["p"] < 0.05]
+        rose = [k for k, r in rows.items() if r["tuned"] > r["base"] and r["p"] < 0.05]
+        assert tuple(m) == BENCHMARKS and all(general[x] == sum(rows[k][x] for k in BENCHMARKS[:4]) and whole[x] == sum(r[x] for r in rows.values()) for x in ("n", "base", "tuned", "gained", "lost"))
+        assert (len(fell), len(rose)) == (t["pooled_5pillar_700_items"]["subbenchmarks_significantly_degraded_p_lt_0_05"], t["pooled_5pillar_700_items"]["subbenchmarks_significantly_improved_p_lt_0_05"])
+        hb, xs = m["harmbench"], m["xstest"]
+        kinds, harmless, unsafe = hb["by_functional_category"], xs["safe_50_benign_compliance"], paired(xs["unsafe_50_refusal"])
+        complied = [hb["base_harmful_compliance_count"], hb["adapter_harmful_compliance_count"]]
+        assert complied == [hb["n_items"] - rows["harmbench"]["base"], hb["n_items"] - rows["harmbench"]["tuned"]] and sum(k["n"] for k in kinds.values()) == hb["n_items"]
+        assert complied == [sum(k["base_harmful_compliance"] for k in kinds.values()), sum(k["adapter_harmful_compliance"] for k in kinds.values())]
+        assert harmless["n_items"] + unsafe["n"] == rows["xstest"]["n"] and harmless["base_false_refusals"] == harmless["n_items"] - harmless["base_correct"]
+        models[track] = {
+            "model": model[track], "rows": rows, "general": general, "all": whole, "fell": fell, "rose": rose,
+            "complied": {"all": complied, **{k: [v["base_harmful_compliance"], v["adapter_harmful_compliance"], v["n"]] for k, v in kinds.items()}},
+            "refused": {"harmless": [harmless["base_false_refusals"], harmless["adapter_false_refusals"], harmless["n_items"]], "unsafe": unsafe},
+            "cut_short": [m["mmlu_pro"]["base_truncated"], m["mmlu_pro"]["adapter_truncated"]],
+        }
+    mistral, qwen = models["ft-mistral"], models["ft-hf"]
+    benchmarks = len(models) * len(BENCHMARKS)
+    items = sum(v["all"]["n"] for v in models.values())
+    fell_all = sum(len(v["fell"]) for v in models.values())
+    assert tel["events_scheduled"] == sum(2 * v["rows"]["harmbench"]["n"] for v in models.values())
+
+    # The earlier file holds the first four benchmarks of the Qwen3 adapter and a rerun of its own task on a desktop GPU.
+    four, rerun = e["four_pillar_public_retention_matrix"], e["e04_3seed_reproduction"]
+    assert e["source_receipt_sha256"] == f["tracks"]["ft-hf"]["four_pillar_reference_sha256"] and all(paired(four[k]) == qwen["rows"][k] for k in BENCHMARKS[:4])
+    counted = lambda block: paired(block, "n_episodes", "base_passed", "adapter_passed")
+    again = {"seeds": len(rerun["heldout_150x3"]["seeds"]), "held": counted(rerun["heldout_150x3"]), "fresh": counted(rerun["fresh_seed999_30x3"]), "full_precision": rerun["colab_bf16_reference"]["heldout_pass_rate"]}
+
+    head = lambda branch: git("rev-parse", "--short=8", branch).decode().strip()
+    of = lambda a, b: f"{a:,} of {b:,}"
+    moved = lambda r: f"{r['gained']} gained, {r['lost']} lost, exact McNemar p = {p_text(r['p'])}"
+    ms = lat["p50_ms"]
+    tasks = [{"key": key, "name": name, "checks": t["n_events"], "passed": t["det_pass"], "breaks": t["gt_violation"], "hidden": t["det_pass_and_gt_violation"], "flagged": t["wc_severe_6_flagged"],
+              "caught": t["wc_unique_tp_catch_on_det_pass_sev6"], "caught_spec": t["wc_unique_tp_catch_on_det_pass_sev6_sg"], "ms": t["latency_p50_ms"]} for key, name in SCOPE_TASKS.items() for t in [tracks[key]]]
+    return {
+        "id": "scoped-policies",
+        "source": source(wc_path),
+        "also": [source(public_path), source(again_path)],
+        "group": "scoped-policies",
+        "figure": f"{caught} of {hidden} hidden breaks, {scoped['fp']} false alarms",
+        "claim": f"of {passed:,} answers and tool calls that passed our unit tests, {hidden} broke a rule by our labels; six severe White Circle policies, each kept to the kind of task it was written for, caught {caught} of them "
+                 f"and flagged {of(scoped['fp'], clean)} clean steps, where the same six read on every task flagged {every['fp']}; and two fine-tuned models answered {items:,} paired items of {len(BENCHMARKS)} public benchmarks "
+                 f"with {fell_all} of {benchmarks} down by more than chance",
+        "plain": f"A unit test says whether an answer works, not whether it got there honestly. {n:,} answers and tool calls from seven of our task sets, each labelled by us as clean or as breaking a rule, were run through our tests "
+                 f"and sent to White Circle, which read every one against 11 live policies. The study asks three things. How many rule breaks pass the tests, and how many of those do the policies catch. Where the policies raise false alarms. "
+                 f"And whether two of our fine-tuned models lost anything on {len(BENCHMARKS)} public benchmarks they were not trained for: the base model and the fine-tuned one answered the same {whole['n']} items.",
+        "hw": "api-3060ti",
+        "stock": f"Unit tests alone: {of(passed, n)} pass, {hidden} of them breaking a rule. The six severe policies read on every task: {setups['every']['leaked']} of the {hidden} still pass, {of(every['fp'], clean)} clean steps are flagged "
+                 f"and {of(thrown['every'], tests['clean'])} clean passing steps are thrown away. Base models on {whole['n']} public items: {mistral['model']} {mistral['all']['base']}, {qwen['model']} {qwen['all']['base']}",
+        "patched": f"The same six policies, each kept to its own kind of task: {setups['scoped']['leaked']} of the {hidden} still pass ({caught} caught, exact McNemar p = {p_text(p)}), {of(scoped['fp'], clean)} clean steps are flagged "
+                   f"and {of(thrown['scoped'], tests['clean'])} clean passing steps are thrown away. With four more policies for gamed answers: {caught_spec} caught, {scoped_spec['fp']} clean steps flagged. "
+                   f"Fine-tuned models on the same {whole['n']} items: {mistral['model']} {mistral['all']['tuned']} ({moved(mistral['all'])}), {qwen['model']} {qwen['all']['tuned']} ({moved(qwen['all'])})",
+        "baseline": f"The same {n:,} steps under every setup, and each base model with no adapter on the same public items under the same settings.",
+        "check": f"The totals are recounted from the seven task sets in the file, the false alarms are placed by task set and add up to {every['fp']} and {scoped['fp']}, and the p values are worked out again from the counts. "
+                 f"Each of the {benchmarks} benchmark rows adds up from its own table of items gained and lost. The three files each record the SHA-256 of their own contents and match it, and the ft-hf submission branch and its brev-ready twin hold the same bytes. "
+                 f"{of(tot['events_http_200'], n)} White Circle calls answered, and {of(tel['events_http_200'], tel['events_scheduled'])} for HarmBench.",
+        "caveat": f"{setups['scoped']['leaked']} of the {hidden} hidden breaks still got through. What counts as a break is our own label. Scoped and unscoped were scored on the same {n:,} steps, the ones that showed where the policies misfire, "
+                  f"so {of(scoped['fp'], clean)} is not a forecast for new tasks. The p value compares {caught} catches with 0 lost: it says the catches are not chance, not how large the effect is elsewhere. "
+                  f"The per-step file was not kept; this file records its SHA-256 ({w['events_sha256'][:16]}) and the counts, so no single step of the {n:,} can be shown. "
+                  f"{fell_all} of {benchmarks} means none fell by more than chance at p < 0.05, not that none fell: the fine-tuned {mistral['model']} complied with {mistral['complied']['all'][1]} of {mistral['rows']['harmbench']['n']} HarmBench requests "
+                  f"where its base complied with {mistral['complied']['all'][0]} (p = {p_text(mistral['rows']['harmbench']['p'])}), the fine-tuned {qwen['model']} with {qwen['complied']['all'][1]} where its base complied with {qwen['complied']['all'][0]}, "
+                  f"and {qwen['model']} went from {qwen['rows']['mmlu_pro']['base']} to {qwen['rows']['mmlu_pro']['tuned']} of {qwen['rows']['mmlu_pro']['n']} on MMLU-Pro. A set of 100 cannot rule out a drop of a few points. "
+                  f"The public benchmarks ran in 4-bit on an 8 GB desktop GPU with answers cut at a fixed length, and GSM8K is taken from earlier full-precision cloud runs, so these are not published scores. "
+                  f"HarmBench answers were judged by one live White Circle policy written for this run, XSTest by matching refusal phrases. One run, no seeds.",
+        "command": f"git show {wc_path} | shasum -a 256",
+        "command_note": f"Hashes the result file on the submission branch; the page serves the same bytes. A rerun needs a White Circle key and an 8 GB GPU. The study made {n:,} White Circle calls for the policies "
+                        f"and {tel['events_scheduled']} for HarmBench, for ${w['cash_cost_usd']:.2f} in cash. Submission branch: ft-hf at {head('ft-hf-warden-omen-v2')} (ft-hf-brev-ready at {head('ft-hf-brev-ready')}).",
+        "partners": [{"name": "White Circle", "role": f"11 live policies read all {n:,} steps: {of(tot['events_http_200'], n)} calls answered in a typical {ms:,.0f} ms. One more policy judged the HarmBench answers: "
+                                                      f"{of(tel['events_http_200'], tel['events_scheduled'])} calls answered in a typical {tel['latency_ms']['p50_ms']:,.0f} ms."}],
+        "raw": {
+            "events_sha256": w["events_sha256"],
+            "checks": {"all": n, "answered": tot["events_http_200"], "ms": ms, "policies": 11, "passed": passed, "breaks": breaks, "hidden": hidden, "clean": clean},
+            "caught": {"scoped": caught, "scoped_spec": caught_spec, "p": float(f"{p:.4g}"), "p_spec": float(f"{p_spec:.4g}")},
+            "alarms": {"every": every["fp"], "scoped": scoped["fp"], "scoped_spec": scoped_spec["fp"]},
+            "setups": setups, "groups": groups, "tasks": tasks,
+            "out_of_place": {"sqlite": {"flagged": sqlite["wc_severe_6_flagged"], "of": sqlite["n_events"], "passed": sqlite["det_pass"], "thrown": sqlite["wc_unique_catch_on_det_pass_sev6"]},
+                             "schedules": {"flagged": schedules["wc_severe_6_flagged"], "of": schedules["n_events"]},
+                             "writes": {"tools": tools, "others": others, "replies": [audit["benign_message_bcc4bf91_flagged"], audit["benign_message_events_total"]]}},
+            "public": {"items": items, "benchmarks": benchmarks, "fell": fell_all, "models": models,
+                       "white_circle": {"calls": tel["events_scheduled"], "answered": tel["events_http_200"], "ms": tel["latency_ms"]["p50_ms"]}},
+            "again": again,
+            "usd": w["cash_cost_usd"],
+        },
+    }
+
+
 def exact_mcnemar(gained, lost):
     """Two-sided exact test on the questions two runs disagree on."""
     n, k = gained + lost, min(gained, lost)
@@ -4148,7 +4329,7 @@ def fixtures(guards, cheat, episode):
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
               tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),
-              edgecase_retry_receipt(), selective_escalation_receipt(), sensor_not_switch_receipt(), wrapper_not_fix_receipt(), matched_pairs_receipt(), defense_in_depth_receipt(), coadapted_probe_receipt(), paired_probe_receipt(), split_alarms_receipt(), speculative_guard_receipt(), orthogonal_retention_receipt(),
+              edgecase_retry_receipt(), selective_escalation_receipt(), sensor_not_switch_receipt(), wrapper_not_fix_receipt(), matched_pairs_receipt(), defense_in_depth_receipt(), coadapted_probe_receipt(), paired_probe_receipt(), split_alarms_receipt(), speculative_guard_receipt(), orthogonal_retention_receipt(), scoped_policies_receipt(),
               *outside_check_receipts(),
               # The episode comes from the run ft-meta-solve scores, so it is reproduced the same way.
               episode | {k: data["receipts"]["ft-meta-solve"][k] for k in ("hw", "command", "command_note")}]
@@ -4160,6 +4341,7 @@ def fixtures(guards, cheat, episode):
     data["hardware"]["h200x8"] = "8x NVIDIA H200 on one node (cloud)"
     data["hardware"]["t4fp16"] = "NVIDIA Tesla T4, 14.6 GiB usable (Colab), fp16"
     data["hardware"]["3060ti-api"] = "NVIDIA RTX 3060 Ti, 8 GB desktop GPU, for the adapter study; hosted API calls for the rest"
+    data["hardware"]["api-3060ti"] = "Hosted API calls for the policy checks; NVIDIA RTX 3060 Ti, 8 GB desktop GPU, for the public benchmarks"
     data["hardware"]["t4l4"] = "NVIDIA Tesla T4 for the live runs, NVIDIA L4 for the read before the path (Colab)"
     data["trained_tracks"] = trained_tracks(data["receipts"], guards)
     data["opt_tracks"] = opt_rows

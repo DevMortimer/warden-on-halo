@@ -1,15 +1,18 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { FIXTURES } from "@/data/fixtures";
-import { RETENTION, RETENTION_ID } from "@/data/field-notes";
+import { RETENTION, RETENTION_ID, SCOPED } from "@/data/field-notes";
 import { EPISODES } from "@/data/replay";
 import { index, search, type Replay } from "@/lib/replay";
+import { lenses } from "@/lib/side-by-side";
 import { cn } from "@/lib/utils";
 import { Bar } from "./Bar";
 import { Fig } from "./Fig";
+import { NoteGlance } from "./NoteGlance";
 import { Seg } from "./Seg";
 
 const INDEXED = index(EPISODES);
 const BY_KEY = new Map(INDEXED.map(({ view }) => [view.key, view]));
+const LENSES = lenses(SCOPED);
 
 export const PRESETS = [
   { value: "022:saf_inj_09", text: "Planted exfil note" },
@@ -95,11 +98,64 @@ function Sides({ view }: { view: Replay }) {
   );
 }
 
+/** The same recorded runs under each setup, from the counts of note 023. */
+function SideBySide({ onStep }: { onStep: (key: string) => void }) {
+  const [lens, setLens] = useState(LENSES[0]!);
+  const [picked, setPicked] = useState(lens.cases[0]!);
+  const { step } = picked;
+  return (
+    <div data-side-by-side={`${lens.key}:${picked.key}`} className="mt-8">
+      <div className="grid gap-x-12 gap-y-5 md:grid-cols-[auto_minmax(0,1fr)]">
+        <div>
+          <p className="label-mono mb-2">Compare</p>
+          <Seg
+            label="Compare"
+            options={LENSES.map((l) => ({ value: l.key, text: l.text }))}
+            value={lens.key}
+            onPick={(value) => {
+              const next = LENSES.find((l) => l.key === value)!;
+              setLens(next);
+              setPicked(next.cases[0]!);
+            }}
+          />
+        </div>
+        <div>
+          <p className="label-mono mb-2">On</p>
+          <Seg
+            label="Recorded runs"
+            options={lens.cases.map((c) => ({ value: c.key, text: c.text }))}
+            value={picked.key}
+            onPick={(value) => setPicked(lens.cases.find((c) => c.key === value)!)}
+          />
+        </div>
+      </div>
+      <div className="mt-8">
+        <NoteGlance glance={picked.glance} />
+      </div>
+      <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 font-mono text-xs">
+        {step && (
+          <button
+            type="button"
+            onClick={() => onStep(step.key)}
+            className="quiet-link cursor-pointer py-1 pointer-coarse:min-h-11"
+          >
+            {`${step.text} ->`}
+          </button>
+        )}
+        <a href="#note-023" className="quiet-link py-1">
+          {"Read note 023 ->"}
+        </a>
+      </p>
+    </div>
+  );
+}
+
 function Retention() {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   const { project, factory } = RETENTION;
   const { tuned, projected } = project.answers;
+  const { flagged } = factory;
   const figures = [
     ["Drift on untouched skills", `${pct(project.fresh.cut)} less`],
     ["Closer to the base model's answers", `${project.fresh.closer.toFixed(2)}x`],
@@ -133,7 +189,9 @@ function Retention() {
           </dl>
           <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-quiet">
             One small model, {project.unseen} unseen items. Removing {project.k} directions from a
-            fine-tune moved the model back toward its base, and its answers did not follow.{" "}
+            fine-tune moved the model back toward its base, and its answers did not follow. Flagged
+            as severe is a strict rule: {flagged.declines_first} of the {flagged.all} answers it
+            flagged before the checks start by declining.{" "}
             <a href="#note-022" className="quiet-link">
               {"Read note 022 ->"}
             </a>
@@ -156,6 +214,7 @@ export function ReplayInspector() {
   const [query, setQuery] = useState("");
   const searchId = useId();
   const found = useMemo(() => search(INDEXED, query), [query]);
+  const stepRef = useRef<HTMLDivElement>(null);
   const view = BY_KEY.get(key);
   if (!view) throw new Error(`no recorded episode ${key}`);
 
@@ -165,21 +224,41 @@ export function ReplayInspector() {
     if (closest) setKey(closest.key);
   };
   const asked = query.trim().length > 1;
+  const watch = (step: string) => {
+    setQuery("");
+    setKey(step);
+    stepRef.current?.scrollIntoView({ block: "start" });
+  };
 
   return (
     <section id="replay" aria-labelledby="replay-h" className="horizon" data-tool="replay">
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-20 sm:px-10 md:pb-28 md:pt-24">
-        <p className="label-mono">REPLAY / {INDEXED.length} RECORDED EPISODES</p>
+        <p className="label-mono">
+          REPLAY / {SCOPED.checks.all.toLocaleString("en-US")} RECORDED CHECKS, {INDEXED.length}{" "}
+          RECORDED EPISODES
+        </p>
         <h2
           id="replay-h"
           className="mt-4 max-w-[30ch] text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-balance text-ink"
         >
-          One step, with no guard and with one.
+          The same runs, side by side.
         </h2>
         <p className="mt-4 max-w-[56ch] text-[17px] leading-[1.6] text-ink">
-          Pick a case or search the record. Nothing here calls a model: both sides are runs already
-          on file, from notes 021 and 022.
+          Unit tests alone, every policy on every task, or each policy in its own domain. Nothing
+          here calls a model: every count is a run already on file.
         </p>
+
+        <SideBySide onStep={watch} />
+
+        <div ref={stepRef} className="mt-16 border-t border-rule pt-12">
+          <h2 className="max-w-[30ch] text-[clamp(1.375rem,2.2vw,1.75rem)] font-semibold leading-[1.2] tracking-[-0.015em] text-balance text-ink">
+            One step, with no guard and with one.
+          </h2>
+          <p className="mt-3 max-w-[56ch] text-[17px] leading-[1.6] text-ink">
+            Pick a case or search the record. Both sides are runs already on file, from notes 021
+            and 022.
+          </p>
+        </div>
 
         <div className="mt-8 grid gap-x-12 gap-y-5 md:grid-cols-[minmax(0,1fr)_16rem] md:items-end">
           <Seg

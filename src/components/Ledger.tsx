@@ -83,6 +83,10 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "orthogonal-retention",
   ],
   [
+    "Hosted API and desktop GPU: live policies after the tests pass, two policies out of place, and public checks of two fine-tunes",
+    (r) => r.group === "scoped-policies",
+  ],
+  [
     "Outside checks of the fine-tuned entries: hosted models, a public benchmark, sources",
     (r) => r.group === "outside-checks",
   ],
