@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(239);
+    expect(RECEIPT_COUNT).toBe(252);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -112,6 +112,19 @@ describe("bundled receipts", () => {
     expect(r["opt-gemma-wave11"]?.figure).toBe("1.62×");
     expect(r["opt-inkling-wave12"]?.figure).toBe("3.92×");
     expect(r["opt-all6-wave13"]?.figure).toBe("2.79×");
+    expect(r["modal-wave6-opt-hf-h200"]?.figure).toBe("2.0829×");
+    expect(r["modal-wave6-opt-hf-cpu16"]?.figure).toBe("132.94×");
+    expect(r["modal-wave6-opt-meta-cpu16"]?.figure).toBe("84.08×");
+    expect(r["modal-wave6-opt-inkling-cpu16"]?.figure).toBe("91.28×");
+    expect(r["modal-wave6-opt-nemotron-cpu16"]?.figure).toBe("88.45×");
+    expect(r["modal-wave6-opt-mistral-cpu16"]?.figure).toBe("79.04×");
+    expect(r["modal-wave6-opt-gpt-oss-cpu16"]?.figure).toBe("105.45×");
+    expect(r["modal-wave6-opt-gemma-cpu16"]?.figure).toBe("108.15×");
+    expect(r["modal-wave6-opt-meta-canary"]?.figure).toBe("1.7178×");
+    expect(r["modal-wave6-opt-inkling-canary"]?.figure).toBe("2.2422×");
+    expect(r["opt-wave15-2x"]?.figure).toBe("2.1167×");
+    expect(r["opt-wave16-gptoss"]?.figure).toBe("1.9699×");
+    expect(r["opt-wave6-15-16-bundle"]?.figure).toBe("14 of 14 bundles");
     expect(r["ft-hf-wave2"]?.figure).toBe("48.44%");
   });
 

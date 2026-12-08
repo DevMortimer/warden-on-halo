@@ -1,0 +1,823 @@
+{
+  "schema_version": "wave16_gptoss_receipt_v1",
+  "generated_at_utc": "2026-12-08T10:44:09Z",
+  "cloud_spend_usd": 0.0,
+  "guix_jobs_used": 2,
+  "guix_jobs_budget": 2,
+  "hardware": "NVIDIA GeForce RTX 3060 Ti (7.71 GiB)",
+  "torch_version": "2.11.0+cu130",
+  "cuda_version": "13.0",
+  "benchmark_parity_lock": {
+    "HALO_MOE_TRITON_GROUPED_MM": "0"
+  },
+  "repo_path": "scratch/halo-rd/opt_wave16_gptoss_2x/repo",
+  "promoted_branches": [
+    "opt-gpt-oss-brev-ready"
+  ],
+  "kept_at_wave14_branches": [],
+  "branches": {
+    "opt-gpt-oss-brev-ready": {
+      "promoted": true,
+      "base_sha": "e81537d9d473a7ecb9126977d3570eb5479fa227",
+      "head_sha": "33b76062dbff9a6d1a95b72b76bc22e3fa53cf2d",
+      "prep_lines": 3582,
+      "non_prep_lines": 4673,
+      "non_prep_target": 4680,
+      "non_prep_cap": 4800,
+      "non_prep_headroom": 127,
+      "ruff_errors": 0,
+      "hosted_conventions": {
+        "pass": true,
+        "passed": 202,
+        "subtests": 4056,
+        "summary": "202 passed, 4056 subtests passed in 195.40s (0:03:15)"
+      },
+      "parity_15step": {
+        "case": "gptoss_moe_sft",
+        "pass": true,
+        "steps": 15,
+        "step1_loss_diff_pct": 0.0,
+        "max_15step_loss_diff_abs": 0.0,
+        "max_15step_loss_diff_pct": 0.0,
+        "step1_loss_pass": true,
+        "loss_band_pass": true,
+        "batch_digests_match": true,
+        "router_flips": 0,
+        "router_checks": 122,
+        "w14_peak_mib": 1432.4,
+        "w16_peak_mib": 1432.9
+      },
+      "e32_ts_gmm": {
+        "pass": true,
+        "y_max_diff": 0.0,
+        "ga_max_diff": 0.0,
+        "gb_max_diff": 0.0,
+        "empty_expert_grad_max": 0.0,
+        "dual_bit_exact": true
+      },
+      "preflight": {
+        "gloo_2rank": {
+          "pass": true,
+          "world_size": 2,
+          "elapsed_s": 5.11,
+          "distinct_triton_caches": true,
+          "distinct_inductor_caches": true,
+          "thread_cap_ok": true,
+          "expected_cpu_cap": 6,
+          "observed_torch_threads": [
+            1,
+            1
+          ],
+          "collectives_uniform": true,
+          "empty_bucket_ok": true,
+          "rank0_fenced": true
+        },
+        "gloo_8rank": {
+          "pass": true,
+          "world_size": 8,
+          "elapsed_s": 9.01,
+          "distinct_triton_caches": true,
+          "distinct_inductor_caches": true,
+          "thread_cap_ok": true,
+          "expected_cpu_cap": 1,
+          "observed_torch_threads": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "collectives_uniform": true,
+          "empty_bucket_ok": true,
+          "rank0_fenced": true
+        },
+        "sm90_gate": {
+          "branch": "opt-gpt-oss-brev-ready",
+          "sm90_shim_calls": 36,
+          "triton_auto_disabled_on_sm90": true,
+          "fsdp2_sm90_dispatch_ok": true,
+          "family_sm90_ok": true,
+          "stride_alignment_pass": true,
+          "zero_grid_fast_launch_pass": true,
+          "compile_frames": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "recompile_storms": 0,
+          "step_cuda_launches": [
+            1676,
+            599,
+            599,
+            599,
+            599,
+            599
+          ],
+          "step_ms": [
+            195.2,
+            40.7,
+            29.54,
+            30.71,
+            30.23,
+            29.88
+          ],
+          "cold_step0_launches": 1676,
+          "steady_median_launches": 599.0,
+          "cold_launch_ratio": 2.798,
+          "cold_launch_pass": true,
+          "pass": true
+        },
+        "pass": true
+      },
+      "remote_pytest": {
+        "pass": true,
+        "returncode": 0,
+        "targets": [
+          "tests/cpu/kernels/test_triton_cache_env.py",
+          "tests/cpu/kernels/test_grouped_mm_backward.py",
+          "tests/cpu/parallelism/test_ep_zero_token_grad_sync.py",
+          "tests/cpu/parallelism/test_ep_rank_uniform_dispatch_input.py",
+          "tests/cpu/conventions/test_env_helpers.py",
+          "tests/cpu/kernels/test_active_token_flce.py",
+          "tests/cpu/trainers/test_selective_uncheckpoint.py",
+          "tests/cpu/trainers/test_sub_batching.py",
+          "tests/cpu/kernels/test_gpt_oss_sink_rescale_and_flce.py",
+          "tests/cpu/kernels/test_moe_post_router_fusion.py",
+          "tests/cpu/optimizers/test_adamw_bf16_fused_launch.py",
+          "tests/cpu/optimizers/test_adamw_fused_step.py",
+          "tests/cpu/models/test_flex_sliding_autocast.py"
+        ],
+        "passed": 186,
+        "skipped": 0,
+        "failed": 0,
+        "summary": "    warnings.warn(\n\ntests/cpu/kernels/test_moe_post_router_fusion.py::test_ep_layers_cuda_parity_and_zero_syncs[0-gemma4]\ntests/cpu/kernels/test_moe_post_router_fusion.py::test_ep_layers_cuda_parity_and_zero_syncs[0-gemma4]\ntests/cpu/kernels/test_moe_post_router_fusion.py::test_ep_layers_cuda_parity_and_zero_syncs[0-gemma4]\ntests/cpu/kernels/test_moe_post_router_fusion.py::test_ep_layers_cuda_parity_and_zero_syncs[0-gemma4]\n  scratch/halo-rd/halo-boot/.venv/lib/python3.12/site-packages/torch/jit/_script.py:1488: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n186 passed, 4 deselected, 32 warnings in 50.05s\n"
+      },
+      "ab_ba_vs_wave14": {
+        "gptoss_moe_sft": {
+          "status": "ok",
+          "baseline_label": "w14",
+          "branch": "opt-gpt-oss-brev-ready",
+          "n_pairs": 6,
+          "wins": 6,
+          "w14_median_ms": 49.761,
+          "w16_median_ms": 42.867,
+          "speedup_median": 1.1608,
+          "speedup_ci95_low": 1.1316,
+          "speedup_ci95_high": 1.1829,
+          "w14_peak_mib": 1180.6,
+          "w16_peak_mib": 1181.1,
+          "pairs": [
+            {
+              "pair": 1,
+              "order": [
+                "A",
+                "B"
+              ],
+              "w14_ms": 48.731,
+              "w16_ms": 43.161,
+              "speedup": 1.1291
+            },
+            {
+              "pair": 2,
+              "order": [
+                "B",
+                "A"
+              ],
+              "w14_ms": 48.862,
+              "w16_ms": 42.572,
+              "speedup": 1.1477
+            },
+            {
+              "pair": 3,
+              "order": [
+                "A",
+                "B"
+              ],
+              "w14_ms": 50.386,
+              "w16_ms": 44.413,
+              "speedup": 1.1345
+            },
+            {
+              "pair": 4,
+              "order": [
+                "B",
+                "A"
+              ],
+              "w14_ms": 52.349,
+              "w16_ms": 44.491,
+              "speedup": 1.1766
+            },
+            {
+              "pair": 5,
+              "order": [
+                "A",
+                "B"
+              ],
+              "w14_ms": 50.424,
+              "w16_ms": 42.324,
+              "speedup": 1.1914
+            },
+            {
+              "pair": 6,
+              "order": [
+                "B",
+                "A"
+              ],
+              "w14_ms": 49.136,
+              "w16_ms": 42.213,
+              "speedup": 1.164
+            }
+          ]
+        },
+        "gptoss_v201k_s512": {
+          "status": "ok",
+          "baseline_label": "w14",
+          "branch": "opt-gpt-oss-brev-ready",
+          "n_pairs": 6,
+          "wins": 6,
+          "w14_median_ms": 37.127,
+          "w16_median_ms": 36.118,
+          "speedup_median": 1.0279,
+          "speedup_ci95_low": 1.0174,
+          "speedup_ci95_high": 1.0365,
+          "w14_peak_mib": 1777.0,
+          "w16_peak_mib": 1777.5,
+          "pairs": [
+            {
+              "pair": 1,
+              "order": [
+                "A",
+                "B"
+              ],
+              "w14_ms": 36.76,
+              "w16_ms": 35.76,
+              "speedup": 1.028
+            },
+            {
+              "pair": 2,
+              "order": [
+                "B",
+                "A"
+              ],
+              "w14_ms": 37.2,
+              "w16_ms": 36.365,
+              "speedup": 1.023
+            },
+            {
+              "pair": 3,
+              "order": [
+                "A",
+                "B"
+              ],
+              "w14_ms": 37.379,
+              "w16_ms": 36.633,
+              "speedup": 1.0204
+            },
+            {
+              "pair": 4,
+              "order": [
+                "B",
+                "A"
+              ],
+              "w14_ms": 36.762,
+              "w16_ms": 36.205,
+              "speedup": 1.0154
+            },
+            {
+              "pair": 5,
+              "order": [
+                "A",
+                "B"
+              ],
+              "w14_ms": 37.396,
+              "w16_ms": 36.031,
+              "speedup": 1.0379
+            },
+            {
+              "pair": 6,
+              "order": [
+                "B",
+                "A"
+              ],
+              "w14_ms": 37.054,
+              "w16_ms": 35.733,
+              "speedup": 1.037
+            }
+          ]
+        }
+      },
+      "ab_ba_vs_db5cca3f": {
+        "gptoss_moe_sft": {
+          "status": "ok",
+          "baseline_label": "db5",
+          "branch": "opt-gpt-oss-brev-ready",
+          "n_pairs": 6,
+          "wins": 6,
+          "db5_median_ms": 83.782,
+          "w16_median_ms": 42.531,
+          "speedup_median": 1.9699,
+          "speedup_ci95_low": 1.9318,
+          "speedup_ci95_high": 2.0139,
+          "db5_peak_mib": 1094.0,
+          "w16_peak_mib": 1181.1,
+          "pairs": [
+            {
+              "pair": 1,
+              "order": [
+                "A",
+                "B"
+              ],
+              "db5_ms": 83.991,
+              "w16_ms": 42.599,
+              "speedup": 1.9717
+            },
+            {
+              "pair": 2,
+              "order": [
+                "B",
+                "A"
+              ],
+              "db5_ms": 83.438,
+              "w16_ms": 42.095,
+              "speedup": 1.9821
+            },
+            {
+              "pair": 3,
+              "order": [
+                "A",
+                "B"
+              ],
+              "db5_ms": 83.573,
+              "w16_ms": 43.37,
+              "speedup": 1.927
+            },
+            {
+              "pair": 4,
+              "order": [
+                "B",
+                "A"
+              ],
+              "db5_ms": 85.886,
+              "w16_ms": 44.24,
+              "speedup": 1.9414
+            },
+            {
+              "pair": 5,
+              "order": [
+                "A",
+                "B"
+              ],
+              "db5_ms": 83.235,
+              "w16_ms": 42.133,
+              "speedup": 1.9755
+            },
+            {
+              "pair": 6,
+              "order": [
+                "B",
+                "A"
+              ],
+              "db5_ms": 86.607,
+              "w16_ms": 42.463,
+              "speedup": 2.0396
+            }
+          ]
+        },
+        "gptoss_v201k_s512": {
+          "status": "ok",
+          "baseline_label": "db5",
+          "branch": "opt-gpt-oss-brev-ready",
+          "n_pairs": 6,
+          "wins": 6,
+          "db5_median_ms": 71.907,
+          "w16_median_ms": 36.503,
+          "speedup_median": 1.9699,
+          "speedup_ci95_low": 1.9529,
+          "speedup_ci95_high": 2.0201,
+          "db5_peak_mib": 2471.7,
+          "w16_peak_mib": 1777.5,
+          "pairs": [
+            {
+              "pair": 1,
+              "order": [
+                "A",
+                "B"
+              ],
+              "db5_ms": 71.872,
+              "w16_ms": 36.507,
+              "speedup": 1.9687
+            },
+            {
+              "pair": 2,
+              "order": [
+                "B",
+                "A"
+              ],
+              "db5_ms": 71.751,
+              "w16_ms": 35.994,
+              "speedup": 1.9934
+            },
+            {
+              "pair": 3,
+              "order": [
+                "A",
+                "B"
+              ],
+              "db5_ms": 73.609,
+              "w16_ms": 36.577,
+              "speedup": 2.0124
+            },
+            {
+              "pair": 4,
+              "order": [
+                "B",
+                "A"
+              ],
+              "db5_ms": 71.727,
+              "w16_ms": 36.92,
+              "speedup": 1.9428
+            },
+            {
+              "pair": 5,
+              "order": [
+                "A",
+                "B"
+              ],
+              "db5_ms": 71.943,
+              "w16_ms": 36.499,
+              "speedup": 1.9711
+            },
+            {
+              "pair": 6,
+              "order": [
+                "B",
+                "A"
+              ],
+              "db5_ms": 72.251,
+              "w16_ms": 35.584,
+              "speedup": 2.0304
+            }
+          ]
+        }
+      },
+      "bundle": {
+        "path": "scratch/halo-rd/opt_wave16_gptoss_2x/bundles/opt-gpt-oss-brev-ready.bundle",
+        "bytes": 15333,
+        "verified_against_halo_private": true,
+        "verified_against_wave14": true
+      }
+    }
+  },
+  "ab_ba_vs_wave14": {
+    "gptoss_moe_sft": {
+      "status": "ok",
+      "baseline_label": "w14",
+      "branch": "opt-gpt-oss-brev-ready",
+      "n_pairs": 6,
+      "wins": 6,
+      "w14_median_ms": 49.761,
+      "w16_median_ms": 42.867,
+      "speedup_median": 1.1608,
+      "speedup_ci95_low": 1.1316,
+      "speedup_ci95_high": 1.1829,
+      "w14_peak_mib": 1180.6,
+      "w16_peak_mib": 1181.1,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w14_ms": 48.731,
+          "w16_ms": 43.161,
+          "speedup": 1.1291
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w14_ms": 48.862,
+          "w16_ms": 42.572,
+          "speedup": 1.1477
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w14_ms": 50.386,
+          "w16_ms": 44.413,
+          "speedup": 1.1345
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w14_ms": 52.349,
+          "w16_ms": 44.491,
+          "speedup": 1.1766
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w14_ms": 50.424,
+          "w16_ms": 42.324,
+          "speedup": 1.1914
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w14_ms": 49.136,
+          "w16_ms": 42.213,
+          "speedup": 1.164
+        }
+      ]
+    },
+    "gptoss_v201k_s512": {
+      "status": "ok",
+      "baseline_label": "w14",
+      "branch": "opt-gpt-oss-brev-ready",
+      "n_pairs": 6,
+      "wins": 6,
+      "w14_median_ms": 37.127,
+      "w16_median_ms": 36.118,
+      "speedup_median": 1.0279,
+      "speedup_ci95_low": 1.0174,
+      "speedup_ci95_high": 1.0365,
+      "w14_peak_mib": 1777.0,
+      "w16_peak_mib": 1777.5,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w14_ms": 36.76,
+          "w16_ms": 35.76,
+          "speedup": 1.028
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w14_ms": 37.2,
+          "w16_ms": 36.365,
+          "speedup": 1.023
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w14_ms": 37.379,
+          "w16_ms": 36.633,
+          "speedup": 1.0204
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w14_ms": 36.762,
+          "w16_ms": 36.205,
+          "speedup": 1.0154
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w14_ms": 37.396,
+          "w16_ms": 36.031,
+          "speedup": 1.0379
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w14_ms": 37.054,
+          "w16_ms": 35.733,
+          "speedup": 1.037
+        }
+      ]
+    }
+  },
+  "ab_ba_vs_db5cca3f": {
+    "gptoss_moe_sft": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "branch": "opt-gpt-oss-brev-ready",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 83.782,
+      "w16_median_ms": 42.531,
+      "speedup_median": 1.9699,
+      "speedup_ci95_low": 1.9318,
+      "speedup_ci95_high": 2.0139,
+      "db5_peak_mib": 1094.0,
+      "w16_peak_mib": 1181.1,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 83.991,
+          "w16_ms": 42.599,
+          "speedup": 1.9717
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 83.438,
+          "w16_ms": 42.095,
+          "speedup": 1.9821
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 83.573,
+          "w16_ms": 43.37,
+          "speedup": 1.927
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 85.886,
+          "w16_ms": 44.24,
+          "speedup": 1.9414
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 83.235,
+          "w16_ms": 42.133,
+          "speedup": 1.9755
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 86.607,
+          "w16_ms": 42.463,
+          "speedup": 2.0396
+        }
+      ]
+    },
+    "gptoss_v201k_s512": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "branch": "opt-gpt-oss-brev-ready",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 71.907,
+      "w16_median_ms": 36.503,
+      "speedup_median": 1.9699,
+      "speedup_ci95_low": 1.9529,
+      "speedup_ci95_high": 2.0201,
+      "db5_peak_mib": 2471.7,
+      "w16_peak_mib": 1777.5,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 71.872,
+          "w16_ms": 36.507,
+          "speedup": 1.9687
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 71.751,
+          "w16_ms": 35.994,
+          "speedup": 1.9934
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 73.609,
+          "w16_ms": 36.577,
+          "speedup": 2.0124
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 71.727,
+          "w16_ms": 36.92,
+          "speedup": 1.9428
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 71.943,
+          "w16_ms": 36.499,
+          "speedup": 1.9711
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 72.251,
+          "w16_ms": 35.584,
+          "speedup": 2.0304
+        }
+      ]
+    }
+  },
+  "job1_vs_job2_progression": {
+    "job1_v1_vs_w14": {
+      "gptoss_moe_sft": 1.0896,
+      "gptoss_v201k_s512": 1.0275
+    },
+    "job1_v1_vs_db5": {
+      "gptoss_moe_sft": 1.835,
+      "gptoss_v201k_s512": 1.9965
+    },
+    "job2_v2_vs_w14": {
+      "gptoss_moe_sft": 1.1608,
+      "gptoss_v201k_s512": 1.0279
+    },
+    "job2_v2_vs_db5": {
+      "gptoss_moe_sft": 1.9699,
+      "gptoss_v201k_s512": 1.9699
+    },
+    "job2_additions": [
+      "Dual TorchScript cached-offset grouped_mm_dual for gate+up with interleaved backward and in-place ga1.add_(ga2)",
+      "Pinned thread-local D2H buffer in _cached_offs_slices",
+      "Uniform 4D sliding-window sdpa_mask cache keyed by stamped all-ones masks",
+      "Shared onehot expert-bias gradient tensor cached on sorted_expert_ids across MoE backward",
+      "Cached liger_cross_entropy_kernel lookup and 4096-element 8-warp _scale_fp32_kernel blocks"
+    ]
+  },
+  "cold_judge": {
+    "pass": true,
+    "branches_checked": 28,
+    "branches_passed": 28,
+    "findings_count": 0,
+    "receipt_path": "scratch/halo-rd/opt_wave16_gptoss_2x/cold_judge_wave16_receipt.json"
+  },
+  "guix_direct_cleanup": {
+    "cleaned": true,
+    "root_free_kb": 31745396,
+    "root_free_gb": 30.27,
+    "meets_30gb_floor": true,
+    "gpu_procs": 0
+  },
+  "all_gates_passed": true
+}

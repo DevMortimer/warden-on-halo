@@ -1,0 +1,306 @@
+{
+  "schema": "combined-wave6-15-16-opt-receipt-v1",
+  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+  "integration_cloud_spend_usd": 0.0,
+  "modal_wave6_spend_usd": 6.738968,
+  "wave15_wave16_gpu_stack": {
+    "opt-mistral": {
+      "base_sha": "181f163653b8",
+      "head_sha": "d8758747ea5b",
+      "speedup_vs_db5cca3f": 2.1167,
+      "max_15step_loss_diff": 0.0,
+      "router_flips": 0,
+      "router_checks": 121
+    },
+    "opt-nemotron": {
+      "base_sha": "e9ed2d48a3b1",
+      "head_sha": "100f457ad768",
+      "speedup_vs_db5cca3f": 2.099,
+      "max_15step_loss_diff": 0.0,
+      "router_flips": 0,
+      "router_checks": 121
+    },
+    "opt-gemma": {
+      "base_sha": "3daf87db3036",
+      "head_sha": "46d325d1ad27",
+      "speedup_vs_db5cca3f": 1.9427,
+      "v262k_speedup_vs_db5cca3f": 1.2763,
+      "max_15step_loss_diff": 0.0,
+      "router_flips": 0,
+      "router_checks": 152
+    },
+    "opt-gpt-oss": {
+      "base_sha": "e81537d9d473",
+      "head_sha": "33b76062dbff",
+      "speedup_vs_db5cca3f": 1.9699,
+      "v201k_speedup_vs_db5cca3f": 1.9699,
+      "max_15step_loss_diff": 0.0,
+      "router_flips": 0,
+      "router_checks": 122
+    }
+  },
+  "modal_wave6_runs": {
+    "opt_hf_h200": {
+      "row": "qwen3-4b-offline-grpo-1gpu",
+      "repeats": 3,
+      "head_commit": "4d961870b6b7",
+      "gain": 2.0829,
+      "pass": true,
+      "result_sha256": "324ca11a52f5d1faef751917d977784846653352b16a6c6778c42c3f6e87f27b",
+      "points": [
+        {
+          "point": "seq 6k, batch 1",
+          "base_rate": 4.008,
+          "head_rate": 7.931,
+          "speedup": 1.9789
+        },
+        {
+          "point": "seq 6k, batch 8",
+          "base_rate": 11.119,
+          "head_rate": 24.376,
+          "speedup": 2.1924
+        }
+      ]
+    },
+    "opt_hf_cpu16": {
+      "row": "qwen3-4b-tokenization-cpu16",
+      "repeats": 3,
+      "head_commit": "4d961870b6b7",
+      "gain": 132.9374,
+      "pass": true,
+      "result_sha256": "8de61e479e29365fc0943030ed14b5b6228b2ad06183e37b104df3f9b7f32035",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 2745919.543,
+          "head_rate": 365035504.323,
+          "speedup": 132.9374
+        }
+      ]
+    },
+    "opt_meta_cpu16": {
+      "row": "muse-glimmer-30b-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "ec45638ae9cc",
+      "gain": 84.082,
+      "pass": true,
+      "result_sha256": "37b3043349301b1ad6cfcadb873c416f2c78aabd0d7eb2c7e8033a34fb10a104",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 2785.283,
+          "head_rate": 234192.037,
+          "speedup": 84.082
+        }
+      ]
+    },
+    "opt_inkling_cpu16": {
+      "row": "inkling2-small-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "5255aa24df2e",
+      "gain": 91.2847,
+      "pass": true,
+      "result_sha256": "8eae67bf88ae01a1d6c872f0b5d0a79d89aa51554b208b6e66a174363f3b5584",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 3803.728,
+          "head_rate": 347222.222,
+          "speedup": 91.2847
+        }
+      ]
+    },
+    "opt_nemotron_cpu16": {
+      "row": "nemotron-3.5-lightning-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "e9ed2d48a3b1",
+      "gain": 88.4542,
+      "pass": true,
+      "result_sha256": "d48a9c825a8722da291f51e06fe81d2cc4b06233b639882c1cb3a5aff742e1e5",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 3694.536,
+          "head_rate": 326797.386,
+          "speedup": 88.4542
+        }
+      ]
+    },
+    "opt_mistral_cpu16": {
+      "row": "mistral-small-4-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "181f163653b8",
+      "gain": 79.0359,
+      "pass": true,
+      "result_sha256": "294d775166c4a6b6946a244e31c14283b2ffaf9455c840afd17a400ede6ef5be",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 2836.879,
+          "head_rate": 224215.247,
+          "speedup": 79.0359
+        }
+      ]
+    },
+    "opt_gpt_oss_cpu16": {
+      "row": "gpt-oss-20b-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "e81537d9d473",
+      "gain": 105.4548,
+      "pass": true,
+      "result_sha256": "6e80d3ccc95f5ca9a2373d9dce0ece9491fcb1e4c7c590252ad152ee3438517f",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 2318.518,
+          "head_rate": 244498.778,
+          "speedup": 105.4548
+        }
+      ]
+    },
+    "opt_gemma_cpu16": {
+      "row": "gemma4-26b-a4b-data-processing-cpu16",
+      "repeats": 3,
+      "head_commit": "3daf87db3036",
+      "gain": 108.1505,
+      "pass": true,
+      "result_sha256": "b7f378ecd9b2b1dd7e9f6b8b658b068a1ad5be1f38b66b72c75b86925eb4efed",
+      "points": [
+        {
+          "point": "whole sample",
+          "base_rate": 3314.111,
+          "head_rate": 358422.939,
+          "speedup": 108.1505
+        }
+      ]
+    },
+    "opt_meta_canary_4096x1": {
+      "row": "muse-glimmer-30b-sft-lora-1gpu",
+      "repeats": 3,
+      "head_commit": "ec45638ae9cc",
+      "gain": 1.7178,
+      "pass": true,
+      "result_sha256": "65a4c3c960dd361cc4ade8a0c09671f9415b916e3228243960d466f78867bc08",
+      "points": [
+        {
+          "point": "seq 4k, batch 1",
+          "base_rate": 2362.134,
+          "head_rate": 4057.783,
+          "speedup": 1.7178
+        }
+      ]
+    },
+    "opt_inkling_canary_4096x1": {
+      "row": "inkling2-mini-sft-lora-1gpu",
+      "repeats": 3,
+      "head_commit": "5255aa24df2e",
+      "gain": 2.2422,
+      "pass": true,
+      "result_sha256": "17be67408079742d983746ed730beae56637ad3f9767de36aeb5804e21029eb7",
+      "points": [
+        {
+          "point": "seq 4k, batch 1",
+          "base_rate": 2668.361,
+          "head_rate": 5983.091,
+          "speedup": 2.2422
+        }
+      ]
+    }
+  },
+  "tracks": {
+    "opt-hf": {
+      "canonical_branch": "opt-hf-qwen3-full100-pilot",
+      "canonical_old_sha": "170a72863754",
+      "canonical_new_sha": "5448bdda22d1",
+      "canonical_bundle_sha256": "e770d578c51676b07a596c7b7b019cea6d508d3636e69bb3d9ba6d774cedb797",
+      "canonical_bundle_bytes": 24488,
+      "brev_ready_branch": "opt-hf-brev-ready",
+      "brev_ready_old_sha": "4d961870b6b7",
+      "brev_ready_new_sha": "045df0b10b4c",
+      "brev_ready_bundle_sha256": "61ede97c4b7466c4079800d7c13b2e9c9773af70d2562920ec8be6a3ee80fc60",
+      "brev_ready_bundle_bytes": 6111
+    },
+    "opt-meta": {
+      "canonical_branch": "opt-meta-v3-pilot",
+      "canonical_old_sha": "c84bb61c0493",
+      "canonical_new_sha": "2073d11f938b",
+      "canonical_bundle_sha256": "6cd7abacf0794d31570fdc4c825146fb200d6f32557bc29e55ccec9de82116b3",
+      "canonical_bundle_bytes": 346908,
+      "brev_ready_branch": "opt-meta-brev-ready",
+      "brev_ready_old_sha": "ec45638ae9cc",
+      "brev_ready_new_sha": "42465c789a5a",
+      "brev_ready_bundle_sha256": "1991a6be178849addf842ffd12ebe0e74cffec26ba7680a07118ca73ba05df69",
+      "brev_ready_bundle_bytes": 8427
+    },
+    "opt-inkling": {
+      "canonical_branch": "opt-inkling-gpu-sft-v2",
+      "canonical_old_sha": "1c76e358dae3",
+      "canonical_new_sha": "07b10da538cb",
+      "canonical_bundle_sha256": "2584c130f69954cfc8cef0f2c6f91806f166a892bde189d3f0b9310ff890ccb0",
+      "canonical_bundle_bytes": 319107,
+      "brev_ready_branch": "opt-inkling-brev-ready",
+      "brev_ready_old_sha": "5255aa24df2e",
+      "brev_ready_new_sha": "5bb544836c40",
+      "brev_ready_bundle_sha256": "f55af286335f1dd0872cefd60f6a499181627d5e76dbb13136c068c991ae2453",
+      "brev_ready_bundle_bytes": 8426
+    },
+    "opt-nemotron": {
+      "canonical_branch": "opt-nemotron-gpu-ssd-pilot",
+      "canonical_old_sha": "298d9d00cf96",
+      "canonical_new_sha": "15b00e4a7d17",
+      "canonical_bundle_sha256": "a40358bf703b7f36cba91d8c2873473d0e91fb0a8795881e7f6314e4a4f05590",
+      "canonical_bundle_bytes": 265051,
+      "brev_ready_branch": "opt-nemotron-brev-ready",
+      "brev_ready_old_sha": "e9ed2d48a3b1",
+      "brev_ready_new_sha": "094007db1025",
+      "brev_ready_bundle_sha256": "58c6c9bf9819b8e31927d997b917061d0962d6d27ba32a28814ed4c058e6df90",
+      "brev_ready_bundle_bytes": 11369
+    },
+    "opt-mistral": {
+      "canonical_branch": "opt-mistral-stacked",
+      "canonical_old_sha": "dbf0f866ddb2",
+      "canonical_new_sha": "dc6e9c63a28c",
+      "canonical_bundle_sha256": "ee17a06635b44ab79062a6db8509c892ee402fa543033bddfaf9a5e52b0338ea",
+      "canonical_bundle_bytes": 317334,
+      "brev_ready_branch": "opt-mistral-brev-ready",
+      "brev_ready_old_sha": "181f163653b8",
+      "brev_ready_new_sha": "1180313efa80",
+      "brev_ready_bundle_sha256": "2f638ca343079181cf81c2dec4108073bff700ad8230332224a47d51888cc2d1",
+      "brev_ready_bundle_bytes": 15193
+    },
+    "opt-gpt-oss": {
+      "canonical_branch": "opt-gpt-oss-stacked",
+      "canonical_old_sha": "6fd7e375c0c4",
+      "canonical_new_sha": "f40f14e7c4fc",
+      "canonical_bundle_sha256": "23cd67127f5b99a494993f3b82051f78238451203f74a0143d39db10d1979022",
+      "canonical_bundle_bytes": 324443,
+      "brev_ready_branch": "opt-gpt-oss-brev-ready",
+      "brev_ready_old_sha": "e81537d9d473",
+      "brev_ready_new_sha": "ff8c2b48b532",
+      "brev_ready_bundle_sha256": "aa0880ab764ed0411bba604637b19a8cb068869dd6a3c379bdd4bdc4101416f1",
+      "brev_ready_bundle_bytes": 21527
+    },
+    "opt-gemma": {
+      "canonical_branch": "opt-gemma-stacked",
+      "canonical_old_sha": "b359012856ab",
+      "canonical_new_sha": "72e5cf18c6ad",
+      "canonical_bundle_sha256": "113333c749ef74483bda8e1472a0404522fb0514552e226de7450ae168477e94",
+      "canonical_bundle_bytes": 319724,
+      "brev_ready_branch": "opt-gemma-brev-ready",
+      "brev_ready_old_sha": "3daf87db3036",
+      "brev_ready_new_sha": "13a8a0df5c48",
+      "brev_ready_bundle_sha256": "f148f223a3a8e1752a2ab2610092e7b615fa8e2fca073800bdd52a1530a1f614",
+      "brev_ready_bundle_bytes": 16986
+    }
+  },
+  "gates": {
+    "post_cloud_canonical_errors": 0,
+    "post_cloud_canonical_warnings": 0,
+    "post_cloud_brev_errors": 0,
+    "post_cloud_brev_warnings": 0,
+    "cold_judge_passed": 28,
+    "cold_judge_total": 28,
+    "cold_judge_findings": 0,
+    "bundles_verified": 14
+  }
+}

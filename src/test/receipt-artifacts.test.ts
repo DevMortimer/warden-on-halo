@@ -81,7 +81,7 @@ describe("bundled source files", () => {
     // One file is served over the limit: the per-turn file every figure of note 021 is recounted from.
     const over = ARTIFACTS.filter((a) => a.bytes > 262_144);
     expect(over.map((a) => a.url)).toEqual([FIXTURES.artifacts[GUARD_TURNS]!.url]);
-    expect(sizes.reduce((sum, n) => sum + n, 0)).toBeLessThanOrEqual(4_500_000);
+    expect(sizes.reduce((sum, n) => sum + n, 0)).toBeLessThanOrEqual(5_000_000);
   });
 
   it("keeps the pp shorthand out of every bundled file and every page text", () => {

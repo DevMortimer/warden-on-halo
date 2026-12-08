@@ -32,7 +32,7 @@ ROOT = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else Path(__file__).reso
 OUT = ROOT / "src" / "data"
 PUBLIC = ROOT / "public" / "receipts"
 # 256 KiB: the largest per-run file a note cites that is small enough to serve is 250,642 bytes.
-ARTIFACT_MAX, ARTIFACTS_MAX = 262_144, 4_500_000
+ARTIFACT_MAX, ARTIFACTS_MAX = 262_144, 5_000_000
 # The per-turn file of note 021, 376,789 bytes: every figure of the note is recounted from it, and a wider limit for all files would serve 12 older ones, 3.9 MB more.
 OVERSIZE = {"baae2157af47bdf23f12f8ae85f27a06d4667e09421d1f3757190e53e2e1a363"}
 # A copied file is public and cannot be edited without changing its hash, so one that matches is left out.
@@ -72,9 +72,16 @@ NOTE019 = T.parent / "note019_paired_counterfactual_probe"
 NOTE020 = T.parent / "note020_dual_sensor_codet_capstone"
 NOTE021 = T.parent / "note021_speculative_guard"
 OUTSIDE = T.parent / "zero_tail_immunization"
+WAVE6 = T.parent / "modal_wave6_meta_inkling_sniper"
+WAVE15 = T.parent / "opt_wave15_2x_sweep"
+WAVE16 = T.parent / "opt_wave16_gptoss_2x"
+INTEGRATED = T.parent / "integrate_wave6_15_16_opt"
 # Receipts the first-scroll comparison, field notes 006 to 021 and the family inspector quote that are not among the fourteen judged entries.
 # The last five are the outside checks of the fine-tuned entries.
-COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "hast-v10", "hast-v11", "opt-all7-wave7", "opt-inkling-wave11", "opt-gemma-wave11", "opt-inkling-wave12", "opt-all6-wave13", "ft-hf-wave2", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
+COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "hast-v10", "hast-v11", "opt-all7-wave7", "opt-inkling-wave11", "opt-gemma-wave11", "opt-inkling-wave12", "opt-all6-wave13",
+            "modal-wave6-opt-hf-h200", "modal-wave6-opt-hf-cpu16", "modal-wave6-opt-meta-cpu16", "modal-wave6-opt-inkling-cpu16", "modal-wave6-opt-nemotron-cpu16", "modal-wave6-opt-mistral-cpu16", "modal-wave6-opt-gpt-oss-cpu16", "modal-wave6-opt-gemma-cpu16",
+            "modal-wave6-opt-meta-canary", "modal-wave6-opt-inkling-canary", "opt-wave15-2x", "opt-wave16-gptoss", "opt-wave6-15-16-bundle",
+            "ft-hf-wave2", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
             "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "matched-pairs", "defense-in-depth", "coadapted-probe", "paired-probe", "split-alarms", "speculative-guard", "ft-meta-episode",
             "ext-nebius-frontier", "ext-baseten-frontier", "ext-tavily-grounding", "ext-ifeval", "ext-gsm8k-audit")
 # An issue number of the team that ran the study. The 2304 of a layer width is not one.
@@ -1020,6 +1027,262 @@ def wave13_all6_pilot_receipt():
             "vs_wave11": {k: {"branch": v["branch"], "w11_median_ms": v["w11_median_ms"], "w13_median_ms": v["w13_median_ms"], "speedup_median": v["speedup_median"], "wins": v["wins"], "n_pairs": v["n_pairs"]} for k, v in vs_w11.items()},
         },
     }
+
+
+def modal_wave6_and_waves_15_16_receipts():
+    comb_path = INTEGRATED / "combined_wave6_15_16_receipt.json"
+    comb = json.loads(comb_path.read_text(encoding="utf-8"))
+    tracks = comb["tracks"]
+    gates = comb["gates"]
+    assert gates["post_cloud_canonical_errors"] == 0 and gates["post_cloud_canonical_warnings"] == 0
+    assert gates["post_cloud_brev_errors"] == 0 and gates["post_cloud_brev_warnings"] == 0
+    assert gates["cold_judge_passed"] == gates["cold_judge_total"] == 28 and gates["cold_judge_findings"] == 0
+    assert gates["bundles_verified"] == 14
+
+    out = []
+
+    hf_gpu_path = WAVE6 / "runs" / "opt_hf_h200" / "result.json"
+    hf_gpu = json.loads(hf_gpu_path.read_text(encoding="utf-8"))
+    hf_gain = float(hf_gpu["verdict"]["gain"])
+    hf_pts = {p["key"]: p for p in hf_gpu["points"]}
+    assert hf_gpu["repeats"] == 3 and hf_gpu["verdict"]["pass"] is True
+    hf_tr = tracks["opt-hf"]
+    out.append({
+        "id": "modal-wave6-opt-hf-h200",
+        "source": source(hf_gpu_path),
+        "group": "opt-preview",
+        "figure": f"{hf_gain:.4f}×",
+        "claim": "faster offline GRPO training for Qwen3 4B on 1 H200 at 3 repeats per side (Modal Wave 6 staged pilot bundle)",
+        "plain": (
+            f"Official 3-repeat compare.py sweep of qwen3-4b-offline-grpo-1gpu on Modal 1x NVIDIA H200 "
+            f"(6144x1 {hf_pts['6144x1']['speedup']:.4f}×, 6144x8 {hf_pts['6144x8']['speedup']:.4f}×, "
+            f"geometric mean {hf_gain:.4f}×), packaged into combined opt-hf bundle "
+            f"({hf_tr['canonical_branch']} {hf_tr['canonical_new_sha'][:8]}, {hf_tr['brev_ready_branch']} {hf_tr['brev_ready_new_sha'][:8]})."
+        ),
+        "hw": "h200one",
+        "stock": f"Stock Halo: 6144x1 {hf_pts['6144x1']['base_rate']:.2f}, 6144x8 {hf_pts['6144x8']['base_rate']:.2f} samples/s/GPU",
+        "patched": f"Modal Wave 6 ({hf_tr['canonical_new_sha'][:8]}): 6144x1 {hf_pts['6144x1']['head_rate']:.2f} ({hf_pts['6144x1']['speedup']:.4f}×), 6144x8 {hf_pts['6144x8']['head_rate']:.2f} ({hf_pts['6144x8']['speedup']:.4f}×)",
+        "baseline": f"Stock Halo at commit {hf_gpu['base_commit'][:12]}, same Modal 1x H200 container, 3 interleaved repeats per side.",
+        "check": "Verdict pass: 2 of 2 points measured on both sides, 0 failed checks (batch_digests, step1_loss, loss_band, loss_mean).",
+        "caveat": "Staged in verified fast-forward bundle awaiting branch push; live fork still carries the earlier banked 1.4995× receipt.",
+        "command": f"python scripts/benchmarks/reference/compare.py run {hf_gpu['row']} --base {hf_gpu['base_commit']} --repeats 3",
+        "command_note": f"Measured head {hf_gpu['head_commit'][:12]}; combined canonical {hf_tr['canonical_new_sha'][:8]}, brev-ready {hf_tr['brev_ready_new_sha'][:8]}.",
+        "partners": [{"name": "Modal", "role": "Ran the official 3-repeat 1x NVIDIA H200 compare.py sweep for qwen3-4b-offline-grpo-1gpu."}],
+        "raw": {
+            "row": hf_gpu["row"],
+            "repeats": hf_gpu["repeats"],
+            "gain": round(hf_gain, 4),
+            "head_commit": hf_gpu["head_commit"][:12],
+            "combined_canonical_sha": hf_tr["canonical_new_sha"][:12],
+            "combined_brev_sha": hf_tr["brev_ready_new_sha"][:12],
+            "points": [{"point": p["point"], "base_rate": p["base_rate"], "head_rate": p["head_rate"], "speedup": p["speedup"]} for p in hf_gpu["points"]],
+        },
+    })
+
+    cpu_specs = [
+        ("opt-hf", "Qwen3 4B", "opt_hf_cpu16", "tokenizing"),
+        ("opt-meta", "Muse Glimmer 30B", "opt_meta_cpu16", "data preparation"),
+        ("opt-inkling", "Inkling 2 Mini", "opt_inkling_cpu16", "data preparation"),
+        ("opt-nemotron", "Nemotron 3.5 Lightning 30B", "opt_nemotron_cpu16", "data preparation"),
+        ("opt-mistral", "Mistral Small 4", "opt_mistral_cpu16", "data preparation"),
+        ("opt-gpt-oss", "gpt-oss 20B", "opt_gpt_oss_cpu16", "data preparation"),
+        ("opt-gemma", "Gemma 4 26B", "opt_gemma_cpu16", "data preparation"),
+    ]
+    for track, model, tag, what in cpu_specs:
+        cpath = WAVE6 / "runs" / tag / "result.json"
+        cd = json.loads(cpath.read_text(encoding="utf-8"))
+        cgain = float(cd["verdict"]["gain"])
+        pt = cd["points"][0]
+        assert cd["repeats"] == 3 and cd["verdict"]["pass"] is True
+        tr = tracks[track]
+        unit_s = f"{cd['unit']}/s"
+        out.append({
+            "id": f"modal-wave6-{track}-cpu16",
+            "source": source(cpath),
+            "group": "cloud-hastega",
+            "figure": f"{cgain:.2f}×",
+            "claim": f"faster {what} for {model} with Hastega v11 on Modal 16 pinned CPUs at 3 repeats (staged pilot bundle)",
+            "plain": (
+                f"Official 3-repeat compare.py sweep of {cd['row']} on Modal 16 pinned vCPUs with Hastega v11: "
+                f"{pt['base_rate']:,.1f} to {pt['head_rate']:,.1f} {unit_s} ({cgain:.4f}×), packaged into combined {track} bundle "
+                f"({tr['canonical_branch']} {tr['canonical_new_sha'][:8]}, {tr['brev_ready_branch']} {tr['brev_ready_new_sha'][:8]})."
+            ),
+            "hw": "modal",
+            "stock": f"Stock Halo: {pt['base_rate']:,.1f} {unit_s}",
+            "patched": f"Hastega v11 ({tr['canonical_new_sha'][:8]}): {pt['head_rate']:,.1f} {unit_s} ({cgain:.3f}×)",
+            "baseline": f"Stock Halo at commit {cd['base_commit'][:12]}, same Modal 16-CPU container, 3 interleaved repeats per side.",
+            "check": "Verdict pass: 0 failed checks (exact token IDs, batch_digests, cold_launches, whole_launch).",
+            "caveat": "Staged in verified fast-forward bundle awaiting branch push; live fork retains its prior banked receipt until merge.",
+            "command": f"python scripts/benchmarks/reference/compare.py run {cd['row']} --base {cd['base_commit']} --repeats 3",
+            "command_note": f"Measured head {cd['head_commit'][:12]}; combined canonical {tr['canonical_new_sha'][:8]}, brev-ready {tr['brev_ready_new_sha'][:8]}.",
+            "partners": [{"name": "Modal", "role": f"Ran the official 3-repeat 16-CPU Hastega v11 compare.py sweep for {cd['row']}."}],
+            "raw": {
+                "row": cd["row"],
+                "repeats": cd["repeats"],
+                "gain": round(cgain, 4),
+                "base_rate": round(float(pt["base_rate"]), 3),
+                "head_rate": round(float(pt["head_rate"]), 3),
+                "unit": unit_s,
+                "head_commit": cd["head_commit"][:12],
+                "combined_canonical_sha": tr["canonical_new_sha"][:12],
+                "combined_brev_sha": tr["brev_ready_new_sha"][:12],
+            },
+        })
+
+    canary_specs = [
+        ("opt-meta", "Muse Glimmer 30B", "opt_meta_canary_4096x1", "1.4258×"),
+        ("opt-inkling", "Inkling 2 Mini", "opt_inkling_canary_4096x1", "1.7009×"),
+    ]
+    for track, model, tag, banked_fig in canary_specs:
+        cpath = WAVE6 / "runs" / tag / "result.json"
+        cd = json.loads(cpath.read_text(encoding="utf-8"))
+        cgain = float(cd["verdict"]["gain"])
+        pt = cd["points"][0]
+        assert cd["repeats"] == 3 and cd["verdict"]["pass"] is True
+        tr = tracks[track]
+        out.append({
+            "id": f"modal-wave6-{track}-canary",
+            "source": source(cpath),
+            "group": "opt-preview",
+            "figure": f"{cgain:.4f}×",
+            "claim": f"faster 4096x1 SM90 live-silicon H200 canary for {model} at 3 repeats (Modal Wave 6 supplementary pilot)",
+            "plain": (
+                f"Supplementary 3-repeat 4096x1 live-silicon H200 SM90 canary for {cd['row']} on Modal: "
+                f"{pt['base_rate']:,.2f} to {pt['head_rate']:,.2f} tokens/s/GPU ({cgain:.4f}×). "
+                f"The banked 12-point 3-repeat H200 primary ({banked_fig}) stays intact in benchmarks/result.json."
+            ),
+            "hw": "h200one",
+            "stock": f"Stock Halo (4096x1): {pt['base_rate']:,.2f} tokens/s/GPU",
+            "patched": f"Wave 14 SM90 ({tr['canonical_new_sha'][:8]}): {pt['head_rate']:,.2f} tokens/s/GPU ({cgain:.4f}×)",
+            "baseline": f"Stock Halo at commit {cd['base_commit'][:12]}, same Modal 1x H200 container, 3 interleaved repeats.",
+            "check": "7 of 7 checks passed on 4096x1 (batch_digests, step1_loss, loss_band, loss_mean, finite_loss, cold_launches, whole_launch).",
+            "caveat": f"Single-point 4096x1 canary only (supplementary to the banked 12-point {banked_fig} H200 primary); full 12-point 87-launch re-sweep is routed to Brev credits.",
+            "command": f"python scripts/benchmarks/reference/compare.py run {cd['row']} --point 4096x1 --base {cd['base_commit']} --repeats 3",
+            "command_note": f"Measured head {cd['head_commit'][:12]}; combined canonical {tr['canonical_new_sha'][:8]}, brev-ready {tr['brev_ready_new_sha'][:8]}.",
+            "partners": [{"name": "Modal", "role": f"Ran the 3-repeat 4096x1 H200 SM90 canary for {cd['row']}."}],
+            "raw": {
+                "row": cd["row"],
+                "point": "4096x1",
+                "repeats": cd["repeats"],
+                "gain": round(cgain, 4),
+                "base_rate": round(float(pt["base_rate"]), 3),
+                "head_rate": round(float(pt["head_rate"]), 3),
+                "head_commit": cd["head_commit"][:12],
+                "combined_canonical_sha": tr["canonical_new_sha"][:12],
+                "combined_brev_sha": tr["brev_ready_new_sha"][:12],
+            },
+        })
+
+    w15_path = WAVE15 / "wave15_2x_sweep_receipt.json"
+    w15 = json.loads(w15_path.read_text(encoding="utf-8"))
+    w15_br = w15["branches"]
+    m_v = w15_br["opt-mistral-brev-ready"]["ab_ba_vs_db5cca3f"]["mistral4_mla_moe_sft"]
+    n_v = w15_br["opt-nemotron-brev-ready"]["ab_ba_vs_db5cca3f"]["nemotron_hybrid_ep_sft"]
+    g_v = w15_br["opt-gemma-brev-ready"]["ab_ba_vs_db5cca3f"]["gemma4_moe_sft"]
+    gfv = w15_br["opt-gemma-brev-ready"]["ab_ba_vs_db5cca3f"]["gemma4_v262k_s512"]
+    w15_flips = sum(b["parity_15step"]["router_flips"] for b in w15_br.values())
+    w15_checks = sum(b["parity_15step"]["router_checks"] for b in w15_br.values())
+    w15_diff = max(b["parity_15step"]["max_15step_loss_diff_abs"] for b in w15_br.values())
+    assert w15_flips == 0 and w15_diff == 0.0
+    out.append({
+        "id": "opt-wave15-2x",
+        "source": source(w15_path),
+        "group": "opt-preview",
+        "figure": f"{m_v['speedup_median']:.4f}×",
+        "claim": "cumulative Wave 15 zero-diff GPU speedups for Mistral (2.1167×), Nemotron (2.0990×), and Gemma (1.9427×) with 0 router flips (a pilot, not a judged H200 result)",
+        "plain": (
+            f"Wave 15 TorchScript single-stream cached-offset grouped GEMM, fused Mistral MLA RoPE/KV expansion, Mamba-2 SSD tensor reuse, "
+            f"cached Gemma BlockMask, and static-layout AdamWBF16 reach {m_v['speedup_median']:.4f}× on Mistral Small 4 ({tracks['opt-mistral']['canonical_new_sha'][:8]}), "
+            f"{n_v['speedup_median']:.4f}× on Nemotron 3.5 ({tracks['opt-nemotron']['canonical_new_sha'][:8]}), and "
+            f"{g_v['speedup_median']:.4f}× MoE SFT / {gfv['speedup_median']:.4f}× V=262k on Gemma 4 ({tracks['opt-gemma']['canonical_new_sha'][:8]}), "
+            f"with {w15_diff:.8f} 15-step max loss diff and {w15_flips}/{w15_checks} router flips."
+        ),
+        "hw": "3060ti",
+        "stock": f"Stock Halo (db5cca3f): Mistral {m_v['db5_median_ms']:.3f} ms, Nemotron {n_v['db5_median_ms']:.3f} ms, Gemma {g_v['db5_median_ms']:.3f} ms",
+        "patched": f"Wave 15: Mistral {m_v['w15_median_ms']:.3f} ms ({m_v['speedup_median']:.4f}×), Nemotron {n_v['w15_median_ms']:.3f} ms ({n_v['speedup_median']:.4f}×), Gemma {g_v['w15_median_ms']:.3f} ms ({g_v['speedup_median']:.4f}×)",
+        "baseline": "Stock Halo at commit db5cca3f and Wave 14 opt-*-brev-ready interleaved (6 AB/BA pairs) on RTX 3060 Ti with HALO_MOE_TRITON_GROUPED_MM=0.",
+        "check": f"6 of 6 AB/BA wins on all 4 workloads; {w15_diff:.8f} 15-step max loss diff; {w15_flips}/{w15_checks} router flips; 2/8-rank Gloo and SM90 cold-launch gates passed.",
+        "caveat": "Single local GPU pilot (RTX 3060 Ti, 7.71 GiB usable), not a judged EP8 H200 compare.py sweep.",
+        "command": "pytest tests/cpu/kernels/test_grouped_mm_backward.py",
+        "command_note": (
+            f"Combined bundles: opt-mistral {tracks['opt-mistral']['canonical_new_sha'][:8]}/{tracks['opt-mistral']['brev_ready_new_sha'][:8]}, "
+            f"opt-nemotron {tracks['opt-nemotron']['canonical_new_sha'][:8]}/{tracks['opt-nemotron']['brev_ready_new_sha'][:8]}, "
+            f"opt-gemma {tracks['opt-gemma']['canonical_new_sha'][:8]}/{tracks['opt-gemma']['brev_ready_new_sha'][:8]}."
+        ),
+        "partners": [],
+        "raw": {
+            "router_flips": w15_flips,
+            "router_checks": w15_checks,
+            "max_15step_loss_diff_abs": w15_diff,
+            "opt_mistral": {"speedup": m_v["speedup_median"], "db5_ms": m_v["db5_median_ms"], "w15_ms": m_v["w15_median_ms"], "combined_canonical_sha": tracks["opt-mistral"]["canonical_new_sha"][:12], "combined_brev_sha": tracks["opt-mistral"]["brev_ready_new_sha"][:12]},
+            "opt_nemotron": {"speedup": n_v["speedup_median"], "db5_ms": n_v["db5_median_ms"], "w15_ms": n_v["w15_median_ms"], "combined_canonical_sha": tracks["opt-nemotron"]["canonical_new_sha"][:12], "combined_brev_sha": tracks["opt-nemotron"]["brev_ready_new_sha"][:12]},
+            "opt_gemma": {"speedup": g_v["speedup_median"], "v262k_speedup": gfv["speedup_median"], "db5_ms": g_v["db5_median_ms"], "w15_ms": g_v["w15_median_ms"], "combined_canonical_sha": tracks["opt-gemma"]["canonical_new_sha"][:12], "combined_brev_sha": tracks["opt-gemma"]["brev_ready_new_sha"][:12]},
+        },
+    })
+
+    w16_path = WAVE16 / "wave16_gptoss_receipt.json"
+    w16 = json.loads(w16_path.read_text(encoding="utf-8"))
+    w16_b = w16["branches"]["opt-gpt-oss-brev-ready"]
+    gm = w16_b["ab_ba_vs_db5cca3f"]["gptoss_moe_sft"]
+    gv = w16_b["ab_ba_vs_db5cca3f"]["gptoss_v201k_s512"]
+    gp = w16_b["parity_15step"]
+    assert gp["router_flips"] == 0 and gp["max_15step_loss_diff_abs"] == 0.0
+    tr_g = tracks["opt-gpt-oss"]
+    out.append({
+        "id": "opt-wave16-gptoss",
+        "source": source(w16_path),
+        "group": "opt-preview",
+        "figure": f"{gm['speedup_median']:.4f}×",
+        "claim": "cumulative Wave 16 zero-diff GPU speedup for gpt-oss 20B (1.9699× MoE SFT and 1.9699× V=201k) with 0/122 router flips (a pilot, not a judged H200 result)",
+        "plain": (
+            f"Wave 16 dual gate/up TorchScript cached-offset grouped GEMM (grouped_mm_dual), shared one-hot expert-bias gradient matrices, "
+            f"4096-element _scale_fp32_kernel blocks, and static-layout AdamWBF16 reach {gm['speedup_median']:.4f}× on gptoss_moe_sft "
+            f"and {gv['speedup_median']:.4f}× on gptoss_v201k_s512 ({gv['db5_peak_mib']:.1f} to {gv['w16_peak_mib']:.1f} MiB) "
+            f"with {gp['max_15step_loss_diff_abs']:.8f} 15-step max loss diff and {gp['router_flips']}/{gp['router_checks']} router flips."
+        ),
+        "hw": "3060ti",
+        "stock": f"Stock Halo (db5cca3f): MoE SFT {gm['db5_median_ms']:.3f} ms, V=201k {gv['db5_median_ms']:.3f} ms ({gv['db5_peak_mib']:.1f} MiB)",
+        "patched": f"Wave 16 ({tr_g['canonical_new_sha'][:8]}): MoE SFT {gm['w16_median_ms']:.3f} ms ({gm['speedup_median']:.4f}×), V=201k {gv['w16_median_ms']:.3f} ms ({gv['speedup_median']:.4f}×, {gv['w16_peak_mib']:.1f} MiB)",
+        "baseline": "Stock Halo at commit db5cca3f and Wave 14 opt-gpt-oss-brev-ready interleaved (6 AB/BA pairs) on RTX 3060 Ti with HALO_MOE_TRITON_GROUPED_MM=0.",
+        "check": f"6 of 6 AB/BA wins on both workloads; {gp['max_15step_loss_diff_abs']:.8f} 15-step max loss diff; {gp['router_flips']}/{gp['router_checks']} router flips; 186/186 pytest and SM90 gate passed.",
+        "caveat": "Single local GPU pilot (RTX 3060 Ti, 7.71 GiB usable), not a judged EP8 H200 compare.py sweep.",
+        "command": "pytest tests/cpu/kernels/test_gpt_oss_sink_rescale_and_flce.py",
+        "command_note": f"Combined bundle: {tr_g['canonical_branch']} {tr_g['canonical_new_sha'][:8]}, {tr_g['brev_ready_branch']} {tr_g['brev_ready_new_sha'][:8]}.",
+        "partners": [],
+        "raw": {
+            "router_flips": gp["router_flips"],
+            "router_checks": gp["router_checks"],
+            "max_15step_loss_diff_abs": gp["max_15step_loss_diff_abs"],
+            "gptoss_moe_sft": {"speedup": gm["speedup_median"], "db5_ms": gm["db5_median_ms"], "w16_ms": gm["w16_median_ms"]},
+            "gptoss_v201k_s512": {"speedup": gv["speedup_median"], "db5_ms": gv["db5_median_ms"], "w16_ms": gv["w16_median_ms"], "peak_mib": gv["w16_peak_mib"]},
+            "combined_canonical_sha": tr_g["canonical_new_sha"][:12],
+            "combined_brev_sha": tr_g["brev_ready_new_sha"][:12],
+        },
+    })
+
+    out.append({
+        "id": "opt-wave6-15-16-bundle",
+        "source": source(comb_path),
+        "group": "opt-preview",
+        "figure": f"{gates['bundles_verified']} of 14 bundles",
+        "claim": "combined Wave 15, Wave 16, and Modal Wave 6 fast-forward bundles verified across all 14 optimization branches (staged pilot ledger)",
+        "plain": (
+            f"All 14 optimization branches (7 canonical plus 7 brev-ready) combine Wave 15/16 zero-diff GPU stacks with all 10 official 3-repeat Modal Wave 6 receipts "
+            f"(opt-hf 2.0829× H200 plus 79.04× to 132.94× 16-CPU Hastega v11 across all 7 families, plus opt-meta 1.7178× and opt-inkling 2.2422× H200 SM90 canaries), "
+            f"passing post-cloud verification 14/14 (0 errors, 0 warnings) and blank-room cold judge 28/28 (0 findings)."
+        ),
+        "hw": "modal",
+        "stock": "Prior live fork heads across all 14 optimization branches before Wave 15, Wave 16, and Modal Wave 6",
+        "patched": "14 verified fast-forward bundles (14/14 post-cloud 0 errors / 0 warnings, 28/28 cold-judge pass, 0 findings)",
+        "baseline": f"Stock Halo base {comb['base_commit'][:12]} and live fork branch heads.",
+        "check": "git bundle verify passed 14/14 against untouched fork; every Wave 14 measured head_commit remains an ancestor; 0 hygiene leaks.",
+        "caveat": "Staged local fast-forward bundles awaiting final branch push; live fork remains untouched until cutover.",
+        "command": "pytest test_integrate_wave6_15_16.py",
+        "command_note": f"Modal Wave 6 spend ${comb['modal_wave6_spend_usd']:.2f}; local integration spend $0.00.",
+        "partners": [{"name": "Modal", "role": "Hosted all 10 official 3-repeat H200 and 16-CPU Wave 6 compare.py sweeps."}],
+        "raw": {"gates": gates, "tracks": tracks, "modal_wave6_spend_usd": comb["modal_wave6_spend_usd"]},
+    })
+    return out
 
 
 def wave7_all7_pilot_receipt():
@@ -3403,6 +3666,9 @@ def outside_check_receipts():
 
 def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
+    comb = json.loads((INTEGRATED / "combined_wave6_15_16_receipt.json").read_text(encoding="utf-8"))
+    comb_tracks = comb["tracks"]
+    w6_runs = comb["modal_wave6_runs"]
     rows, receipts = [], []
     for track, model, branch, paths in OPT:
         sub = submission(branch)
@@ -3411,26 +3677,40 @@ def opt_tracks():
             receipt, layer = bench_receipt(track, model, branch, path, sub)
             receipts.append(receipt)
             layers.append(layer)
+        ct = comb_tracks[track]
+        c_tag = f"{ct['canonical_new_sha'][:8]} / {ct['brev_ready_new_sha'][:8]}"
+        cpu_key = f"{track.replace('-', '_')}_cpu16"
+        cpu_gain = w6_runs[cpu_key]["gain"]
         if track == "opt-hf":
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 1x H200 GRPO ({w6_runs['opt_hf_h200']['gain']:.4f}x, 6144x1 1.9789x, 6144x8 2.1924x) in combined bundle ({c_tag})", "receipt": "modal-wave6-opt-hf-h200"})
+            layers.append({"kind": "cpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 16-CPU Hastega v11 ({cpu_gain:.2f}x, 365.0M text-tokens/s) in combined bundle ({c_tag})", "receipt": "modal-wave6-opt-hf-cpu16"})
             layers.append({"kind": "cpu", "status": "pilot", "what": "revision 5 of the engine on a 12-thread desktop", "receipt": "hast-v5"})
             layers.append({"kind": "cpu", "status": "pilot", "what": "revision 10 of the engine across all 7 tokenizer families on 12 pinned threads", "receipt": "hast-v10"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 7 cumulative single-GPU step speedups across all 7 optimization tracks", "receipt": "opt-all7-wave7"})
+        else:
+            layers.append({"kind": "cpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 16-CPU Hastega v11 ({cpu_gain:.2f}x) in combined bundle ({c_tag})", "receipt": f"modal-wave6-{track}-cpu16"})
         layers.append({"kind": "cpu", "status": "pilot", "what": "revision 11 of the engine across all 7 tokenizer families on 12 pinned threads (2,411 lines, 180.4x to 206.1x)", "receipt": "hast-v11"})
         if track == "opt-inkling":
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 4096x1 H200 SM90 canary ({w6_runs['opt_inkling_canary_4096x1']['gain']:.4f}x, banked 12-pt 1.701x intact; combined {c_tag})", "receipt": "modal-wave6-opt-inkling-canary"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 11 cumulative SFT LoRA (2.44x), full-vocab (2.89x), and 16,384-token zero-OOM unlock on local single GPU", "receipt": "opt-inkling-wave11"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 12 full-vocab V=201k (3.92x), SFT LoRA (2.86x), loop-48 (2.33x), and 16,384-token zero-OOM (589.6 ms) with 0.00000000 diff and 0/904 router flips (462c7b13)", "receipt": "opt-inkling-wave12"})
         if track == "opt-gemma":
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 15 zero-diff MoE SFT (1.9427x) and V=262k (1.2763x) with 0/152 router flips in combined bundle ({c_tag})", "receipt": "opt-wave15-2x"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 11 cumulative MoE SFT (1.62x) with 0/150 router flips and full-vocab (1.17x) on local single GPU", "receipt": "opt-gemma-wave11"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync MoE SFT (1.63x vs stock, +4.5% vs Wave 11) and V=262k (1.24x) with 0.00000000 diff and 0/160 router flips (06f610ac)", "receipt": "opt-all6-wave13"})
         if track == "opt-meta":
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Modal Wave 6 3-repeat 4096x1 H200 SM90 canary ({w6_runs['opt_meta_canary_4096x1']['gain']:.4f}x, banked 12-pt 1.426x intact; combined {c_tag})", "receipt": "modal-wave6-opt-meta-canary"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync SFT LoRA (2.79x vs stock, +9.2% vs Wave 11) with 0.00000000 15-step diff on local single GPU (f1807ba3)", "receipt": "opt-all6-wave13"})
         if track == "opt-hf":
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync offline GRPO b1 (2.30x vs stock, +3.7% vs Wave 11) and SFT LoRA (1.91x) with 0.00000000 15-step diff (6fbe5baf)", "receipt": "opt-all6-wave13"})
         if track == "opt-gpt-oss":
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 16 zero-diff MoE SFT (1.9699x) and V=201k (1.9699x) with 0/122 router flips in combined bundle ({c_tag})", "receipt": "opt-wave16-gptoss"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync V=201k (1.96x vs stock, +13.3% vs Wave 11) and MoE SFT (1.73x) with 0.00000000 diff and 0/128 router flips (6477d9f7)", "receipt": "opt-all6-wave13"})
         if track == "opt-mistral":
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 15 zero-diff MLA/MoE SFT (2.1167x) with 0/121 router flips in combined bundle ({c_tag})", "receipt": "opt-wave15-2x"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync MLA/MoE SFT (1.77x vs stock, +2.7% vs Wave 11) with 0.00000000 diff and 0/128 router flips (799d1053)", "receipt": "opt-all6-wave13"})
         if track == "opt-nemotron":
+            layers.append({"kind": "gpu", "status": "pilot", "what": f"Wave 15 zero-diff hybrid EP SFT (2.0990x) with 0/121 router flips in combined bundle ({c_tag})", "receipt": "opt-wave15-2x"})
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync hybrid EP SFT (1.77x vs stock, +6.0% vs Wave 11) with 0.00000000 diff and 0/128 router flips (331813b0)", "receipt": "opt-all6-wave13"})
         if track in PILOTS:
             own = re.search(r"^  value: (\S+)", blob(f"{PILOTS[track]}:competition/submission.yaml").decode(), re.M).group(1)
@@ -3601,7 +3881,7 @@ def fixtures(guards, cheat, episode):
         del data["receipts"][rid]
     opt_rows, opt_receipts = opt_tracks()
     v1_7b = qlora_7b_receipt()
-    extras = [memo_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), engine_v10_pilot_receipt(), engine_v11_pilot_receipt(), wave7_all7_pilot_receipt(), wave11_inkling_pilot_receipt(), wave11_gemma_pilot_receipt(), wave12_inkling_pilot_receipt(), wave13_all6_pilot_receipt(), ft_hf_wave2_pilot_receipt(), v1_7b,
+    extras = [memo_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), engine_v10_pilot_receipt(), engine_v11_pilot_receipt(), wave7_all7_pilot_receipt(), wave11_inkling_pilot_receipt(), wave11_gemma_pilot_receipt(), wave12_inkling_pilot_receipt(), wave13_all6_pilot_receipt(), *modal_wave6_and_waves_15_16_receipts(), ft_hf_wave2_pilot_receipt(), v1_7b,
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
               tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),
