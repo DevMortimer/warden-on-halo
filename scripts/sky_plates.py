@@ -19,9 +19,11 @@ lit at the stitch), note-017.png (the stitched mark under a ring, handed on as a
 bright point high above), note-018.png (six marks inside one wide ring, and a seventh of the
 same height that the ring does not reach, lit where its ring would be), note-019.png (seven
 marks, each drawn twice on one shared foot, under one dotted bar: three pass it, lit at their
-tops, and four stay low by the horizon) and note-020.png (a dotted line stands on the horizon:
+tops, and four stay low by the horizon), note-020.png (a dotted line stands on the horizon:
 on one side six short marks inside a ring, on the other the seven twin marks under their dotted
-bar, lit where three pass it). Seeded, so the same call
+bar, lit where three pass it) and note-021.png (seven short marks past a low dotted bar, a tall
+gate behind them, and a thin line from the gate to the one mark it took back, lit where the
+line lands). Seeded, so the same call
 always gives the same PNG. Needs Pillow and NumPy.
 """
 
@@ -483,6 +485,42 @@ def plate_020() -> np.ndarray:
     return np.clip(tone, 0, 1)
 
 
+def plate_021() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(59, stretch=4.4) - 0.5) * 0.28
+
+    # Seven short marks pass a low dotted bar at once. The tall gate behind them reads each one after it has passed, and a thin line from its top reaches the one it took back.
+    gate_x, gate_h, gate_w = 0.60 * W, 0.44 * H, 0.016 * W
+    first, gap, mark_h, bar_h = 0.69 * W, 0.030 * W, 0.11 * H, 0.07 * H
+    back_x = first + 4 * gap
+    tone = tone + np.exp(-(((x - back_x) / (0.06 * W)) ** 2) - (((rise - mark_h) / (0.10 * H)) ** 2)) * above * 0.28
+
+    marks = np.zeros((H, W), dtype=bool)
+    mirrored = np.ones((H, W))
+    for k in range(7):
+        off = np.abs(x - (first + k * gap))
+        marks |= (off < 2.4) & above & (rise < mark_h)
+        depth = 0.38 * mark_h
+        mirrored = np.where((off < 1.8) & ~above & (-rise < depth), np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), mirrored)
+    posts = np.abs(np.abs(x - gate_x) - gate_w)
+    gate = ((posts < 2.6) & above & (rise < gate_h)) | ((np.abs(x - gate_x) < gate_w + 2.6) & (np.abs(rise - gate_h) < 2.6))
+    depth = 0.38 * gate_h
+    mirrored = np.where((posts < 1.8) & ~above & (-rise < depth), np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), mirrored)
+    level = (x > first - gap / 2) & (x < first + 6.5 * gap) & (np.abs(rise - bar_h) < 1.5) & (x // 9 % 3 == 0)
+    along = (x - gate_x - gate_w) / (back_x - gate_x - gate_w)
+    tie = (along > 0) & (along < 1) & (np.abs(rise - gate_h - (mark_h - gate_h) * along) < 1.3)
+    point = np.hypot(x - back_x, rise - mark_h) < 0.008 * W
+    tone = np.where(level, 0.56, tone)
+    tone = np.where(tie, 0.36, tone)
+    tone = np.where(marks | gate | point, 0.18, tone)
+    tone = np.minimum(tone, mirrored)
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -502,6 +540,7 @@ def main() -> None:
         ("note-018", plate_018),
         ("note-019", plate_019),
         ("note-020", plate_020),
+        ("note-021", plate_021),
     ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")

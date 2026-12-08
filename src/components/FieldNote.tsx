@@ -10,6 +10,7 @@ import { bundledSource } from "@/lib/sha256";
 import { cn } from "@/lib/utils";
 import { Fig } from "./Fig";
 import { LiminalArt } from "./LiminalArt";
+import { NoteGlance } from "./NoteGlance";
 import { VerifyButton } from "./Sha256Check";
 
 /** The head and the body of a note sit on the same two columns. */
@@ -67,8 +68,9 @@ function Timeline({ moments }: { moments: NoteMoment[] }) {
           <p className="label-mono text-ink">{m.when}</p>
           <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-quiet">{m.what}</p>
           <ul className="mt-1 divide-y divide-hairline">
-            {m.rows.map((row) => (
-              <Row key={row.label} row={row} />
+            {/* Two runs of one task share a label, so a moment's rows are keyed by their place. */}
+            {m.rows.map((row, i) => (
+              <Row key={i} row={row} />
             ))}
           </ul>
         </li>
@@ -92,6 +94,28 @@ export function FieldNote({ note }: { note: Note }) {
     window.addEventListener("hashchange", unfold);
     return () => window.removeEventListener("hashchange", unfold);
   }, [anchor]);
+
+  const words = (
+    <>
+      <p className="mt-6 max-w-[65ch] text-[17px] leading-[1.65] text-ink">{note.summary}</p>
+      {note.scope && (
+        <p data-scope className="mt-4 max-w-[65ch] text-sm leading-relaxed text-ink">
+          <span className="label-mono mr-2 text-ink">Honest scope</span>
+          {note.scope}
+        </p>
+      )}
+
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={bodyId}
+        onClick={() => setOpen((v) => !v)}
+        className="quiet-link mt-8 cursor-pointer py-2 font-mono text-xs"
+      >
+        {open ? "Close field note" : "Read field note ->"}
+      </button>
+    </>
+  );
 
   return (
     <article id={anchor} aria-labelledby={headId} data-note={note.no} className="horizon">
@@ -121,26 +145,20 @@ export function FieldNote({ note }: { note: Note }) {
             >
               {note.headline}
             </h2>
-            <p className="mt-6 max-w-[65ch] text-[17px] leading-[1.65] text-ink">{note.summary}</p>
-            {note.scope && (
-              <p data-scope className="mt-4 max-w-[65ch] text-sm leading-relaxed text-ink">
-                <span className="label-mono mr-2 text-ink">Honest scope</span>
-                {note.scope}
-              </p>
-            )}
-
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls={bodyId}
-              onClick={() => setOpen((v) => !v)}
-              className="quiet-link mt-8 cursor-pointer py-2 font-mono text-xs"
-            >
-              {open ? "Close field note" : "Read field note ->"}
-            </button>
+            {!note.glance && words}
           </div>
         </div>
       </div>
+
+      {/* The first read comes right after the headline, before any paragraph, and under the plate: on clean paper like every other figure. */}
+      {note.glance && (
+        <div className={cn(COLUMNS, "pb-8")}>
+          <div className="min-w-0 md:col-start-2">
+            <NoteGlance glance={note.glance} />
+            <div className="mt-4">{words}</div>
+          </div>
+        </div>
+      )}
 
       <div className={cn(COLUMNS, "pb-24 md:pb-36")}>
         <div id={bodyId} className="unfold min-w-0 md:col-start-2" data-open={open} inert={!open}>

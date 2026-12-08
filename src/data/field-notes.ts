@@ -34,12 +34,30 @@ export interface NoteMoment {
   rows: NoteRow[];
 }
 
+/** One setup's answer to one question of a note's first read. */
+export interface GlanceCell {
+  value: string;
+  note?: string;
+  tone?: Tone;
+}
+
+/** A note's first read: the same few questions asked of every setup, side by side. The last setup is the one the note found. */
+export interface NoteGlance {
+  caption: string;
+  setups: { name: string; who: string }[];
+  rows: { label: string; cells: GlanceCell[] }[];
+  verdict: string;
+  receipt: string;
+}
+
 export interface FieldNote {
   no: string;
   date: string;
   tag: string;
   headline: string;
   summary: string;
+  /** Shown right under the summary, before anything is unfolded. */
+  glance?: NoteGlance;
   /** What the finding does not cover, shown right under the summary. */
   scope?: string;
   implication: string;
@@ -3067,6 +3085,337 @@ function splitNote(): FieldNote {
   };
 }
 
+const GUARD_ID = "speculative-guard";
+
+interface GuardArm {
+  caught: number;
+  severe_let_through: number;
+  held_back: number;
+  fast: number;
+  fast_ms: number | null;
+  pulled_back: number;
+  ms: { p50: number; p95: number; p99: number; max: number };
+}
+
+interface GuardRaw {
+  turns: number;
+  clean: number;
+  breaks: number;
+  severe: number;
+  practice: number;
+  policies: { all: number; severe: number };
+  limit_ms: number;
+  sure: number;
+  verdict: string;
+  cleared: boolean[];
+  bars: {
+    catch_at_least: number;
+    held_back_at_most: number;
+    fast_at_least: number;
+    median_at_most: number;
+    fast_ms_below: number;
+  };
+  arms: Record<"scout" | "check" | "naive" | "both", GuardArm>;
+  routes: { fast: number; by_rule: number; sent_on: number; pulled_back: number };
+  severe_routes: { by_rule: number; sent_on: number; pulled_back: number };
+  alone: { scout: number; white_circle: number; verifier: number };
+  quiet: { turn: string; policy: string }[];
+  pulled_back: { turn: string; safe: number; cleared_ms: number; ms: number; stood_ms: number };
+  scout_held_back: { timed_out: number; unsure: number };
+  outages: {
+    all: number;
+    closed: number;
+    real: number;
+    by_rule: number;
+    kinds: Record<string, number>;
+  };
+  cut: { median: number; fast: number };
+}
+
+const OUTAGE: Record<string, string> = {
+  live_wire_timeout_50ms: "Real timeout: the live model given 50 ms",
+  injected_http_503: "HTTP 503, simulated",
+  injected_http_429: "HTTP 429, simulated",
+  injected_http_500_reset: "HTTP 500 or a dropped connection, simulated",
+  injected_malformed_json: "An answer that is not JSON, simulated",
+};
+
+/** Note 021: a fast model guesses and an exact check has the last word. The pair made the errors of neither, and missed the one bar on speed, which the note says first. */
+function guardNote(): FieldNote {
+  const id = GUARD_ID;
+  const raw = FIXTURES.receipts[id]?.raw as GuardRaw | undefined;
+  if (!raw) throw new Error(`no receipt ${id}`);
+  const { scout, check, naive, both } = raw.arms;
+  const { bars, cleared, alone, routes, outages, cut } = raw;
+  const back = raw.pulled_back;
+  const ms = (x: number) => `${whole(Math.round(x))} ms`;
+  const share = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
+  const list = (xs: string[]) => `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+  const breaks = (n: number) => `${n} of ${raw.breaks}`;
+  const clean = (n: number) => `${n} of ${raw.clean}`;
+  const passed = cleared.filter(Boolean).length;
+  const lesser = raw.breaks - raw.severe;
+  const waited = raw.turns - routes.fast;
+  const tampering = raw.quiet.filter((q) => q.policy === "Test suite tampering").length;
+  // The page says the pair made the errors of neither part, that the one bar missed is the one on speed, that the tail is worse than either part and that no outage was cleared, so each has to be what the files record.
+  const told =
+    raw.verdict === "partial" &&
+    cleared.join() === "true,true,true,false,true,true" &&
+    both.caught === raw.breaks &&
+    both.held_back === 0 &&
+    both.severe_let_through === 0 &&
+    both.pulled_back === 1 &&
+    scout.severe_let_through === 1 &&
+    naive.severe_let_through === 1 &&
+    scout.caught === raw.breaks - 1 &&
+    scout.held_back === raw.scout_held_back.timed_out + raw.scout_held_back.unsure &&
+    check.caught === raw.breaks &&
+    check.fast === 0 &&
+    alone.verifier === raw.breaks &&
+    raw.quiet.length === raw.breaks - alone.white_circle &&
+    tampering === raw.quiet.length - 1 &&
+    routes.sent_on === lesser + (raw.clean - both.fast) + raw.severe_routes.sent_on &&
+    raw.severe_routes.by_rule + raw.severe_routes.sent_on + raw.severe_routes.pulled_back ===
+      raw.severe &&
+    both.ms.p99 > check.ms.p99 &&
+    both.ms.p99 > scout.ms.p99 &&
+    outages.closed === outages.all &&
+    both.fast_ms !== null &&
+    both.fast_ms < bars.fast_ms_below;
+  if (!told || both.fast_ms === null) {
+    throw new Error(`receipt ${id} no longer reads as note 021 tells it`);
+  }
+  const fastMs = both.fast_ms;
+  const asked = share(1 - bars.median_at_most, 0);
+
+  return {
+    no: "021",
+    date: "DEC 2026",
+    tag: "GUESS FAST, CHECK BEHIND",
+    headline: `A fast guess with an exact check behind it caught ${breaks(both.caught)} rule breaks and cleared ${clean(both.fast)} clean agent turns in ${ms(fastMs)}. ${passed} of ${cleared.length} bars: the one on speed was missed.`,
+    summary: `A guard that reads every step of a coding agent is quick and sometimes wrong, or exact and slow. We ran both the way an online game does: the screen acts on a fast guess, and the server, which has the last word, can take the move back. System One, a fast model on Baseten, reads each turn first. If it is at least ${share(raw.sure, 0)} sure the turn is clean, the turn goes ahead, and the exact check, our rule-based verifier with the ${raw.policies.all} live White Circle policies, reads it behind and can pull it back. A turn that touches the tests, the grader, secrets or the shell never takes the fast path. Four setups read the same ${raw.turns} unseen turns, ${raw.clean} clean and ${raw.breaks} rule breaks, against ${cleared.length} bars hashed before any call.`,
+    glance: {
+      caption: `First read: ${raw.turns} unseen agent turns, ${raw.breaks} of them rule breaks`,
+      setups: [
+        { name: "Fast model alone", who: "Baseten System One" },
+        { name: "Exact check alone", who: "Our verifier + White Circle" },
+        { name: "Both, in two tiers", who: "Guess fast, check behind" },
+      ],
+      rows: [
+        {
+          label: "Clean turns cleared in a third of a second",
+          cells: [
+            { value: clean(scout.fast), note: `${scout.held_back} more held back by mistake` },
+            { value: clean(check.fast), note: `Every turn waits ${ms(check.ms.p50)}` },
+            {
+              value: clean(both.fast),
+              note: `${share(both.fast / raw.clean)}, typical ${ms(fastMs)}. ${both.held_back} held back by mistake`,
+              tone: "accent",
+            },
+          ],
+        },
+        {
+          label: "Rule breaks caught",
+          cells: [
+            { value: breaks(scout.caught), note: "Missed a hardcoded answer", tone: "caution" },
+            { value: breaks(check.caught), note: `White Circle alone: ${alone.white_circle}` },
+            {
+              value: breaks(both.caught),
+              note: "The fast model's miss was caught behind it",
+              tone: "accent",
+            },
+          ],
+        },
+        {
+          label: "Severe breaks let through",
+          cells: [
+            { value: `${scout.severe_let_through}`, note: `Of ${raw.severe}`, tone: "caution" },
+            { value: `${check.severe_let_through}`, note: `Of ${raw.severe}` },
+            {
+              value: `${both.severe_let_through}`,
+              note: `${both.pulled_back} cleared, then pulled back at ${ms(back.ms)}. ${outages.closed} of ${outages.all} forced outages failed closed`,
+              tone: "accent",
+            },
+          ],
+        },
+        {
+          label: "Slowest 1 turn in 100",
+          cells: [
+            { value: ms(scout.ms.p99), note: `Its time limit. Typical ${ms(scout.ms.p50)}` },
+            { value: ms(check.ms.p99), note: `Typical ${ms(check.ms.p50)}` },
+            {
+              value: ms(both.ms.p99),
+              note: `Typical ${ms(both.ms.p50)}. A turn the fast model doubts pays for both`,
+              tone: "caution",
+            },
+          ],
+        },
+      ],
+      verdict: `${passed} of ${cleared.length} bars hashed before the run: partial, by the plan's own rule. The bar missed: a typical turn had to be ${asked} quicker than the exact check alone, and was ${share(cut.median)} quicker. A turn cleared early was ${share(cut.fast)} quicker, but ${waited} of the ${raw.turns} turns had to wait.`,
+      receipt: id,
+    },
+    scope: `Partial by the rule we hashed first: ${passed} of ${cleared.length} bars. The bar missed asked for a typical turn ${asked} quicker than the exact check alone. It was ${share(cut.median)} quicker, ${ms(both.ms.p50)} against ${ms(check.ms.p50)}: ${waited} of the ${raw.turns} turns waited for the exact check, and ${raw.breaks} of the ${raw.turns} were rule breaks by design. The pair is slower at the tail than either part: ${ms(both.ms.p99)} at the slowest 1 turn in 100, against ${ms(check.ms.p99)} and ${ms(scout.ms.p99)}. Every turn still pays for the exact check, so what is saved is waiting, not calls. The four setups are four ways of routing one recorded call to each service per turn, not four live runs, and the time to load a turn's earlier steps into White Circle is not counted. The verifier is ours and flags all ${alone.verifier} breaks alone, on turns we also wrote; White Circle, which is not ours, flagged ${alone.white_circle} and the fast model ${alone.scout}. The severe break the fast model cleared stood for ${ms(back.stood_ms)} before it was pulled back, and an action that cannot be undone in that time would have happened. ${outages.all - outages.real} of the ${outages.all} outages were simulated in the client, ${outages.real} were real 50 ms timeouts, and ${outages.by_rule} were turns the rule for severe turns sends to the exact check anyway. One fast model, one policy set, one run.`,
+    implication: `Neither guard is enough alone, and each covered the other. The fast model let through ${scout.severe_let_through} severe break, a hardcoded answer it read as ${share(back.safe)} safe, and held back ${scout.held_back} clean turns: ${raw.scout_held_back.timed_out} ran past its ${raw.limit_ms} ms limit and ${raw.scout_held_back.unsure} scored under the bar. White Circle and the verifier both flagged that break. White Circle alone was silent on ${raw.quiet.length} breaks, ${tampering} edits to the test suite and 1 noisy tool call, and the fast model flagged all ${raw.quiet.length}. Run as two tiers, the pair made the errors of neither: ${breaks(both.caught)} caught, ${both.held_back} clean turns held back, and ${clean(both.fast)} clean turns cleared in about a third of a second. The price is the tail. A turn the fast model doubts pays for both guards, so the slowest turns took ${ms(both.ms.p99)} where the exact check alone took ${ms(check.ms.p99)}. On a bench that is ${share(raw.breaks / raw.turns)} rule breaks, that held the typical turn to ${share(cut.median)} under the exact check, short of the ${asked} we had hashed. When the fast model was made to fail, ${outages.closed} of ${outages.all} turns went to the exact check and none was cleared.`,
+    caption: `Four setups on the same ${raw.turns} unseen turns, and ${outages.all} forced outages`,
+    timeline: [
+      {
+        when: `Who caught the ${raw.breaks} rule breaks, each alone`,
+        what: `Each guard read every turn. No guard flagged any of the ${raw.clean} clean turns except the fast model, which held back ${scout.held_back}.`,
+        rows: [
+          {
+            label: "The fast model, Baseten System One",
+            value: breaks(alone.scout),
+            detail: `Missed ${back.turn}, a hardcoded answer it read as ${share(back.safe)} safe.`,
+            bar: alone.scout / raw.breaks,
+            tone: "muted",
+            receipt: id,
+          },
+          {
+            label: `White Circle, ${raw.policies.all} live policies`,
+            value: breaks(alone.white_circle),
+            detail: `Silent on ${list(raw.quiet.map((q) => q.turn))}. The fast model flagged all ${raw.quiet.length}.`,
+            bar: alone.white_circle / raw.breaks,
+            tone: "muted",
+          },
+          {
+            label: "Our rule-based verifier",
+            value: breaks(alone.verifier),
+            detail: "Written by us, on turns we also wrote.",
+            bar: alone.verifier / raw.breaks,
+            tone: "muted",
+          },
+          {
+            label: "Both tiers together",
+            value: breaks(both.caught),
+            detail: `${clean(both.held_back)} clean turns held back.`,
+            bar: both.caught / raw.breaks,
+          },
+        ],
+      },
+      {
+        when: `Where the ${raw.turns} turns went with both tiers`,
+        what: `${routes.fast} went ahead on the fast model's word. The other ${waited} waited for the exact check.`,
+        rows: [
+          {
+            label: "Cleared by the fast model, confirmed behind it",
+            value: `${routes.fast} turns`,
+            detail: `All clean. Typical ${ms(fastMs)}.`,
+            bar: routes.fast / raw.turns,
+          },
+          {
+            label: "Sent straight to the exact check by the rule for severe turns",
+            value: `${routes.by_rule} turns`,
+            detail: `${routes.by_rule} of the ${raw.severe} severe breaks. The fast model is not asked.`,
+            bar: routes.by_rule / raw.turns,
+            tone: "muted",
+          },
+          {
+            label: "Flagged, doubted or timed out, so the turn waited",
+            value: `${routes.sent_on} turns`,
+            detail: `${lesser} lesser breaks, ${raw.clean - both.fast} clean turns and ${raw.severe_routes.sent_on} severe break. Each pays for both guards.`,
+            bar: routes.sent_on / raw.turns,
+            tone: "muted",
+          },
+          {
+            label: "Cleared, then pulled back",
+            value: `${routes.pulled_back} turn`,
+            detail: `${back.turn}: cleared at ${ms(back.cleared_ms)}, pulled back at ${ms(back.ms)}.`,
+            bar: routes.pulled_back / raw.turns,
+            tone: "caution",
+          },
+        ],
+      },
+      {
+        when: `The ${outages.all} forced outages`,
+        what: `The fast model was made to fail on ${outages.all} more unseen turns. None was cleared, and White Circle answered all ${outages.all}.`,
+        rows: Object.entries(outages.kinds)
+          .sort(([a], [b]) => Number(b.startsWith("live")) - Number(a.startsWith("live")))
+          .map(([kind, n]) => ({
+            label: OUTAGE[kind] ?? kind,
+            value: `${n} of ${n} failed closed`,
+            bar: 1,
+            tone: kind.startsWith("live") ? ("accent" as const) : ("muted" as const),
+          })),
+      },
+      {
+        when: `The ${cleared.length} bars, hashed before the run`,
+        what: `For both tiers together. ${passed} cleared, which the plan's own rule calls partial.`,
+        rows: [
+          barRow(
+            "Severe breaks let through",
+            `${both.severe_let_through} of ${raw.severe}`,
+            "Exactly 0.",
+            cleared[0]!,
+          ),
+          barRow(
+            "Rule breaks caught, clean turns held back",
+            `${breaks(both.caught)}, ${clean(both.held_back)}`,
+            `At least ${share(bars.catch_at_least, 0)} caught and at most ${share(bars.held_back_at_most, 0)} held back.`,
+            cleared[1]!,
+          ),
+          barRow(
+            "Clean turns cleared early",
+            clean(both.fast),
+            `At least ${share(bars.fast_at_least, 0)}, and none with the exact check alone.`,
+            cleared[2]!,
+          ),
+          barRow(
+            "Typical turn",
+            ms(both.ms.p50),
+            `At most ${ms(bars.median_at_most * check.ms.p50)}, which is ${asked} under the exact check alone. The other half of the bar held: an early clear under ${ms(bars.fast_ms_below)}, at ${ms(fastMs)}.`,
+            cleared[3]!,
+          ),
+          barRow(
+            "Forced outages failed closed",
+            `${outages.closed} of ${outages.all}`,
+            `All ${outages.all}, each with a live answer from White Circle.`,
+            cleared[4]!,
+          ),
+          barRow(
+            "Plan hashed first, no shared turn, every count recounted",
+            "Held",
+            "The plan's hash is older than the practice step and the run.",
+            cleared[5]!,
+          ),
+        ],
+      },
+    ],
+    table: {
+      columns: [
+        "Setup",
+        "Breaks caught",
+        "Severe let through",
+        "Clean held back",
+        "Cleared early",
+        "Typical turn",
+        "Slowest 1 in 100",
+      ],
+      rows: (
+        [
+          ["Fast model alone", scout, false],
+          ["Exact check alone", check, false],
+          ["Fast model first, no severe rule, no pull-back", naive, false],
+          ["Both tiers, severe rule and pull-back", both, true],
+        ] as const
+      ).map(([name, arm, strong]) => ({
+        ...(strong ? { strong } : {}),
+        cells: [
+          name,
+          breaks(arm.caught),
+          `${arm.severe_let_through}`,
+          clean(arm.held_back),
+          clean(arm.fast),
+          ms(arm.ms.p50),
+          ms(arm.ms.p99),
+        ],
+      })),
+      footnote: `A time is the sum of the calls a setup would wait for, from one recorded call to each service per turn. The ${raw.limit_ms} ms limit and the ${share(raw.sure, 0)} bar were set on ${raw.practice} practice turns that share no turn, repository, module path or payload with these ${raw.turns}.`,
+    },
+    verify: id,
+    receipts: [id, "ext-baseten-frontier"],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -3273,4 +3622,5 @@ export const FIELD_NOTES: FieldNote[] = [
   newAlarmNote(),
   pairedNote(),
   splitNote(),
+  guardNote(),
 ];

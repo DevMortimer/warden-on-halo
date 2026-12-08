@@ -73,6 +73,14 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "split-alarms",
   ],
   [
+    "Hosted APIs: a fast model that guesses and an exact check that has the last word",
+    (r) => r.group === "speculative-guard",
+  ],
+  [
+    "Outside checks of the fine-tuned entries: hosted models, a public benchmark, sources",
+    (r) => r.group === "outside-checks",
+  ],
+  [
     "Training speed and memory, desktop GPU",
     (r) =>
       !r.group &&

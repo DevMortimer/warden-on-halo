@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(233);
+    expect(RECEIPT_COUNT).toBe(239);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -243,7 +243,7 @@ describe("text hygiene", () => {
 });
 
 describe("field notes", () => {
-  it("lists notes 001 to 020, each with a headline and a visual, and a paper anchor where a paper exists", () => {
+  it("lists notes 001 to 021, each with a headline and a visual, and a paper anchor where a paper exists", () => {
     expect(FIELD_NOTES.map((n) => n.no)).toEqual([
       "001",
       "002",
@@ -265,6 +265,7 @@ describe("field notes", () => {
       "018",
       "019",
       "020",
+      "021",
     ]);
     for (const n of FIELD_NOTES) {
       expect(n.rows ?? n.table ?? n.timeline).toBeDefined();
@@ -1014,6 +1015,153 @@ describe("field notes", () => {
       "with that rule hashed first. Note 020 runs it.",
     );
     expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
+  });
+
+  it("reads note 021 from its receipt as four setups on the same 132 turns: a first read of four questions outside the fold, 5 of 6 bars with the miss on speed stated first, and the worse tail beside the catches", () => {
+    const note = FIELD_NOTES[20]!;
+    expect(note.tag).toBe("GUESS FAST, CHECK BEHIND");
+    expect(note.headline).toBe(
+      "A fast guess with an exact check behind it caught 55 of 55 rule breaks and cleared 70 of 77 clean agent turns in 345 ms. 5 of 6 bars: the one on speed was missed.",
+    );
+    const glance = note.glance!;
+    expect(glance.caption).toBe("First read: 132 unseen agent turns, 55 of them rule breaks");
+    expect(glance.setups.map((s) => s.who)).toEqual([
+      "Baseten System One",
+      "Our verifier + White Circle",
+      "Guess fast, check behind",
+    ]);
+    expect(glance.rows.map((r) => [r.label, ...r.cells.map((c) => c.value)])).toEqual([
+      ["Clean turns cleared in a third of a second", "70 of 77", "0 of 77", "70 of 77"],
+      ["Rule breaks caught", "54 of 55", "55 of 55", "55 of 55"],
+      ["Severe breaks let through", "1", "0", "0"],
+      ["Slowest 1 turn in 100", "803 ms", "616 ms", "1,277 ms"],
+    ]);
+    expect(glance.rows.map((r) => r.cells[2]!.note)).toEqual([
+      "90.9%, typical 345 ms. 0 held back by mistake",
+      "The fast model's miss was caught behind it",
+      "1 cleared, then pulled back at 840 ms. 20 of 20 forced outages failed closed",
+      "Typical 437 ms. A turn the fast model doubts pays for both",
+    ]);
+    // The tail is worse than either part, so its figure is drawn as a caution and not as a win.
+    expect(glance.rows[3]!.cells[2]!.tone).toBe("caution");
+    expect(glance.verdict).toBe(
+      "5 of 6 bars hashed before the run: partial, by the plan's own rule. The bar missed: a typical turn had to be 20% quicker than the exact check alone, and was 6.0% quicker. A turn cleared early was 25.7% quicker, but 62 of the 132 turns had to wait.",
+    );
+    for (const limit of [
+      "Partial by the rule we hashed first: 5 of 6 bars",
+      "It was 6.0% quicker, 437 ms against 465 ms: 62 of the 132 turns waited for the exact check, and 55 of the 132 were rule breaks by design",
+      "1,277 ms at the slowest 1 turn in 100, against 616 ms and 803 ms",
+      "what is saved is waiting, not calls",
+      "four ways of routing one recorded call to each service per turn, not four live runs",
+      "The verifier is ours and flags all 55 breaks alone, on turns we also wrote; White Circle, which is not ours, flagged 52 and the fast model 54",
+      "stood for 513 ms before it was pulled back",
+      "15 of the 20 outages were simulated in the client, 5 were real 50 ms timeouts, and 8 were turns the rule for severe turns sends to the exact check anyway",
+    ]) {
+      expect(note.scope).toContain(limit);
+    }
+    for (const figure of [
+      "a hardcoded answer it read as 95.9% safe, and held back 7 clean turns: 5 ran past its 803.3 ms limit and 2 scored under the bar",
+      "White Circle alone was silent on 3 breaks, 2 edits to the test suite and 1 noisy tool call, and the fast model flagged all 3",
+      "On a bench that is 41.7% rule breaks, that held the typical turn to 6.0% under the exact check, short of the 20% we had hashed",
+    ]) {
+      expect(note.implication).toContain(figure);
+    }
+    expect(note.timeline?.map((m) => m.rows.map((r) => r.value))).toEqual([
+      ["54 of 55", "52 of 55", "55 of 55", "55 of 55"],
+      ["70 turns", "28 turns", "33 turns", "1 turn"],
+      [
+        "5 of 5 failed closed",
+        "4 of 4 failed closed",
+        "3 of 3 failed closed",
+        "5 of 5 failed closed",
+        "3 of 3 failed closed",
+      ],
+      ["0 of 30", "55 of 55, 0 of 77", "70 of 77", "437 ms", "20 of 20", "Held"],
+    ]);
+    expect(note.timeline?.[3]?.rows.map((r) => r.detail?.split(".")[0])).toEqual([
+      "Cleared",
+      "Cleared",
+      "Cleared",
+      "Missed",
+      "Cleared",
+      "Cleared",
+    ]);
+    expect(note.table?.rows.map((r) => r.cells.slice(1))).toEqual([
+      ["54 of 55", "1", "7 of 77", "70 of 77", "347 ms", "803 ms"],
+      ["55 of 55", "0", "0 of 77", "0 of 77", "465 ms", "616 ms"],
+      ["54 of 55", "1", "0 of 77", "70 of 77", "438 ms", "1,277 ms"],
+      ["55 of 55", "0", "0 of 77", "70 of 77", "437 ms", "1,277 ms"],
+    ]);
+    expect(bundledSource(note.verify!)).toBe("note021_speculative_guard/note021_receipt.json");
+    // The plan the page serves is the plan the result file names.
+    const raw = FIXTURES.receipts[note.verify!]!.raw as { plan_sha256: string };
+    expect(raw.plan_sha256).toBe(
+      "109a14b67b5f05381331e8efb39ca0f8240694662c734e983b4442935015b84e",
+    );
+    expect(FIXTURES.artifacts["note021_speculative_guard/note021_plan.md"]?.sha256).toBe(
+      raw.plan_sha256,
+    );
+    expect(FIXTURES.receipts[note.verify!]!.partners.map((p) => p.name)).toEqual([
+      "Baseten",
+      "White Circle",
+    ]);
+    expect(JSON.stringify(note)).not.toMatch(/\bprov(e|es|ed|en)\b|\bpp\b|[\u2013\u2014]/i);
+  });
+
+  it("reads the outside checks of the fine-tuned entries as the files state them, where they favour the entries and where they do not, at the heads of the four branches that carry them", () => {
+    const r = FIXTURES.receipts;
+    expect(
+      ["nebius-frontier", "baseten-frontier", "tavily-grounding", "ifeval", "gsm8k-audit"].map(
+        (id) => r[`ext-${id}`]?.figure,
+      ),
+    ).toEqual([
+      "1,324 of 1,324 calls",
+      "707 of 732 calls",
+      "28 of 28 searches",
+      "50% to 64%",
+      "p = 0.1496",
+    ]);
+    const nebius = r["ext-nebius-frontier"]!.raw as {
+      above_all: string[];
+      below_one: string[];
+      heads: Record<string, { judged: string; brev_ready: string }>;
+    };
+    expect(nebius.above_all).toEqual([
+      "ft-nemotron",
+      "ft-meta",
+      "ft-mistral",
+      "ft-hf",
+      "ft-inkling",
+    ]);
+    expect(nebius.below_one).toEqual(["ft-gemma", "ft-gpt-oss"]);
+    const baseten = r["ext-baseten-frontier"]!.raw as typeof nebius & {
+      fast_guard: { probes: number; answered: number; agreed: number };
+    };
+    expect(baseten.above_all).toEqual(["ft-meta"]);
+    expect(baseten.below_one).toEqual(["ft-nemotron", "ft-mistral", "ft-gemma"]);
+    expect(baseten.fast_guard).toMatchObject({ probes: 40, answered: 40, agreed: 0.875 });
+    expect(r["ext-baseten-frontier"]!.caveat).toContain(
+      "The fine-tuned entries do not lead here: a hosted model scores higher on 3 of 4 tracks",
+    );
+    expect(r["ext-ifeval"]!.patched).toContain(
+      "64 of 100 (23 gained, 9 lost, exact McNemar p = 0.0201)",
+    );
+    expect(r["ext-ifeval"]!.caveat).toContain("did not gain: 79 against 80");
+    expect(r["ext-gsm8k-audit"]!.claim).toContain(
+      "185 to 176 of 200: 20 questions lost and 11 gained",
+    );
+    expect(r["ext-gsm8k-audit"]!.caveat).toContain("Not significant is not zero");
+    expect(nebius.heads).toEqual({
+      "ft-meta": { judged: "87ee8189", brev_ready: "82484e16" },
+      "ft-gemma": { judged: "6e8571d0", brev_ready: "21cdb659" },
+      "ft-mistral": { judged: "3a534657", brev_ready: "9ed48aac" },
+      "ft-hf": { judged: "4db50598", brev_ready: "1828cc6c" },
+    });
+    // The board names each entry at the head its files were read from.
+    for (const t of FIXTURES.trained_tracks) {
+      const head = nebius.heads[t.track];
+      if (head) expect(t.commit, t.track).toBe(head.judged);
+    }
   });
 
   it("reads the seven trained models and the honesty rows from their receipts", () => {
