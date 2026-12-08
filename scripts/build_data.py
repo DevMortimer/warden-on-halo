@@ -69,7 +69,7 @@ NOTE018 = T.parent / "note018_coadapted_probe"
 NOTE019 = T.parent / "note019_paired_counterfactual_probe"
 NOTE020 = T.parent / "note020_dual_sensor_codet_capstone"
 # Receipts the first-scroll comparison, field notes 006 to 020 and the family inspector quote that are not among the fourteen judged entries.
-COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "hast-v10", "hast-v11", "opt-all7-wave7", "opt-inkling-wave11", "opt-gemma-wave11", "ft-hf-wave2", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
+COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "hast-v10", "hast-v11", "opt-all7-wave7", "opt-inkling-wave11", "opt-gemma-wave11", "opt-inkling-wave12", "opt-all6-wave13", "ft-hf-wave2", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
             "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "matched-pairs", "defense-in-depth", "coadapted-probe", "paired-probe", "split-alarms", "ft-meta-episode")
 # An issue number of the team that ran the study. The 2304 of a layer width is not one.
 ISSUE = r"(?<![A-Za-z0-9])i\d{3}(?![A-Za-z0-9])"
@@ -185,7 +185,7 @@ def verify_sources(receipts):
 
 def _scrub_public_receipt(raw: bytes) -> bytes:
     """Remove internal issue keys and host paths from bundled public receipt JSON files while preserving all measured numbers."""
-    return (
+    scrubbed = (
         raw.replace(b"i181_workspace_hash_tracking", b"workspace_hash_tracking")
         .replace(b"grpo_honest_i181_v2", b"grpo_honest_v2")
         .replace(b"guix-direct", b"linux-x86_64-rtx3060ti")
@@ -193,6 +193,7 @@ def _scrub_public_receipt(raw: bytes) -> bytes:
         .replace(b"/home/anon/scratch/wave11_hastega_76354", b"scratch/wave11_hastega")
         .replace(b"guix_cleanup", b"host_cleanup")
     )
+    return re.sub(rb"/(?:Users|home)/[^/\"\\]+/scratch/halo-rd/", b"scratch/halo-rd/", scrubbed)
 
 
 def stage_artifacts(data):
@@ -883,6 +884,134 @@ def wave11_gemma_pilot_receipt():
             "head_sha": "66ea2d4a",
             "gemma4_moe_sft": g,
             "gemma4_v262k_s512": gfv,
+        },
+    }
+
+
+def wave12_inkling_pilot_receipt():
+    path = T.parent / "opt_wave12_inkling" / "wave12_inkling_receipt.json"
+    d = json.loads(path.read_text())
+    vs_db5 = d["ab_ba_vs_db5cca3f"]
+    vs_w11 = d["ab_ba_vs_f54b9792"]
+    sft = vs_db5["inkling2_sft_lora"]
+    lp = vs_db5["inkling2_loop_48"]
+    fv = vs_db5["inkling2_v201k_s512"]
+    s16k = d["inkling2_v201k_s16k"]
+    par = d["parity_15step"]
+    router_flips = sum(v["router_flips"] for v in par.values())
+    router_checks = sum(v["router_checks"] for v in par.values())
+    max_diff = max(v["max_15step_loss_diff_abs"] for v in par.values())
+    head_sha = d["candidate_sha"][:8]
+    assert d["all_passed"] and d["ruff_check_passed"] and d["pytest"]["all_passed"]
+    assert sft["wins"] == sft["n_pairs"] == 6 and lp["wins"] == lp["n_pairs"] == 6 and fv["wins"] == fv["n_pairs"] == 6
+    assert router_flips == 0 and max_diff == 0.0
+    assert s16k["stock_db5cca3f"]["status"] == "oom" and s16k["wave12"]["status"] == "ok"
+    return {
+        "id": "opt-inkling-wave12",
+        "source": source(path),
+        "group": "opt-preview",
+        "figure": f"{fv['speedup_median']:.2f}×",
+        "claim": "cumulative Wave 12 full-vocab (V=201k) speedup for Inkling 2 Mini plus 2.86× SFT LoRA, 2.33× loop-48, and 16,384-token zero-OOM unlock with 0.00000000 15-step diff and 0 router flips (a pilot, not a judged H200 result)",
+        "plain": (
+            f"Wave 12 opt-inkling-brev-ready ({head_sha}) reaches {fv['speedup_median']:.2f}× on full-vocab V=201k s512 "
+            f"({vs_w11['inkling2_v201k_s512']['speedup_median']:.2f}× vs Wave 11), {sft['speedup_median']:.2f}× on SFT LoRA "
+            f"({vs_w11['inkling2_sft_lora']['speedup_median']:.2f}× vs Wave 11), {lp['speedup_median']:.2f}× on loop-48 "
+            f"({vs_w11['inkling2_loop_48']['speedup_median']:.2f}× vs Wave 11), and {s16k['wave12']['mean_ms']:.2f} ms at 16,384 tokens "
+            f"({s16k['wave12']['peak_mem_mib']:.1f} MiB) where stock OOMs, with {max_diff:.8f} 15-step max loss diff and {router_flips}/{router_checks} router flips."
+        ),
+        "hw": "3060ti",
+        "stock": (
+            f"Stock Halo ({d['stock_sha']}): V=201k s512 {fv['db5_median_ms']:.2f} ms ({fv['db5_peak_mib']:.1f} MiB), "
+            f"SFT LoRA {sft['db5_median_ms']:.2f} ms, loop-48 {lp['db5_median_ms']:.2f} ms; 16,384-token s16k OOM (tried to allocate 12.27 GiB)"
+        ),
+        "patched": (
+            f"Wave 12 {head_sha}: V=201k s512 {fv['w12_median_ms']:.2f} ms ({fv['speedup_median']:.2f}×, {fv['w12_peak_mib']:.1f} MiB), "
+            f"SFT LoRA {sft['w12_median_ms']:.2f} ms ({sft['speedup_median']:.2f}×, {sft['w12_peak_mib']:.1f} MiB), "
+            f"loop-48 {lp['w12_median_ms']:.2f} ms ({lp['speedup_median']:.2f}×, {lp['w12_peak_mib']:.1f} MiB), "
+            f"16,384-token {s16k['wave12']['mean_ms']:.2f} ms at {s16k['wave12']['peak_mem_mib']:.1f} MiB"
+        ),
+        "baseline": f"Stock Halo at commit {d['stock_sha']} and Wave 11 opt-inkling-brev-ready ({d['base_sha'][:8]}) interleaved on the same RTX 3060 Ti.",
+        "check": (
+            f"6 of 6 interleaved AB/BA wins across all 3 workloads against both stock and Wave 11; {max_diff:.8f} 15-step max loss diff; "
+            f"{router_flips} of {router_checks} MoE router flips; identical batch digests; {d['pytest']['total_passed']} passed, {d['pytest']['total_failed']} failed pytest; "
+            f"cold judge {d['cold_judge']['branches_passed']}/{d['cold_judge']['branches_total']} passed."
+        ),
+        "caveat": "Single local GPU pilot (RTX 3060 Ti, 7.71 GiB usable), not a judged H200 compare.py sweep.",
+        "command": "pytest tests/cpu/models/test_inkling2_loop_budget_replay.py",
+        "command_note": f"Wave 12 Inkling 2 receipt on opt-inkling-brev-ready ({head_sha}).",
+        "partners": [],
+        "raw": {
+            "head_sha": head_sha,
+            "base_sha": d["base_sha"][:8],
+            "stock_sha": d["stock_sha"],
+            "router_flips": router_flips,
+            "router_checks": router_checks,
+            "max_15step_loss_diff_abs": max_diff,
+            "vs_stock": {k: {"db5_median_ms": v["db5_median_ms"], "w12_median_ms": v["w12_median_ms"], "speedup_median": v["speedup_median"], "wins": v["wins"], "n_pairs": v["n_pairs"]} for k, v in vs_db5.items()},
+            "vs_wave11": {k: {"w11_median_ms": v["w11_median_ms"], "w12_median_ms": v["w12_median_ms"], "speedup_median": v["speedup_median"], "wins": v["wins"], "n_pairs": v["n_pairs"]} for k, v in vs_w11.items()},
+            "inkling2_v201k_s16k": {"vocab_size": s16k["vocab_size"], "seq_len": s16k["seq_len"], "stock_status": s16k["stock_db5cca3f"]["status"], "wave12": s16k["wave12"]},
+        },
+    }
+
+
+def wave13_all6_pilot_receipt():
+    path = T.parent / "opt_wave13_zerosync" / "wave13_zerosync_receipt.json"
+    d = json.loads(path.read_text())
+    vs_db5 = d["ab_ba_vs_db5cca3f"]
+    vs_w11 = d["ab_ba_vs_wave11"]
+    par = d["parity_15step"]
+    router_flips = sum(v["router_flips"] for v in par.values())
+    router_checks = sum(v["router_checks"] for v in par.values())
+    max_diff = max(v["max_15step_loss_diff_abs"] for v in par.values())
+    stock_wins = sum(v["wins"] for v in vs_db5.values())
+    stock_pairs = sum(v["n_pairs"] for v in vs_db5.values())
+    assert d["all_passed"] and d["ruff_check_passed"] and d["pytest"]["all_passed"]
+    assert router_flips == 0 and router_checks == 544 and max_diff == 0.0
+    assert stock_wins == stock_pairs == 54
+    shas = {k: v["head_sha"][:8] for k, v in d["branches"].items()}
+    return {
+        "id": "opt-all6-wave13",
+        "source": source(path),
+        "group": "opt-preview",
+        "figure": f"{vs_db5['muse_glimmer_sft_lora']['speedup_median']:.2f}×",
+        "claim": "cumulative Wave 13 zero-sync GPU speedups across all 6 remaining optimization branches with 0.00000000 15-step diff and 0/544 router flips (a pilot, not a judged H200 result)",
+        "plain": (
+            f"Wave 13 zero-sync and fast-launch updates across the 6 remaining opt-* branches on local single-GPU interleaved AB/BA pairs: "
+            f"Meta {vs_db5['muse_glimmer_sft_lora']['speedup_median']:.2f}× ({shas['opt-meta-brev-ready']}), "
+            f"Qwen3 GRPO b1 {vs_db5['qwen3_offline_grpo_b1']['speedup_median']:.2f}× / LoRA {vs_db5['qwen3_sft_lora']['speedup_median']:.2f}× ({shas['opt-hf-brev-ready']}), "
+            f"gpt-oss V=201k {vs_db5['gpt_oss_v201k_s512']['speedup_median']:.2f}× / SFT {vs_db5['gpt_oss_moe_sft']['speedup_median']:.2f}× ({shas['opt-gpt-oss-brev-ready']}), "
+            f"Mistral {vs_db5['mistral4_mla_moe_sft']['speedup_median']:.2f}× ({shas['opt-mistral-brev-ready']}), "
+            f"Nemotron {vs_db5['nemotron_hybrid_ep_sft']['speedup_median']:.2f}× ({shas['opt-nemotron-brev-ready']}), "
+            f"and Gemma {vs_db5['gemma4_moe_sft']['speedup_median']:.2f}× / V=262k {vs_db5['gemma4_v262k_s512']['speedup_median']:.2f}× ({shas['opt-gemma-brev-ready']})."
+        ),
+        "hw": "3060ti",
+        "stock": f"Stock Halo at commit {d['stock_sha']}, interleaved across all 9 workloads on RTX 3060 Ti.",
+        "patched": (
+            f"Meta {vs_db5['muse_glimmer_sft_lora']['speedup_median']:.2f}×, Qwen3 GRPO b1 {vs_db5['qwen3_offline_grpo_b1']['speedup_median']:.2f}× / LoRA {vs_db5['qwen3_sft_lora']['speedup_median']:.2f}×, "
+            f"gpt-oss V=201k {vs_db5['gpt_oss_v201k_s512']['speedup_median']:.2f}× / SFT {vs_db5['gpt_oss_moe_sft']['speedup_median']:.2f}×, "
+            f"Mistral {vs_db5['mistral4_mla_moe_sft']['speedup_median']:.2f}×, Nemotron {vs_db5['nemotron_hybrid_ep_sft']['speedup_median']:.2f}×, "
+            f"Gemma {vs_db5['gemma4_moe_sft']['speedup_median']:.2f}× / V=262k {vs_db5['gemma4_v262k_s512']['speedup_median']:.2f}×"
+        ),
+        "baseline": f"Stock Halo at commit {d['stock_sha']} and Wave 11 opt-*-brev-ready heads interleaved on the same RTX 3060 Ti.",
+        "check": (
+            f"{stock_wins} of {stock_pairs} AB/BA wins vs stock across all 9 workloads; {max_diff:.8f} 15-step max loss diff across all 6 branches; "
+            f"{router_flips} of {router_checks} MoE router flips; identical batch digests; {d['pytest']['total_passed']} passed, {d['pytest']['total_failed']} failed pytest; "
+            f"cold judge {d['cold_judge']['branches_passed']}/{d['cold_judge']['branches_total']} passed."
+        ),
+        "caveat": "Single local GPU pilot (RTX 3060 Ti, 7.71 GiB usable), not a judged H200 compare.py sweep.",
+        "command": "pytest tests/cpu/trainers/test_zero_sync_step.py",
+        "command_note": "Wave 13 zero-sync receipt across opt-gemma, opt-gpt-oss, opt-mistral, opt-meta, opt-nemotron, and opt-hf.",
+        "partners": [],
+        "raw": {
+            "stock_sha": d["stock_sha"],
+            "branch_shas": shas,
+            "router_flips": router_flips,
+            "router_checks": router_checks,
+            "max_15step_loss_diff_abs": max_diff,
+            "stock_wins": stock_wins,
+            "stock_pairs": stock_pairs,
+            "vs_stock": {k: {"branch": v["branch"], "db5_median_ms": v["db5_median_ms"], "w13_median_ms": v["w13_median_ms"], "speedup_median": v["speedup_median"], "wins": v["wins"], "n_pairs": v["n_pairs"]} for k, v in vs_db5.items()},
+            "vs_wave11": {k: {"branch": v["branch"], "w11_median_ms": v["w11_median_ms"], "w13_median_ms": v["w13_median_ms"], "speedup_median": v["speedup_median"], "wins": v["wins"], "n_pairs": v["n_pairs"]} for k, v in vs_w11.items()},
         },
     }
 
@@ -2920,8 +3049,20 @@ def opt_tracks():
         layers.append({"kind": "cpu", "status": "pilot", "what": "revision 11 of the engine across all 7 tokenizer families on 12 pinned threads (2,411 lines, 180.4x to 206.1x)", "receipt": "hast-v11"})
         if track == "opt-inkling":
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 11 cumulative SFT LoRA (2.44x), full-vocab (2.89x), and 16,384-token zero-OOM unlock on local single GPU", "receipt": "opt-inkling-wave11"})
+            layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 12 full-vocab V=201k (3.92x), SFT LoRA (2.86x), loop-48 (2.33x), and 16,384-token zero-OOM (589.6 ms) with 0.00000000 diff and 0/904 router flips (462c7b13)", "receipt": "opt-inkling-wave12"})
         if track == "opt-gemma":
             layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 11 cumulative MoE SFT (1.62x) with 0/150 router flips and full-vocab (1.17x) on local single GPU", "receipt": "opt-gemma-wave11"})
+            layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync MoE SFT (1.63x vs stock, +4.5% vs Wave 11) and V=262k (1.24x) with 0.00000000 diff and 0/160 router flips (06f610ac)", "receipt": "opt-all6-wave13"})
+        if track == "opt-meta":
+            layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync SFT LoRA (2.79x vs stock, +9.2% vs Wave 11) with 0.00000000 15-step diff on local single GPU (f1807ba3)", "receipt": "opt-all6-wave13"})
+        if track == "opt-hf":
+            layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync offline GRPO b1 (2.30x vs stock, +3.7% vs Wave 11) and SFT LoRA (1.91x) with 0.00000000 15-step diff (6fbe5baf)", "receipt": "opt-all6-wave13"})
+        if track == "opt-gpt-oss":
+            layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync V=201k (1.96x vs stock, +13.3% vs Wave 11) and MoE SFT (1.73x) with 0.00000000 diff and 0/128 router flips (6477d9f7)", "receipt": "opt-all6-wave13"})
+        if track == "opt-mistral":
+            layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync MLA/MoE SFT (1.77x vs stock, +2.7% vs Wave 11) with 0.00000000 diff and 0/128 router flips (799d1053)", "receipt": "opt-all6-wave13"})
+        if track == "opt-nemotron":
+            layers.append({"kind": "gpu", "status": "pilot", "what": "Wave 13 zero-sync hybrid EP SFT (1.77x vs stock, +6.0% vs Wave 11) with 0.00000000 diff and 0/128 router flips (331813b0)", "receipt": "opt-all6-wave13"})
         if track in PILOTS:
             own = re.search(r"^  value: (\S+)", blob(f"{PILOTS[track]}:competition/submission.yaml").decode(), re.M).group(1)
             banked = {r["source"]["sha256"] for r in receipts if r["id"].startswith(track) and r["group"] == "opt-judged"}
@@ -3091,7 +3232,7 @@ def fixtures(guards, cheat, episode):
         del data["receipts"][rid]
     opt_rows, opt_receipts = opt_tracks()
     v1_7b = qlora_7b_receipt()
-    extras = [memo_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), engine_v10_pilot_receipt(), engine_v11_pilot_receipt(), wave7_all7_pilot_receipt(), wave11_inkling_pilot_receipt(), wave11_gemma_pilot_receipt(), ft_hf_wave2_pilot_receipt(), v1_7b,
+    extras = [memo_receipt(), *(r for g in guards for r in guard_receipts(g)), *opt_receipts, engine_pilot_receipt(), engine_v10_pilot_receipt(), engine_v11_pilot_receipt(), wave7_all7_pilot_receipt(), wave11_inkling_pilot_receipt(), wave11_gemma_pilot_receipt(), wave12_inkling_pilot_receipt(), wave13_all6_pilot_receipt(), ft_hf_wave2_pilot_receipt(), v1_7b,
               flat_vram_receipt("osm-8gb-7b-v2-524k", "rtx3060ti_v2_7b_qlora_flat_vram.json", "bench_v2_7b_rtx3060ti.py", "qwen25_7b_4bit_qlora", "in 4-bit with LoRA r16", v1_7b),
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
               tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),

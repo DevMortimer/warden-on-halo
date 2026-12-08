@@ -32,7 +32,7 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBe(231);
+    expect(RECEIPT_COUNT).toBe(233);
     for (const r of Object.values(FIXTURES.receipts)) {
       for (const src of [r.source, ...(r.also ?? [])]) {
         expect(src.sha256).toMatch(/^[0-9a-f]{16}([0-9a-f]{48})?$/);
@@ -110,6 +110,8 @@ describe("bundled receipts", () => {
     expect(r["opt-all7-wave7"]?.figure).toBe("2.60×");
     expect(r["opt-inkling-wave11"]?.figure).toBe("2.44×");
     expect(r["opt-gemma-wave11"]?.figure).toBe("1.62×");
+    expect(r["opt-inkling-wave12"]?.figure).toBe("3.92×");
+    expect(r["opt-all6-wave13"]?.figure).toBe("2.79×");
     expect(r["ft-hf-wave2"]?.figure).toBe("48.44%");
   });
 

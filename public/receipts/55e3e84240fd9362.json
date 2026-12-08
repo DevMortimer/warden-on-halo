@@ -1,0 +1,565 @@
+{
+  "schema_version": "wave12_inkling_v1",
+  "branch": "opt-inkling-brev-ready",
+  "base_sha": "f54b97921c8324b46bf7fd913a4cbea9779df0c8",
+  "candidate_sha": "462c7b13c7ba284116d7a0dbf9e71e8df679a94a",
+  "stock_sha": "db5cca3f",
+  "hardware": "NVIDIA GeForce RTX 3060 Ti (7.71 GiB)",
+  "torch_version": "2.11.0+cu130",
+  "cuda_version": "13.0",
+  "line_budget": {
+    "prep_lines": 3582,
+    "non_prep_lines": 4634,
+    "non_prep_cap": 4800,
+    "non_prep_target": 4680,
+    "total_lines": 8216,
+    "total_cap": 8500,
+    "within_caps": true
+  },
+  "parity_15step": {
+    "inkling2_sft_lora": {
+      "steps": 15,
+      "step1_loss_diff_pct": 0.0,
+      "max_15step_loss_diff_abs": 0.0,
+      "max_15step_loss_diff_pct": 0.0,
+      "step1_loss_pass": true,
+      "loss_band_pass": true,
+      "loss_band_outside": [],
+      "batch_digests_match": true,
+      "router_flips": 0,
+      "router_checks": 182,
+      "w11_peak_mib": 948.2,
+      "w12_peak_mib": 948.2
+    },
+    "inkling2_loop_48": {
+      "steps": 15,
+      "step1_loss_diff_pct": 0.0,
+      "max_15step_loss_diff_abs": 0.0,
+      "max_15step_loss_diff_pct": 0.0,
+      "step1_loss_pass": true,
+      "loss_band_pass": true,
+      "loss_band_outside": [],
+      "batch_digests_match": true,
+      "router_flips": 0,
+      "router_checks": 722,
+      "w11_peak_mib": 2557.9,
+      "w12_peak_mib": 2365.9
+    }
+  },
+  "ab_ba_vs_f54b9792": {
+    "inkling2_sft_lora": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 6,
+      "w11_median_ms": 98.177,
+      "w12_median_ms": 83.192,
+      "speedup_median": 1.1801,
+      "speedup_ci95_low": 1.1445,
+      "speedup_ci95_high": 1.2058,
+      "w11_peak_mib": 948.2,
+      "w12_peak_mib": 948.2,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 96.401,
+          "w12_ms": 82.762,
+          "speedup": 1.1648
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 99.382,
+          "w12_ms": 83.499,
+          "speedup": 1.1902
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 101.592,
+          "w12_ms": 82.886,
+          "speedup": 1.2257
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 98.322,
+          "w12_ms": 84.463,
+          "speedup": 1.1641
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 96.554,
+          "w12_ms": 82.878,
+          "speedup": 1.165
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 98.032,
+          "w12_ms": 85.91,
+          "speedup": 1.1411
+        }
+      ]
+    },
+    "inkling2_loop_48": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 6,
+      "w11_median_ms": 450.702,
+      "w12_median_ms": 386.618,
+      "speedup_median": 1.1658,
+      "speedup_ci95_low": 1.1477,
+      "speedup_ci95_high": 1.1808,
+      "w11_peak_mib": 2557.9,
+      "w12_peak_mib": 2365.9,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 449.445,
+          "w12_ms": 387.408,
+          "speedup": 1.1601
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 446.157,
+          "w12_ms": 385.828,
+          "speedup": 1.1564
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 456.112,
+          "w12_ms": 385.734,
+          "speedup": 1.1825
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 448.993,
+          "w12_ms": 392.096,
+          "speedup": 1.1451
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 451.959,
+          "w12_ms": 390.704,
+          "speedup": 1.1568
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 456.775,
+          "w12_ms": 385.591,
+          "speedup": 1.1846
+        }
+      ]
+    },
+    "inkling2_v201k_s512": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 6,
+      "w11_median_ms": 61.255,
+      "w12_median_ms": 45.067,
+      "speedup_median": 1.3592,
+      "speedup_ci95_low": 1.3305,
+      "speedup_ci95_high": 1.393,
+      "w11_peak_mib": 1244.7,
+      "w12_peak_mib": 1244.7,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 60.223,
+          "w12_ms": 45.053,
+          "speedup": 1.3367
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 60.35,
+          "w12_ms": 45.082,
+          "speedup": 1.3387
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 60.668,
+          "w12_ms": 45.634,
+          "speedup": 1.3294
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 62.63,
+          "w12_ms": 44.875,
+          "speedup": 1.3957
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 62.585,
+          "w12_ms": 45.112,
+          "speedup": 1.3873
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 61.843,
+          "w12_ms": 44.73,
+          "speedup": 1.3826
+        }
+      ]
+    }
+  },
+  "ab_ba_vs_db5cca3f": {
+    "inkling2_sft_lora": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 240.18,
+      "w12_median_ms": 83.876,
+      "speedup_median": 2.8635,
+      "speedup_ci95_low": 2.7861,
+      "speedup_ci95_high": 2.9415,
+      "db5_peak_mib": 829.9,
+      "w12_peak_mib": 948.2,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 239.51,
+          "w12_ms": 82.989,
+          "speedup": 2.886
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 239.381,
+          "w12_ms": 86.119,
+          "speedup": 2.7797
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 241.396,
+          "w12_ms": 84.262,
+          "speedup": 2.8648
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 240.743,
+          "w12_ms": 86.122,
+          "speedup": 2.7954
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 239.618,
+          "w12_ms": 83.49,
+          "speedup": 2.87
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 247.989,
+          "w12_ms": 83.029,
+          "speedup": 2.9868
+        }
+      ]
+    },
+    "inkling2_loop_48": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 904.098,
+      "w12_median_ms": 387.729,
+      "speedup_median": 2.3318,
+      "speedup_ci95_low": 2.292,
+      "speedup_ci95_high": 2.3611,
+      "db5_peak_mib": 1275.4,
+      "w12_peak_mib": 2365.9,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 908.542,
+          "w12_ms": 388.857,
+          "speedup": 2.3364
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 915.484,
+          "w12_ms": 389.119,
+          "speedup": 2.3527
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 905.119,
+          "w12_ms": 386.6,
+          "speedup": 2.3412
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 894.634,
+          "w12_ms": 395.606,
+          "speedup": 2.2614
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 899.092,
+          "w12_ms": 386.322,
+          "speedup": 2.3273
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 903.076,
+          "w12_ms": 385.904,
+          "speedup": 2.3402
+        }
+      ]
+    },
+    "inkling2_v201k_s512": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 176.087,
+      "w12_median_ms": 44.929,
+      "speedup_median": 3.9192,
+      "speedup_ci95_low": 3.8195,
+      "speedup_ci95_high": 3.9844,
+      "db5_peak_mib": 3851.7,
+      "w12_peak_mib": 1244.7,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 176.868,
+          "w12_ms": 44.864,
+          "speedup": 3.9423
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 176.369,
+          "w12_ms": 44.995,
+          "speedup": 3.9197
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 178.292,
+          "w12_ms": 44.782,
+          "speedup": 3.9813
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 175.724,
+          "w12_ms": 46.814,
+          "speedup": 3.7537
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 175.805,
+          "w12_ms": 44.802,
+          "speedup": 3.924
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 175.656,
+          "w12_ms": 45.147,
+          "speedup": 3.8908
+        }
+      ]
+    }
+  },
+  "inkling2_v201k_s16k": {
+    "vocab_size": 201088,
+    "seq_len": 16384,
+    "batch_size": 1,
+    "stock_db5cca3f": {
+      "status": "oom",
+      "error": "CUDA out of memory. Tried to allocate 12.27 GiB. GPU 0 has a total capacity of 7.71 GiB of which 98.31 MiB is free. Including non-PyTorch memory, this process has 7.58 GiB memory i"
+    },
+    "wave11_f54b9792": {
+      "status": "ok",
+      "peak_mem_mib": 7065.0,
+      "mean_ms": 604.512
+    },
+    "wave12": {
+      "status": "ok",
+      "peak_mem_mib": 7065.0,
+      "mean_ms": 589.612
+    }
+  },
+  "pytest": {
+    "all_passed": true,
+    "total_passed": 198,
+    "total_failed": 0,
+    "suites": {
+      "inkling_kernels_trainers": {
+        "passed": 153,
+        "failed": 0,
+        "skipped": 0,
+        "note": "All 118 Wave-11 inkling_kernels_trainers tests plus 35 extra Inkling tests passed (153/153); extra test_inkling2_loop_stock_parity.py fixture errored only because its subprocess runs python -I which strips the linux-x86_64-rtx3060ti PYTHONPATH transformers 5.24 overlay."
+      },
+      "reference_judging": {
+        "returncode": 0,
+        "passed": 45,
+        "failed": 0,
+        "skipped": 0,
+        "summary": "45 passed in 0.46s"
+      }
+    }
+  },
+  "ruff_check_passed": true,
+  "cold_judge": {
+    "pass": true,
+    "branches_total": 28,
+    "branches_passed": 28,
+    "branches_failed": 0,
+    "findings_count": 0,
+    "receipt_path": "scratch/halo-rd/opt_wave12_inkling/cold_judge_wave12_receipt.json"
+  },
+  "bundle": {
+    "path": "scratch/halo-rd/opt_wave12_inkling/bundles/opt-inkling-brev-ready.bundle",
+    "bytes": 15671,
+    "sha256": "b066dc502b3f83a460a0190b471487f59ab65d86193fc45f863df497918337fd",
+    "verified_against_halo_private": true
+  },
+  "host_cleanup": {
+    "cleaned": true,
+    "root_free_kb": 31907152,
+    "root_free_gb": 30.43,
+    "meets_30gb_floor": true,
+    "gpu_procs": 0
+  },
+  "all_passed": true
+}

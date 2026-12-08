@@ -1,0 +1,1697 @@
+{
+  "schema_version": "wave13_all6_zerosync_v1",
+  "stock_sha": "db5cca3f",
+  "hardware": "NVIDIA GeForce RTX 3060 Ti (7.71 GiB)",
+  "torch_version": "2.11.0+cu130",
+  "cuda_version": "13.0",
+  "branches": {
+    "opt-gemma-brev-ready": {
+      "base_sha": "66ea2d4a618fa3a98658903bdf98181cff915439",
+      "head_sha": "06f610ac75d0830babd0f2f0227f40da796548be",
+      "prep_lines": 3582,
+      "non_prep_lines": 4576,
+      "non_prep_cap": 4800,
+      "non_prep_target": 4660,
+      "non_prep_headroom": 224,
+      "total_lines": 8158,
+      "total_cap": 8500,
+      "within_caps": true,
+      "ruff_passed": true,
+      "bundle_path": "scratch/halo-rd/opt_wave13_zerosync/bundles/opt-gemma-brev-ready.bundle",
+      "bundle_bytes": 7966,
+      "bundle_sha256": "447dbd7392c0f3af91d3133399396c395f51b856e30bc84aabcb8a3f09394c96",
+      "bundle_verified_against_halo_private": true
+    },
+    "opt-gpt-oss-brev-ready": {
+      "base_sha": "d07a864bca851dbe783cb52e625f35b178a8e147",
+      "head_sha": "6477d9f7341b98cb91ce03d788f57143f2a283c6",
+      "prep_lines": 3582,
+      "non_prep_lines": 4543,
+      "non_prep_cap": 4800,
+      "non_prep_target": 4660,
+      "non_prep_headroom": 257,
+      "total_lines": 8125,
+      "total_cap": 8500,
+      "within_caps": true,
+      "ruff_passed": true,
+      "bundle_path": "scratch/halo-rd/opt_wave13_zerosync/bundles/opt-gpt-oss-brev-ready.bundle",
+      "bundle_bytes": 9041,
+      "bundle_sha256": "dc5f4b6cdb2115be34e9554e20d9c053a811457604f63d14c6122f6a8f9515fc",
+      "bundle_verified_against_halo_private": true
+    },
+    "opt-mistral-brev-ready": {
+      "base_sha": "bf00995edad2f287b5edd58fef9242ddf7b66693",
+      "head_sha": "799d1053685adf920a455ee1359edc760692ea4e",
+      "prep_lines": 3582,
+      "non_prep_lines": 3879,
+      "non_prep_cap": 4800,
+      "non_prep_target": 4660,
+      "non_prep_headroom": 921,
+      "total_lines": 7461,
+      "total_cap": 8500,
+      "within_caps": true,
+      "ruff_passed": true,
+      "bundle_path": "scratch/halo-rd/opt_wave13_zerosync/bundles/opt-mistral-brev-ready.bundle",
+      "bundle_bytes": 7368,
+      "bundle_sha256": "f87b912eb6db0d3a5a5731f7f1a64475e885661392a7d8882868857dde61f919",
+      "bundle_verified_against_halo_private": true
+    },
+    "opt-meta-brev-ready": {
+      "base_sha": "b3820d1217bd306c0f2f558a64f5dae2011be52b",
+      "head_sha": "f1807ba3c0f2bae2164679d8ad4097bb238824d7",
+      "prep_lines": 3582,
+      "non_prep_lines": 4498,
+      "non_prep_cap": 4800,
+      "non_prep_target": 4660,
+      "non_prep_headroom": 302,
+      "total_lines": 8080,
+      "total_cap": 8500,
+      "within_caps": true,
+      "ruff_passed": true,
+      "bundle_path": "scratch/halo-rd/opt_wave13_zerosync/bundles/opt-meta-brev-ready.bundle",
+      "bundle_bytes": 9748,
+      "bundle_sha256": "469d255968561d646bb8eda11215920d23c29b63c2b590d134ec141da7c7d1c1",
+      "bundle_verified_against_halo_private": true
+    },
+    "opt-nemotron-brev-ready": {
+      "base_sha": "b5cb84fa24846d67d761945ec6286c1db94bb729",
+      "head_sha": "331813b097c36f2fdcf8105e5818e603bd50a5ff",
+      "prep_lines": 3582,
+      "non_prep_lines": 4167,
+      "non_prep_cap": 4800,
+      "non_prep_target": 4660,
+      "non_prep_headroom": 633,
+      "total_lines": 7749,
+      "total_cap": 8500,
+      "within_caps": true,
+      "ruff_passed": true,
+      "bundle_path": "scratch/halo-rd/opt_wave13_zerosync/bundles/opt-nemotron-brev-ready.bundle",
+      "bundle_bytes": 8232,
+      "bundle_sha256": "a65bd54eadd34f96b033c019c422444e8c59a0f4d578792a40553f69acced167",
+      "bundle_verified_against_halo_private": true
+    },
+    "opt-hf-brev-ready": {
+      "base_sha": "d81b0a58aa78a7770bd78d3d0e5dea9f5a5d1229",
+      "head_sha": "6fbe5bafddf6fc7eca0a2ca9bf8125d8c1c8ee59",
+      "prep_lines": 3582,
+      "non_prep_lines": 4270,
+      "non_prep_cap": 4800,
+      "non_prep_target": 4660,
+      "non_prep_headroom": 530,
+      "total_lines": 7852,
+      "total_cap": 8500,
+      "within_caps": true,
+      "ruff_passed": true,
+      "bundle_path": "scratch/halo-rd/opt_wave13_zerosync/bundles/opt-hf-brev-ready.bundle",
+      "bundle_bytes": 8933,
+      "bundle_sha256": "dd555f3a175c86083de4fcb0f85a3cf13c96f810e6c9086b249ebaab9b02bec6",
+      "bundle_verified_against_halo_private": true
+    }
+  },
+  "parity_15step": {
+    "gemma4_moe_sft": {
+      "branch": "opt-gemma-brev-ready",
+      "steps": 15,
+      "step1_loss_diff_pct": 0.0,
+      "max_15step_loss_diff_abs": 0.0,
+      "max_15step_loss_diff_pct": 0.0,
+      "step1_loss_pass": true,
+      "loss_band_pass": true,
+      "loss_band_outside": [],
+      "batch_digests_match": true,
+      "router_flips": 0,
+      "router_checks": 160,
+      "w11_peak_mib": 1992.7,
+      "w13_peak_mib": 1992.7
+    },
+    "gpt_oss_moe_sft": {
+      "branch": "opt-gpt-oss-brev-ready",
+      "steps": 15,
+      "step1_loss_diff_pct": 0.0,
+      "max_15step_loss_diff_abs": 0.0,
+      "max_15step_loss_diff_pct": 0.0,
+      "step1_loss_pass": true,
+      "loss_band_pass": true,
+      "loss_band_outside": [],
+      "batch_digests_match": true,
+      "router_flips": 0,
+      "router_checks": 128,
+      "w11_peak_mib": 1384.6,
+      "w13_peak_mib": 1384.6
+    },
+    "mistral4_mla_moe_sft": {
+      "branch": "opt-mistral-brev-ready",
+      "steps": 15,
+      "step1_loss_diff_pct": 0.0,
+      "max_15step_loss_diff_abs": 0.0,
+      "max_15step_loss_diff_pct": 0.0,
+      "step1_loss_pass": true,
+      "loss_band_pass": true,
+      "loss_band_outside": [],
+      "batch_digests_match": true,
+      "router_flips": 0,
+      "router_checks": 128,
+      "w11_peak_mib": 1569.3,
+      "w13_peak_mib": 1569.3
+    },
+    "muse_glimmer_sft_lora": {
+      "branch": "opt-meta-brev-ready",
+      "steps": 15,
+      "step1_loss_diff_pct": 0.0,
+      "max_15step_loss_diff_abs": 0.0,
+      "max_15step_loss_diff_pct": 0.0,
+      "step1_loss_pass": true,
+      "loss_band_pass": true,
+      "loss_band_outside": [],
+      "batch_digests_match": true,
+      "router_flips": 0,
+      "router_checks": 0,
+      "w11_peak_mib": 1499.6,
+      "w13_peak_mib": 1499.6
+    },
+    "nemotron_hybrid_ep_sft": {
+      "branch": "opt-nemotron-brev-ready",
+      "steps": 15,
+      "step1_loss_diff_pct": 0.0,
+      "max_15step_loss_diff_abs": 0.0,
+      "max_15step_loss_diff_pct": 0.0,
+      "step1_loss_pass": true,
+      "loss_band_pass": true,
+      "loss_band_outside": [],
+      "batch_digests_match": true,
+      "router_flips": 0,
+      "router_checks": 128,
+      "w11_peak_mib": 1347.1,
+      "w13_peak_mib": 1347.1
+    },
+    "qwen3_sft_lora": {
+      "branch": "opt-hf-brev-ready",
+      "steps": 15,
+      "step1_loss_diff_pct": 0.0,
+      "max_15step_loss_diff_abs": 0.0,
+      "max_15step_loss_diff_pct": 0.0,
+      "step1_loss_pass": true,
+      "loss_band_pass": true,
+      "loss_band_outside": [],
+      "batch_digests_match": true,
+      "router_flips": 0,
+      "router_checks": 0,
+      "w11_peak_mib": 4958.2,
+      "w13_peak_mib": 4958.2
+    }
+  },
+  "ab_ba_vs_wave11": {
+    "gemma4_moe_sft": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 6,
+      "w11_median_ms": 88.15,
+      "w13_median_ms": 84.368,
+      "speedup_median": 1.0448,
+      "speedup_ci95_low": 1.0203,
+      "speedup_ci95_high": 1.0597,
+      "w11_peak_mib": 1992.7,
+      "w13_peak_mib": 1992.7,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 88.284,
+          "w13_ms": 83.423,
+          "speedup": 1.0583
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 89.043,
+          "w13_ms": 84.633,
+          "speedup": 1.0521
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 88.05,
+          "w13_ms": 84.022,
+          "speedup": 1.0479
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 88.251,
+          "w13_ms": 84.103,
+          "speedup": 1.0493
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 86.337,
+          "w13_ms": 85.027,
+          "speedup": 1.0154
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 86.952,
+          "w13_ms": 85.499,
+          "speedup": 1.017
+        }
+      ],
+      "branch": "opt-gemma-brev-ready"
+    },
+    "gemma4_v262k_s512": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 6,
+      "w11_median_ms": 99.819,
+      "w13_median_ms": 95.044,
+      "speedup_median": 1.0502,
+      "speedup_ci95_low": 1.0426,
+      "speedup_ci95_high": 1.0555,
+      "w11_peak_mib": 3298.7,
+      "w13_peak_mib": 3298.7,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 99.799,
+          "w13_ms": 95.035,
+          "speedup": 1.0501
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 99.388,
+          "w13_ms": 95.043,
+          "speedup": 1.0457
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 99.875,
+          "w13_ms": 94.546,
+          "speedup": 1.0564
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 99.485,
+          "w13_ms": 95.768,
+          "speedup": 1.0388
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 99.838,
+          "w13_ms": 95.046,
+          "speedup": 1.0504
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 100.14,
+          "w13_ms": 95.116,
+          "speedup": 1.0528
+        }
+      ],
+      "branch": "opt-gemma-brev-ready"
+    },
+    "gpt_oss_moe_sft": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 6,
+      "w11_median_ms": 51.962,
+      "w13_median_ms": 50.9,
+      "speedup_median": 1.0209,
+      "speedup_ci95_low": 1.0132,
+      "speedup_ci95_high": 1.0323,
+      "w11_peak_mib": 1180.6,
+      "w13_peak_mib": 1180.6,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 52.321,
+          "w13_ms": 51.154,
+          "speedup": 1.0228
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 52.256,
+          "w13_ms": 50.674,
+          "speedup": 1.0312
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 51.833,
+          "w13_ms": 50.502,
+          "speedup": 1.0264
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 52.09,
+          "w13_ms": 51.125,
+          "speedup": 1.0189
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 51.589,
+          "w13_ms": 51.241,
+          "speedup": 1.0068
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 51.245,
+          "w13_ms": 49.73,
+          "speedup": 1.0305
+        }
+      ],
+      "branch": "opt-gpt-oss-brev-ready"
+    },
+    "gpt_oss_v201k_s512": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 6,
+      "w11_median_ms": 42.526,
+      "w13_median_ms": 37.527,
+      "speedup_median": 1.1332,
+      "speedup_ci95_low": 1.104,
+      "speedup_ci95_high": 1.1729,
+      "w11_peak_mib": 1777.0,
+      "w13_peak_mib": 1777.0,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 43.171,
+          "w13_ms": 36.75,
+          "speedup": 1.1747
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 41.688,
+          "w13_ms": 37.59,
+          "speedup": 1.109
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 41.881,
+          "w13_ms": 37.853,
+          "speedup": 1.1064
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 43.576,
+          "w13_ms": 38.105,
+          "speedup": 1.1436
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 41.855,
+          "w13_ms": 37.464,
+          "speedup": 1.1172
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 43.807,
+          "w13_ms": 37.13,
+          "speedup": 1.1798
+        }
+      ],
+      "branch": "opt-gpt-oss-brev-ready"
+    },
+    "mistral4_mla_moe_sft": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 6,
+      "w11_median_ms": 56.921,
+      "w13_median_ms": 55.407,
+      "speedup_median": 1.0273,
+      "speedup_ci95_low": 1.0105,
+      "speedup_ci95_high": 1.0518,
+      "w11_peak_mib": 1389.6,
+      "w13_peak_mib": 1389.6,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 56.432,
+          "w13_ms": 54.371,
+          "speedup": 1.0379
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 58.985,
+          "w13_ms": 55.489,
+          "speedup": 1.063
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 57.439,
+          "w13_ms": 55.228,
+          "speedup": 1.04
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 57.41,
+          "w13_ms": 56.25,
+          "speedup": 1.0206
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 56.153,
+          "w13_ms": 55.512,
+          "speedup": 1.0115
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 56.09,
+          "w13_ms": 55.326,
+          "speedup": 1.0138
+        }
+      ],
+      "branch": "opt-mistral-brev-ready"
+    },
+    "muse_glimmer_sft_lora": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 6,
+      "w11_median_ms": 56.285,
+      "w13_median_ms": 51.532,
+      "speedup_median": 1.0922,
+      "speedup_ci95_low": 1.0491,
+      "speedup_ci95_high": 1.1347,
+      "w11_peak_mib": 1218.1,
+      "w13_peak_mib": 1218.1,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 58.14,
+          "w13_ms": 50.547,
+          "speedup": 1.1502
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 56.296,
+          "w13_ms": 52.855,
+          "speedup": 1.0651
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 55.686,
+          "w13_ms": 53.551,
+          "speedup": 1.0399
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 56.274,
+          "w13_ms": 50.709,
+          "speedup": 1.1097
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 55.431,
+          "w13_ms": 51.854,
+          "speedup": 1.069
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 57.226,
+          "w13_ms": 51.21,
+          "speedup": 1.1175
+        }
+      ],
+      "branch": "opt-meta-brev-ready"
+    },
+    "nemotron_hybrid_ep_sft": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 6,
+      "w11_median_ms": 61.417,
+      "w13_median_ms": 57.922,
+      "speedup_median": 1.0603,
+      "speedup_ci95_low": 1.0336,
+      "speedup_ci95_high": 1.0893,
+      "w11_peak_mib": 1285.7,
+      "w13_peak_mib": 1285.7,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 61.553,
+          "w13_ms": 57.9,
+          "speedup": 1.0631
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 63.467,
+          "w13_ms": 57.776,
+          "speedup": 1.0985
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 62.487,
+          "w13_ms": 57.945,
+          "speedup": 1.0784
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 61.282,
+          "w13_ms": 60.082,
+          "speedup": 1.02
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 61.04,
+          "w13_ms": 58.155,
+          "speedup": 1.0496
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 60.706,
+          "w13_ms": 57.316,
+          "speedup": 1.0591
+        }
+      ],
+      "branch": "opt-nemotron-brev-ready"
+    },
+    "qwen3_sft_lora": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 4,
+      "w11_median_ms": 147.958,
+      "w13_median_ms": 147.618,
+      "speedup_median": 1.0023,
+      "speedup_ci95_low": 0.9985,
+      "speedup_ci95_high": 1.0059,
+      "w11_peak_mib": 3692.2,
+      "w13_peak_mib": 3692.2,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 147.895,
+          "w13_ms": 146.959,
+          "speedup": 1.0064
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 148.097,
+          "w13_ms": 147.316,
+          "speedup": 1.0053
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 147.667,
+          "w13_ms": 147.462,
+          "speedup": 1.0014
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 147.716,
+          "w13_ms": 148.189,
+          "speedup": 0.9968
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 148.263,
+          "w13_ms": 147.773,
+          "speedup": 1.0033
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 148.02,
+          "w13_ms": 148.033,
+          "speedup": 0.9999
+        }
+      ],
+      "branch": "opt-hf-brev-ready"
+    },
+    "qwen3_offline_grpo_b1": {
+      "status": "ok",
+      "baseline_label": "w11",
+      "n_pairs": 6,
+      "wins": 5,
+      "w11_median_ms": 55.643,
+      "w13_median_ms": 53.672,
+      "speedup_median": 1.0367,
+      "speedup_ci95_low": 1.0082,
+      "speedup_ci95_high": 1.0628,
+      "w11_peak_mib": 2223.1,
+      "w13_peak_mib": 2223.1,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 55.651,
+          "w13_ms": 53.765,
+          "speedup": 1.0351
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 57.393,
+          "w13_ms": 53.569,
+          "speedup": 1.0714
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 55.574,
+          "w13_ms": 54.476,
+          "speedup": 1.0202
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 55.269,
+          "w13_ms": 53.58,
+          "speedup": 1.0315
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "w11_ms": 55.635,
+          "w13_ms": 55.736,
+          "speedup": 0.9982
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "w11_ms": 56.34,
+          "w13_ms": 53.311,
+          "speedup": 1.0568
+        }
+      ],
+      "branch": "opt-hf-brev-ready"
+    }
+  },
+  "ab_ba_vs_db5cca3f": {
+    "gemma4_moe_sft": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 139.177,
+      "w13_median_ms": 85.245,
+      "speedup_median": 1.6327,
+      "speedup_ci95_low": 1.6067,
+      "speedup_ci95_high": 1.6686,
+      "db5_peak_mib": 1448.0,
+      "w13_peak_mib": 1992.7,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 138.109,
+          "w13_ms": 83.455,
+          "speedup": 1.6549
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 140.856,
+          "w13_ms": 85.781,
+          "speedup": 1.642
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 139.402,
+          "w13_ms": 82.813,
+          "speedup": 1.6833
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 139.02,
+          "w13_ms": 85.25,
+          "speedup": 1.6307
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 137.502,
+          "w13_ms": 85.241,
+          "speedup": 1.6131
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 139.333,
+          "w13_ms": 86.985,
+          "speedup": 1.6018
+        }
+      ],
+      "branch": "opt-gemma-brev-ready"
+    },
+    "gemma4_v262k_s512": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 117.74,
+      "w13_median_ms": 95.087,
+      "speedup_median": 1.2382,
+      "speedup_ci95_low": 1.2329,
+      "speedup_ci95_high": 1.2454,
+      "db5_peak_mib": 3006.7,
+      "w13_peak_mib": 3298.7,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 117.779,
+          "w13_ms": 95.459,
+          "speedup": 1.2338
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 118.244,
+          "w13_ms": 95.068,
+          "speedup": 1.2438
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 117.701,
+          "w13_ms": 94.843,
+          "speedup": 1.241
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 117.583,
+          "w13_ms": 95.305,
+          "speedup": 1.2338
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 118.327,
+          "w13_ms": 94.829,
+          "speedup": 1.2478
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 117.418,
+          "w13_ms": 95.106,
+          "speedup": 1.2346
+        }
+      ],
+      "branch": "opt-gemma-brev-ready"
+    },
+    "gpt_oss_moe_sft": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 84.459,
+      "w13_median_ms": 48.877,
+      "speedup_median": 1.728,
+      "speedup_ci95_low": 1.7097,
+      "speedup_ci95_high": 1.7479,
+      "db5_peak_mib": 1094.0,
+      "w13_peak_mib": 1180.6,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 85.273,
+          "w13_ms": 48.83,
+          "speedup": 1.7463
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 86.611,
+          "w13_ms": 49.818,
+          "speedup": 1.7385
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 83.313,
+          "w13_ms": 48.968,
+          "speedup": 1.7014
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 85.468,
+          "w13_ms": 48.923,
+          "speedup": 1.747
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 83.529,
+          "w13_ms": 48.499,
+          "speedup": 1.7223
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 83.646,
+          "w13_ms": 48.704,
+          "speedup": 1.7174
+        }
+      ],
+      "branch": "opt-gpt-oss-brev-ready"
+    },
+    "gpt_oss_v201k_s512": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 72.837,
+      "w13_median_ms": 37.238,
+      "speedup_median": 1.956,
+      "speedup_ci95_low": 1.9331,
+      "speedup_ci95_high": 1.9877,
+      "db5_peak_mib": 2471.7,
+      "w13_peak_mib": 1777.0,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 73.353,
+          "w13_ms": 36.709,
+          "speedup": 1.9982
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 72.65,
+          "w13_ms": 37.396,
+          "speedup": 1.9427
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 73.023,
+          "w13_ms": 37.316,
+          "speedup": 1.9569
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 73.723,
+          "w13_ms": 37.173,
+          "speedup": 1.9832
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 71.918,
+          "w13_ms": 37.303,
+          "speedup": 1.9279
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 72.345,
+          "w13_ms": 37.036,
+          "speedup": 1.9534
+        }
+      ],
+      "branch": "opt-gpt-oss-brev-ready"
+    },
+    "mistral4_mla_moe_sft": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 98.036,
+      "w13_median_ms": 55.237,
+      "speedup_median": 1.7748,
+      "speedup_ci95_low": 1.7618,
+      "speedup_ci95_high": 1.7967,
+      "db5_peak_mib": 1139.0,
+      "w13_peak_mib": 1389.6,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 98.848,
+          "w13_ms": 55.815,
+          "speedup": 1.771
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 99.924,
+          "w13_ms": 57.021,
+          "speedup": 1.7524
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 97.193,
+          "w13_ms": 54.686,
+          "speedup": 1.7773
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 97.125,
+          "w13_ms": 54.365,
+          "speedup": 1.7865
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 100.461,
+          "w13_ms": 55.788,
+          "speedup": 1.8008
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 97.225,
+          "w13_ms": 54.39,
+          "speedup": 1.7876
+        }
+      ],
+      "branch": "opt-mistral-brev-ready"
+    },
+    "muse_glimmer_sft_lora": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 141.323,
+      "w13_median_ms": 50.663,
+      "speedup_median": 2.7895,
+      "speedup_ci95_low": 2.6658,
+      "speedup_ci95_high": 2.8779,
+      "db5_peak_mib": 1094.3,
+      "w13_peak_mib": 1218.1,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 138.746,
+          "w13_ms": 50.361,
+          "speedup": 2.755
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 142.625,
+          "w13_ms": 50.963,
+          "speedup": 2.7986
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 140.021,
+          "w13_ms": 53.857,
+          "speedup": 2.5999
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 139.157,
+          "w13_ms": 50.544,
+          "speedup": 2.7532
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 143.156,
+          "w13_ms": 50.782,
+          "speedup": 2.819
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 144.832,
+          "w13_ms": 49.845,
+          "speedup": 2.9056
+        }
+      ],
+      "branch": "opt-meta-brev-ready"
+    },
+    "nemotron_hybrid_ep_sft": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 105.353,
+      "w13_median_ms": 59.574,
+      "speedup_median": 1.7684,
+      "speedup_ci95_low": 1.7564,
+      "speedup_ci95_high": 1.8154,
+      "db5_peak_mib": 906.0,
+      "w13_peak_mib": 1285.7,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 104.605,
+          "w13_ms": 57.777,
+          "speedup": 1.8105
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 104.771,
+          "w13_ms": 59.582,
+          "speedup": 1.7584
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 108.952,
+          "w13_ms": 59.936,
+          "speedup": 1.8178
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 105.936,
+          "w13_ms": 60.642,
+          "speedup": 1.7469
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 106.601,
+          "w13_ms": 59.566,
+          "speedup": 1.7896
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 104.058,
+          "w13_ms": 58.064,
+          "speedup": 1.7921
+        }
+      ],
+      "branch": "opt-nemotron-brev-ready"
+    },
+    "qwen3_sft_lora": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 281.956,
+      "w13_median_ms": 147.593,
+      "speedup_median": 1.9104,
+      "speedup_ci95_low": 1.8981,
+      "speedup_ci95_high": 1.9246,
+      "db5_peak_mib": 2334.7,
+      "w13_peak_mib": 3692.2,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 282.667,
+          "w13_ms": 148.22,
+          "speedup": 1.9071
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 283.032,
+          "w13_ms": 147.763,
+          "speedup": 1.9154
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 281.066,
+          "w13_ms": 147.84,
+          "speedup": 1.9011
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 279.716,
+          "w13_ms": 147.423,
+          "speedup": 1.8974
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 281.245,
+          "w13_ms": 146.931,
+          "speedup": 1.9141
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 283.999,
+          "w13_ms": 146.945,
+          "speedup": 1.9327
+        }
+      ],
+      "branch": "opt-hf-brev-ready"
+    },
+    "qwen3_offline_grpo_b1": {
+      "status": "ok",
+      "baseline_label": "db5",
+      "n_pairs": 6,
+      "wins": 6,
+      "db5_median_ms": 124.376,
+      "w13_median_ms": 54.011,
+      "speedup_median": 2.3028,
+      "speedup_ci95_low": 2.1694,
+      "speedup_ci95_high": 2.536,
+      "db5_peak_mib": 2216.0,
+      "w13_peak_mib": 2223.1,
+      "pairs": [
+        {
+          "pair": 1,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 146.624,
+          "w13_ms": 54.159,
+          "speedup": 2.7073
+        },
+        {
+          "pair": 2,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 121.072,
+          "w13_ms": 53.863,
+          "speedup": 2.2478
+        },
+        {
+          "pair": 3,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 121.371,
+          "w13_ms": 53.231,
+          "speedup": 2.2801
+        },
+        {
+          "pair": 4,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 126.059,
+          "w13_ms": 54.877,
+          "speedup": 2.2971
+        },
+        {
+          "pair": 5,
+          "order": [
+            "A",
+            "B"
+          ],
+          "db5_ms": 122.938,
+          "w13_ms": 53.636,
+          "speedup": 2.2921
+        },
+        {
+          "pair": 6,
+          "order": [
+            "B",
+            "A"
+          ],
+          "db5_ms": 125.814,
+          "w13_ms": 54.9,
+          "speedup": 2.2917
+        }
+      ],
+      "branch": "opt-hf-brev-ready"
+    }
+  },
+  "pytest": {
+    "all_passed": true,
+    "remote_cuda_cpu_passed": 518,
+    "total_passed": 563,
+    "total_failed": 0,
+    "suites": {
+      "gemma_kernels_trainers": {
+        "returncode": 0,
+        "targets": [
+          "tests/cpu/kernels/test_active_token_flce.py",
+          "tests/cpu/kernels/test_gemma_softcap_flce.py",
+          "tests/cpu/kernels/test_tiled_causal_attention.py",
+          "tests/cpu/kernels/test_moe_post_router_fusion.py",
+          "tests/cpu/models/test_flex_sliding_autocast.py",
+          "tests/cpu/trainers/test_selective_uncheckpoint.py",
+          "tests/cpu/trainers/test_sub_batching.py",
+          "tests/cpu/trainers/test_vram_gc_guard.py"
+        ],
+        "passed": 100,
+        "skipped": 0,
+        "failed": 0,
+        "summary": "  Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)\n    assert float(loss) == 0.0\n\ntests/cpu/trainers/test_selective_uncheckpoint.py: 13 warnings\n  transformers/modeling_utils.py:3204: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n100 passed, 28 warnings in 38.80s\n"
+      },
+      "gpt_oss_kernels_trainers": {
+        "returncode": 0,
+        "targets": [
+          "tests/cpu/kernels/test_active_token_flce.py",
+          "tests/cpu/kernels/test_gpt_oss_sink_rescale_and_flce.py",
+          "tests/cpu/kernels/test_moe_post_router_fusion.py",
+          "tests/cpu/trainers/test_selective_uncheckpoint.py",
+          "tests/cpu/trainers/test_sub_batching.py"
+        ],
+        "passed": 79,
+        "skipped": 0,
+        "failed": 0,
+        "summary": "tests/cpu/kernels/test_active_token_flce.py::test_empty_active_tokens_autograd_guard_keeps_valid_zero_grads\n  /tmp/wave13_j3_9687/w13_gpt_oss/tests/cpu/kernels/test_active_token_flce.py:105: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.\n  Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)\n    assert float(loss) == 0.0\n\ntests/cpu/trainers/test_selective_uncheckpoint.py: 13 warnings\n  transformers/modeling_utils.py:3204: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n79 passed, 28 warnings in 42.01s\n"
+      },
+      "mistral_kernels_trainers": {
+        "returncode": 0,
+        "targets": [
+          "tests/cpu/kernels/test_active_token_flce.py",
+          "tests/cpu/kernels/test_moe_post_router_fusion.py",
+          "tests/cpu/models/test_mistral4_gpu_pilot.py",
+          "tests/cpu/trainers/test_selective_uncheckpoint.py",
+          "tests/cpu/trainers/test_sub_batching.py"
+        ],
+        "passed": 106,
+        "skipped": 0,
+        "failed": 0,
+        "summary": "tests/cpu/kernels/test_active_token_flce.py::test_empty_active_tokens_autograd_guard_keeps_valid_zero_grads\n  /tmp/wave13_j3_9687/w13_mistral/tests/cpu/kernels/test_active_token_flce.py:105: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.\n  Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)\n    assert float(loss) == 0.0\n\ntests/cpu/trainers/test_selective_uncheckpoint.py: 13 warnings\n  transformers/modeling_utils.py:3204: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n106 passed, 28 warnings in 40.23s\n"
+      },
+      "meta_kernels_trainers": {
+        "returncode": 0,
+        "targets": [
+          "tests/cpu/kernels/test_active_token_flce.py",
+          "tests/cpu/kernels/test_fused_multi_lora.py",
+          "tests/cpu/trainers/test_zero_sync_step.py",
+          "tests/cpu/trainers/test_selective_uncheckpoint.py",
+          "tests/cpu/trainers/test_sub_batching.py"
+        ],
+        "passed": 58,
+        "skipped": 0,
+        "failed": 0,
+        "summary": "  Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)\n    assert float(loss) == 0.0\n\ntests/cpu/trainers/test_selective_uncheckpoint.py: 13 warnings\n  transformers/modeling_utils.py:3204: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n58 passed, 28 warnings in 35.55s\n"
+      },
+      "nemotron_kernels_trainers": {
+        "returncode": 0,
+        "targets": [
+          "tests/cpu/kernels/test_active_token_flce.py",
+          "tests/cpu/kernels/test_nemotron_ssd_and_gated_norm.py",
+          "tests/cpu/trainers/test_zero_sync_step.py",
+          "tests/cpu/trainers/test_selective_uncheckpoint.py",
+          "tests/cpu/trainers/test_sub_batching.py"
+        ],
+        "passed": 62,
+        "skipped": 0,
+        "failed": 0,
+        "summary": "  Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)\n    assert float(loss) == 0.0\n\ntests/cpu/trainers/test_selective_uncheckpoint.py: 13 warnings\n  transformers/modeling_utils.py:3204: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n62 passed, 28 warnings in 38.34s\n"
+      },
+      "hf_kernels_trainers": {
+        "returncode": 0,
+        "targets": [
+          "tests/cpu/kernels/test_active_token_flce.py",
+          "tests/cpu/kernels/test_fused_multi_lora.py",
+          "tests/cpu/trainers/test_zero_sync_step.py",
+          "tests/cpu/trainers/test_selective_uncheckpoint.py",
+          "tests/cpu/trainers/test_sub_batching.py",
+          "tests/cpu/optimizers/test_adamw_bf16_fused_launch.py",
+          "tests/cpu/optimizers/test_adamw_fused_step.py"
+        ],
+        "passed": 113,
+        "skipped": 0,
+        "failed": 0,
+        "summary": "tests/cpu/kernels/test_active_token_flce.py::test_empty_active_tokens_autograd_guard_keeps_valid_zero_grads\n  /tmp/wave13_j2_98810/w13_hf/tests/cpu/kernels/test_active_token_flce.py:105: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.\n  Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)\n    assert float(loss) == 0.0\n\ntests/cpu/trainers/test_selective_uncheckpoint.py: 13 warnings\n  transformers/modeling_utils.py:3204: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n113 passed, 4 deselected, 28 warnings in 39.20s\n"
+      },
+      "reference_judging": {
+        "returncode": 0,
+        "passed": 45,
+        "failed": 0,
+        "skipped": 0,
+        "summary": "45 passed in 0.89s",
+        "note": "Executed on CPU via uv Python 3.12 with tensorboard installed; linux-x86_64-rtx3060ti venv omits tensorboard."
+      }
+    }
+  },
+  "ruff_check_passed": true,
+  "cold_judge": {
+    "pass": true,
+    "branches_total": 28,
+    "branches_passed": 28,
+    "branches_failed": 0,
+    "findings_count": 0,
+    "receipt_path": "scratch/halo-rd/opt_wave13_zerosync/cold_judge_wave13_receipt.json"
+  },
+  "host_cleanup": {
+    "cleaned": true,
+    "root_free_kb": 31869344,
+    "root_free_gb": 30.39,
+    "meets_30gb_floor": true,
+    "gpu_procs": 0
+  },
+  "all_passed": true
+}
