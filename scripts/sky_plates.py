@@ -26,7 +26,8 @@ gate behind them, and a thin line from the gate to the one mark it took back, li
 line lands), note-022.png (a row of marks that grow taller toward one end, cut level by a
 dotted line, with the tops above the line left as faint traces, lit over the tallest) and note-023.png (twelve
 marks of one height, all past the same dotted bar, five of them drawn broken, and a ring over two of the
-broken ones, lit there). Seeded, so the same call
+broken ones, lit there) and note-024.png (six whole marks inside a narrow frame on the horizon, one
+for each CPU it allows, beside a crowd of faint dotted marks that did not fit, lit inside the frame). Seeded, so the same call
 always gives the same PNG. Needs Pillow and NumPy.
 """
 
@@ -585,6 +586,37 @@ def plate_023() -> np.ndarray:
     return np.clip(tone, 0, 1)
 
 
+def plate_024() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(83, stretch=4.0) - 0.5) * 0.26
+
+    # The frame holds six whole marks, one per CPU; the faint crowd beside it is the threads the old engine started anyway.
+    left, right, frame_h, mark_h = 0.60 * W, 0.70 * W, 0.24 * H, 0.17 * H
+    centre = (left + right) / 2
+    tone = tone + np.exp(-(((x - centre) / (0.06 * W)) ** 2) - (((rise - mark_h) / (0.12 * H)) ** 2)) * above * 0.3
+
+    inside = np.zeros((H, W), dtype=bool)
+    mirrored = np.ones((H, W))
+    for k in range(6):
+        off = np.abs(x - (left + (k + 0.5) * (right - left) / 6))
+        inside |= (off < 2.4) & above & (rise < mark_h)
+        mirrored = np.where((off < 1.8) & ~above & (-rise < 0.38 * mark_h), np.clip(0.20 + 0.72 * (-rise) / (0.38 * mark_h), 0, 0.95), mirrored)
+    crowd = np.zeros((H, W), dtype=bool)
+    for k in range(64):
+        off = np.abs(x - (0.30 * W + k * 0.0042 * W))
+        crowd |= (off < 1.2) & above & (rise < mark_h) & (rise // 5 % 2 == 0)
+    walls = ((np.abs(x - left) < 1.6) | (np.abs(x - right) < 1.6)) & above & (rise < frame_h)
+    lid = (x > left) & (x < right) & (np.abs(rise - frame_h) < 1.6)
+    tone = np.where(crowd, 0.46, tone)
+    tone = np.where(inside | walls | lid, 0.18, tone)
+    tone = np.minimum(tone, mirrored)
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -607,6 +639,7 @@ def main() -> None:
         ("note-021", plate_021),
         ("note-022", plate_022),
         ("note-023", plate_023),
+        ("note-024", plate_024),
     ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")

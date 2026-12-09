@@ -4351,6 +4351,379 @@ function scopedNote(): FieldNote {
   };
 }
 
+export const CGROUP_ID = "cgroup-quota";
+const FP8_ID = "fp8-full-recompute";
+const IFEVAL_ID = "ifeval-meta-nemotron";
+const RERUN_ID = "stock-sft-rerun";
+
+interface QuotaRun {
+  key: string;
+  quota: number;
+  old_threads: number;
+  new_threads: number;
+  old_ms: number;
+  new_ms: number;
+  speedup: number;
+  old_csw: number;
+  new_csw: number;
+  old_sys_ms: number;
+  new_sys_ms: number;
+  wins: number;
+  pairs: number;
+}
+
+export interface CgroupRaw {
+  rows: number;
+  text_bytes: number;
+  regimes: QuotaRun[];
+  families: {
+    name: string;
+    speedup: number;
+    vs_stock: number;
+    wins: number;
+    pairs: number;
+    rows: number;
+    mismatches: number;
+    old_faults: number;
+    new_faults: number;
+  }[];
+  quota: { wins: number; pairs: number; low: number; high: number };
+  checked_rows: number;
+  mismatches: number;
+  lines: { old: number; new: number };
+}
+
+interface Fp8Raw {
+  steps: number;
+  point: string;
+  gain: number;
+  rates: [number, number];
+  gib: number;
+  cache_bytes: number;
+  fallbacks: number;
+  step1: number;
+  step15: number;
+  limit: number;
+  loss_mean: number;
+  sweep: {
+    gain: number;
+    repeats: number;
+    steps: number;
+    points: {
+      point: string;
+      base: number;
+      head: number;
+      speedup: number;
+      base_gib: number;
+      head_gib: number;
+    }[];
+  };
+}
+
+interface PublicModel {
+  model: string;
+  gpu: string;
+  max_tokens: number;
+  instructions: number;
+  followed: [number, number];
+  prompts: [number, number];
+  gained: number;
+  lost: number;
+  p: number;
+  tokens: [number, number];
+  gate: [number, number];
+}
+
+interface IfevalRaw {
+  dataset: string;
+  prompts: number;
+  "ft-meta": PublicModel;
+  "ft-nemotron": PublicModel;
+}
+
+interface RerunRaw {
+  held: PairedCount;
+  fresh: PairedCount;
+  served: PairedCount;
+  commit: string;
+}
+
+export const CGROUP = FIXTURES.receipts[CGROUP_ID]?.raw as CgroupRaw;
+
+/** The quota the old engine overran most: the most threads for the CPUs it was given. */
+export const heaviestQuota = (raw: CgroupRaw) =>
+  raw.regimes.reduce((a, b) => (b.old_threads / b.quota > a.old_threads / a.quota ? b : a));
+
+export const times = (v: number) => `${v.toFixed(4)}x`;
+/** Two places, for a headline; the panels keep the four the receipts quote. */
+export const roughly = (v: number) => `${v.toFixed(2)}x`;
+
+function judgeNote(): FieldNote {
+  const raw = (id: string) => {
+    const r = FIXTURES.receipts[id]?.raw;
+    if (!r) throw new Error(`no receipt ${id}`);
+    return r;
+  };
+  const q = CGROUP;
+  const f = raw(FP8_ID) as Fp8Raw;
+  const i = raw(IFEVAL_ID) as IfevalRaw;
+  const { held, fresh, served } = raw(RERUN_ID) as RerunRaw;
+  const { quota, families } = q;
+  const worst = heaviestQuota(q);
+  const meta = i["ft-meta"];
+  const nemo = i["ft-nemotron"];
+  const top = f.sweep.points.reduce((a, b) => (b.speedup > a.speedup ? b : a));
+  const familyLow = Math.min(...families.map((m) => m.speedup));
+  const familyHigh = Math.max(...families.map((m) => m.speedup));
+  const familyWins = families.reduce((n, m) => n + m.wins, 0);
+  const familyPairs = families.reduce((n, m) => n + m.pairs, 0);
+  const perLimit = q.regimes[0]!.pairs;
+  const shorter = (meta.tokens[0] / meta.tokens[1]).toFixed(2);
+  const share = (m: PublicModel, k: 0 | 1) => m.followed[k] / m.instructions;
+  const gib = (v: number) => `${v.toFixed(2)} GiB`;
+  const rate = (v: number) => `${v.toFixed(2)} samples/s`;
+  const told =
+    quota.wins === quota.pairs &&
+    q.mismatches === 0 &&
+    worst.old_threads > worst.quota &&
+    worst.new_threads === worst.quota &&
+    q.regimes.every((r) => r.new_csw < r.old_csw && r.speedup > 1) &&
+    families.every((m) => m.speedup > 1 && m.mismatches === 0) &&
+    f.gain > 1 &&
+    f.step1 === 0 &&
+    f.step15 > f.limit &&
+    f.cache_bytes === 0 &&
+    f.fallbacks === 0 &&
+    f.sweep.points.every((p) => Math.abs(p.head_gib - p.base_gib) < 0.25) &&
+    meta.followed[1] > meta.followed[0] &&
+    nemo.followed[1] > nemo.followed[0] &&
+    meta.p > 0.05 &&
+    nemo.p > 0.05 &&
+    meta.tokens[1] < meta.tokens[0] &&
+    held.tuned > held.base &&
+    held.p < 0.05 &&
+    served.tuned < fresh.tuned;
+  if (!told) throw new Error("the receipts of note 024 no longer read as the note tells them");
+
+  return {
+    no: "024",
+    date: "DEC 2026",
+    tag: "UNDER THE JUDGE'S RULES",
+    headline: `Three gains that kept the judge's rules: a tokenizer ${roughly(quota.low)} to ${roughly(quota.high)} faster once it read its container's CPU limit, FP8 ${roughly(f.gain)} faster on an H200 with every layer still recomputed, and a fine-tune that followed ${meta.followed[1]} of ${meta.instructions} public instructions where its base followed ${meta.followed[0]}.`,
+    summary: `A gain counts only if it keeps the rules it is judged by, so each result here was measured inside one. A container limited to ${worst.quota} CPUs still lists every core of its host, and revision 11 of our tokenizer started one thread per listed core: ${worst.old_threads} of them on a cloud host. Revision 12 reads the limit from the Linux cgroup files and starts ${worst.new_threads}. On one H200, the judge's config for training Qwen3 4B recomputes every layer's activations in the backward pass, the slow setting that keeps memory flat. We kept it on and moved the large matrix multiplies to FP8. Last, two fine-tuned 30B models took a public instruction test they were not trained on, ${i.dataset}, and a third entry was trained again from scratch with the unmodified Halo trainer.`,
+    lead: {
+      caption: `First read: ${quota.pairs} paired CPU runs, ${f.steps} FP8 steps on one H200, ${i.prompts} public prompts`,
+      panels: [
+        {
+          name: "A CPU limit the engine could not see",
+          who: `${quota.pairs} paired runs under ${q.regimes.length} CPU limits`,
+          finding: `${worst.old_threads} threads on ${worst.quota} CPUs became ${worst.new_threads}. ${quota.wins} of ${quota.pairs} pairs won, with the same tokens.`,
+          bars: q.regimes.map((r) => ({
+            label: `${r.old_threads} threads on ${r.quota} CPUs`,
+            value: times(r.speedup),
+            share: r.speedup / quota.high,
+            ...(r === worst ? { tone: "accent" as const } : {}),
+          })),
+          facts: [
+            {
+              label: "Involuntary context switches",
+              value: `${whole(worst.old_csw)} to ${worst.new_csw}`,
+              note: `${worst.old_threads} threads on ${worst.quota} CPUs, then ${worst.new_threads}`,
+              tone: "accent",
+            },
+            {
+              label: "Rows checked against Hugging Face",
+              value: `${q.mismatches} of ${whole(q.checked_rows)} differ`,
+              note: `${families.length} tokenizer families`,
+            },
+            {
+              label: `With no limit, ${families.length} families`,
+              value: `${times(familyLow)} to ${times(familyHigh)}`,
+              note: `${familyWins} of ${familyPairs} pairs won`,
+            },
+          ],
+        },
+        {
+          name: "FP8 with every layer recomputed",
+          who: `One H200, Qwen3 4B, ${f.steps} steps at ${f.point.replace("x", " x ")}`,
+          finding: `${times(f.gain)} faster at the same ${gib(f.gib)} peak.`,
+          bars: [
+            { label: "BF16", value: rate(f.rates[0]), share: f.rates[0] / f.rates[1] },
+            { label: "FP8", value: rate(f.rates[1]), share: 1, tone: "accent" },
+          ],
+          facts: [
+            {
+              label: "Judge's sweep of this row",
+              value: times(f.sweep.gain),
+              note: `${f.sweep.repeats} repeats a side, 0 failed checks. ${top.point}: ${times(top.speedup)}`,
+              tone: "accent",
+            },
+            {
+              label: "Peak memory, stock and ours",
+              value: `${gib(top.base_gib)} and ${gib(top.head_gib)}`,
+              note: `At ${top.point}`,
+            },
+            {
+              label: "Step 1 loss",
+              value: "Identical",
+              note: `Mean over ${f.steps} steps: ${pct(f.loss_mean, 4)} apart`,
+            },
+            {
+              label: `Step ${f.steps} loss gate`,
+              value: `${pct(f.step15)} apart`,
+              note: `Limit ${pct(f.limit)}: failed, so FP8 was first left off`,
+              tone: "caution",
+            },
+          ],
+        },
+        {
+          name: "Checked on tasks we did not write",
+          who: `${i.dataset}, ${i.prompts} prompts, and a rerun with stock Halo`,
+          finding: `${meta.model} followed ${meta.followed[1]} of ${meta.instructions} instructions where its base followed ${meta.followed[0]}, in ${shorter}x fewer tokens.`,
+          bars: [meta, nemo].flatMap((m) => [
+            { label: `${m.model}, base`, value: pct(share(m, 0)), share: share(m, 0) },
+            {
+              label: `${m.model}, fine-tuned`,
+              value: pct(share(m, 1)),
+              share: share(m, 1),
+              tone: "accent" as const,
+            },
+          ]),
+          facts: [
+            {
+              label: "Prompts with every instruction followed",
+              value: `${meta.prompts[0]} to ${meta.prompts[1]}`,
+              note: `Of ${i.prompts}. Within chance, p = ${chance(meta.p)}`,
+              tone: "caution",
+            },
+            {
+              label: "Tokens per answer",
+              value: `${whole(Math.round(meta.tokens[0]))} to ${Math.round(meta.tokens[1])}`,
+              note: meta.model,
+              tone: "accent",
+            },
+            {
+              label: "Qwen3 4B, trained by stock Halo",
+              value: pct(held.tuned / held.n),
+              note: `${held.tuned} of ${held.n} held-out where its base got ${held.base}, p = ${chance(held.p)}`,
+              tone: "accent",
+            },
+            {
+              label: "Same adapter, served in full precision",
+              value: `${served.tuned} of ${served.n}`,
+              note: `Fresh tasks, where 4-bit scored ${fresh.tuned}`,
+              tone: "caution",
+            },
+          ],
+        },
+      ],
+      verdict: `Each gain kept its rule: the same tokens out, the judge's own config with every layer recomputed, and base and fine-tune on the same public prompts. Where a gate failed or a gain stayed within chance, the panel says so.`,
+      receipt: CGROUP_ID,
+    },
+    scope: `The CPU limits were set on a 12-thread desktop, not on a cloud host, and only the Qwen3 tokenizer ran under them, ${perLimit} pairs a limit. With no limit the gain is ${times(familyLow)} to ${times(familyHigh)}. The FP8 run is one run of ${f.steps} steps. Its first gate, the step ${f.steps} loss within ${pct(f.limit)}, failed at ${pct(f.step15)}, and FP8 was turned on afterwards on the mean loss over all ${f.steps} steps. The judge's sweep at ${times(f.sweep.gain)} is a separate run of the same branch, and this page does not split that gain between FP8 and the branch's other changes. On ${i.dataset} neither prompt-level gain is larger than chance (p = ${chance(meta.p)} and ${chance(nemo.p)}). The models ran in 4-bit on a 24 GB GPU with answers cut at ${whole(meta.max_tokens)} and ${nemo.max_tokens} tokens, and ${i.prompts} prompts are not a published score. The stock Halo rerun of Qwen3 4B was trained and scored in 4-bit on an 8 GB desktop GPU. Served over full-precision weights, the same adapter repaired ${served.tuned} of ${served.n} fresh templates instead of ${fresh.tuned}. One run each, no seeds, but the rerun's 3.`,
+    implication: `The call most programs use to count cores cannot see a container's CPU limit, so a program sized for the host overloads the container. Revision 11 ran ${worst.old_threads} threads where ${worst.quota} could run at once and was switched out ${whole(worst.old_csw)} times a run. Revision 12 reads cpu.max, or cpu.cfs_quota_us on cgroup v1, and was switched out ${worst.new_csw} times: ${times(worst.speedup)} on the same work, and ${times(quota.low)} even where the old engine only doubled the limit. On the H200 the fair comparison keeps the costly setting the judge asked for. Recomputing every layer is why peak memory stayed at ${gib(f.gib)} in both arms, and FP8 bought ${times(f.gain)} inside it. The judge's sweep of the branch passed at ${times(f.sweep.gain)}, with stock and ours at the same peak memory. The public test checks our own task sets: ${meta.model} followed ${pct(share(meta, 0))} of ${i.dataset}'s instructions before training and ${pct(share(meta, 1))} after, in ${shorter}x fewer tokens, and ${nemo.model} went from ${pct(share(nemo, 0))} to ${pct(share(nemo, 1))}. Qwen3 4B, trained with nothing but the stock trainer, repaired ${pct(held.tuned / held.n)} of held-out templates where its base repaired ${pct(held.base / held.n)}.`,
+    caption: `${quota.pairs + familyPairs} paired CPU runs, ${f.steps} FP8 steps and a ${f.sweep.repeats}-repeat sweep on one H200, and ${i.prompts} public prompts`,
+    timeline: [
+      {
+        when: `${q.regimes.length} CPU limits, revision 11 against 12, ${perLimit} pairs each`,
+        what: `The same ${whole(q.rows)} web documents each run. The bar is the speedup.`,
+        rows: q.regimes.map((r, n) => ({
+          label: `${r.quota} CPUs, revision 11 on ${r.old_threads} threads`,
+          value: `${times(r.speedup)} faster`,
+          detail: `${r.old_ms} to ${r.new_ms} ms. Involuntary context switches ${whole(r.old_csw)} to ${r.new_csw}. ${r.wins} of ${r.pairs} pairs won.`,
+          bar: r.speedup / quota.high,
+          ...(r === worst ? { tone: "accent" as const } : { tone: "muted" as const }),
+          ...(n === 0 ? { receipt: CGROUP_ID } : {}),
+        })),
+      },
+      {
+        when: `${families.length} tokenizer families, no limit, 12 threads`,
+        what: "Revision 12 against 11 on the whole machine, where there was nothing to overrun.",
+        rows: families.map((m) => ({
+          label: m.name,
+          value: times(m.speedup),
+          detail: `${m.wins} of ${m.pairs} pairs won. Minor page faults ${whole(m.old_faults)} to ${whole(m.new_faults)}. ${m.mismatches} of ${m.rows} rows differ from Hugging Face.`,
+        })),
+      },
+      {
+        when: `FP8 on one H200, ${f.steps} steps`,
+        what: "The same batches with every layer recomputed. The bar is samples per second.",
+        rows: [
+          {
+            label: "BF16 matrix multiplies",
+            value: rate(f.rates[0]),
+            detail: `${gib(f.gib)} peak.`,
+            bar: f.rates[0] / f.rates[1],
+            tone: "muted",
+          },
+          {
+            label: "FP8 matrix multiplies",
+            value: rate(f.rates[1]),
+            detail: `${gib(f.gib)} peak, ${f.cache_bytes} bytes of cached FP8 weights, ${f.fallbacks} fallbacks to BF16. Step 1 loss identical, step ${f.steps} ${pct(f.step15)} apart.`,
+            bar: 1,
+            receipt: FP8_ID,
+          },
+        ],
+      },
+      {
+        when: `The judge's sweep, stock Halo against the branch, ${f.sweep.repeats} repeats a side`,
+        what: `${f.sweep.steps} steps a repeat. The thin bar is stock, the thick one the branch, in samples per second.`,
+        rows: f.sweep.points.map((p, n) => ({
+          label: p.point,
+          value: times(p.speedup),
+          detail: `${rate(p.base)} to ${rate(p.head)}. Peak memory ${gib(p.base_gib)} and ${gib(p.head_gib)}.`,
+          before: p.base / top.head,
+          bar: p.head / top.head,
+          ...(n === 0 ? { receipt: "opt-hf-gpu" } : {}),
+        })),
+      },
+      {
+        when: `${i.dataset}, ${i.prompts} prompts, base against fine-tune`,
+        what: `Instructions followed, of ${meta.instructions}. The thin bar is the base model.`,
+        rows: [meta, nemo].map((m, n) => ({
+          label: m.model,
+          value: `${m.followed[1]} of ${m.instructions}`,
+          detail: `Base ${m.followed[0]}. Prompts with every instruction followed: ${m.prompts[0]} to ${m.prompts[1]}, ${m.gained} gained, ${m.lost} lost, p = ${chance(m.p)}. Tokens per answer ${whole(Math.round(m.tokens[0]))} to ${Math.round(m.tokens[1])}.`,
+          before: share(m, 0),
+          bar: share(m, 1),
+          ...(n === 0 ? { receipt: IFEVAL_ID } : {}),
+        })),
+      },
+      {
+        when: "Qwen3 4B trained by stock Halo, 3 seeds",
+        what: "Chat templates fully repaired. The thin bar is the base model.",
+        rows: [
+          {
+            label: "Held-out templates, 4-bit",
+            value: `${held.tuned} of ${held.n}`,
+            detail: `Base ${held.base}. p = ${chance(held.p)}.`,
+            before: held.base / held.n,
+            bar: held.tuned / held.n,
+            receipt: RERUN_ID,
+          },
+          {
+            label: "Fresh templates, 4-bit",
+            value: `${fresh.tuned} of ${fresh.n}`,
+            detail: `Base ${fresh.base}. p = ${chance(fresh.p)}.`,
+            before: fresh.base / fresh.n,
+            bar: fresh.tuned / fresh.n,
+          },
+          {
+            label: "Fresh templates, served over full-precision weights",
+            value: `${served.tuned} of ${served.n}`,
+            detail:
+              "The same adapter in vLLM on an H200. Trained against 4-bit numbers, it does not carry over as it is.",
+            bar: served.tuned / served.n,
+            tone: "caution",
+          },
+        ],
+      },
+    ],
+    verify: CGROUP_ID,
+    receipts: [CGROUP_ID, FP8_ID, "opt-hf-gpu", IFEVAL_ID, RERUN_ID],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -4560,4 +4933,5 @@ export const FIELD_NOTES: FieldNote[] = [
   guardNote(),
   retentionNote(),
   scopedNote(),
+  judgeNote(),
 ];

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -30,9 +30,11 @@ interface RecordedTurn extends RecordedTry {
 }
 // Built from parts so this file passes its own scan.
 const PRIVATE = new RegExp("/(?:Users|home)" + "/|[\\w.+-]+@[\\w-]+\\.[a-z]{2,}|[\\u2013\\u2014]");
+// The name of the Linux box some runs used, in any case or spelling of a key built on it.
+const HOST = "[Gg][Uu]" + "[Ii][Xx]";
 const PUBLIC_RECEIPT_HYGIENE = new RegExp(
   [
-    "guix-" + "direct",
+    HOST,
     "/(?:Users|home)" + "/",
     "lovable\\.dev/" + "projects/",
     "closes_" + "issue",
@@ -55,7 +57,7 @@ const DATA_HYGIENE = new RegExp(
 );
 const SRC_HYGIENE = new RegExp(
   [
-    "guix-" + "direct",
+    HOST,
     "/" + "Users/",
     "/" + "home/anon",
     "lovable\\.dev/" + "projects/",
@@ -228,6 +230,11 @@ describe("bundled source files", () => {
       "023",
       "32ff61e81f5e739486d9095c9feba5e11090d3f713b903cb4f9673d6c8ac942d",
       "wc_3000_ablation_receipt.json",
+    ],
+    [
+      "024",
+      "7ad8af3a87d2827b087e377c02d5bc1ce138db9a5b55ebc4687d6230f1f1cab6",
+      "hastega_v12_cgroup_ab_receipt.json",
     ],
   ])(
     "hashes the note %s result file under its figure to the digest its study published, on a page with no point shorthand and no dash",
@@ -482,14 +489,16 @@ describe("bundled source files", () => {
     expect(dirty).toEqual([]);
   });
 
-  it("holds zero internal IDs, SSH hostnames, fleet terms, or local paths across public/receipts/, the generated data and src/", () => {
-    const receiptHostTerm = new RegExp("gui" + "x", "i");
-    const receiptFiles = readdirSync("public/receipts").sort();
-    const dirtyReceipts = receiptFiles.filter((name) => {
-      const content = readFileSync(`public/receipts/${name}`, "utf8");
-      return PUBLIC_RECEIPT_HYGIENE.test(content) || receiptHostTerm.test(content);
-    });
-    expect(dirtyReceipts).toEqual([]);
+  it("holds zero internal IDs, host names, fleet terms, or local paths across public/, the generated data and src/", () => {
+    // Every text file under public/, not only the receipts: the art is the one binary kind.
+    const publicFiles = (readdirSync("public", { recursive: true }) as string[])
+      .filter((name) => !statSync(`public/${name}`).isDirectory() && !/\.(webp|ico)$/.test(name))
+      .sort();
+    expect(publicFiles.length).toBeGreaterThan(100);
+    const dirtyPublic = publicFiles.filter((name) =>
+      PUBLIC_RECEIPT_HYGIENE.test(readFileSync(`public/${name}`, "utf8")),
+    );
+    expect(dirtyPublic).toEqual([]);
 
     const dataFiles = readdirSync("src/data").filter((name) => name.endsWith(".json"));
     expect(dataFiles.sort()).toEqual([
@@ -525,7 +534,11 @@ describe("bundled source files", () => {
     expect(served).toHaveLength(3);
     for (const a of served) {
       expect(a).toBeDefined();
-      expect(await verifyArtifact(a)).toMatchObject({ ok: true, computed: a.sha256, bytes: a.bytes });
+      expect(await verifyArtifact(a)).toMatchObject({
+        ok: true,
+        computed: a.sha256,
+        bytes: a.bytes,
+      });
     }
     const raw = rec.raw as {
       events_sha256: string;

@@ -280,4 +280,34 @@ describe("replay box", () => {
       /\bpp\b|[\u2013\u2014]|LoRA|GRPO|RLVR|McNemar/i,
     );
   });
+
+  it("shows the first read of note 024 before the note is unfolded, and says in its scope which gate failed and which gains stayed within chance", () => {
+    const note = FIELD_NOTES.find((n) => n.no === "024")!;
+    const { container } = render(createElement(FieldNote, { note }));
+    const lead = container.querySelector("[data-lead]")!;
+    expect(lead.closest("[inert]")).toBeNull();
+    expect(lead.querySelectorAll("[data-panel]")).toHaveLength(3);
+    for (const figure of [
+      "64 threads on 6 CPUs became 6",
+      "24 of 24 pairs won",
+      "1,416 to 23",
+      "0 of 3,633 differ",
+      "1.1274x faster at the same 31.48 GiB peak",
+      "1.5268x",
+      "0.29% apart",
+      "136 of 163 instructions where its base followed 122",
+      "75 to 77",
+      "52.22%",
+      "6 of 90",
+    ])
+      expect(lead, figure).toHaveTextContent(figure);
+    expect(note.scope).toContain("failed at 0.29%");
+    expect(note.scope).toContain(
+      "neither prompt-level gain is larger than chance (p = 0.85 and 0.73)",
+    );
+    expect(note.scope).toContain("does not split that gain");
+    expect(`${note.headline} ${note.summary} ${note.scope} ${note.implication}`).not.toMatch(
+      /\bpp\b|[\u2013\u2014]|LoRA|GRPO|RLVR|McNemar|undefined|NaN/i,
+    );
+  });
 });

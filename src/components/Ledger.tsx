@@ -87,6 +87,10 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "scoped-policies",
   ],
   [
+    "Container CPUs, one H200 and public checks: a CPU limit, FP8 with every layer recomputed, IFEval and a stock-trainer rerun",
+    (r) => r.group === "judge-rules",
+  ],
+  [
     "Outside checks of the fine-tuned entries: hosted models, a public benchmark, sources",
     (r) => r.group === "outside-checks",
   ],

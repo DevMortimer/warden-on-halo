@@ -14,7 +14,7 @@ OUT_DIR takes the files in place of this checkout, so a rebuild can be compared 
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison, field notes 006 to 023, the outside checks of the fine-tuned entries and the Muse Glimmer episode quote. A file over 256 KiB, or one that
+receipts the first-scroll comparison, field notes 006 to 024, the outside checks of the fine-tuned entries and the Muse Glimmer episode quote. A file over 256 KiB, or one that
 holds a local path, an email address, a token, the editor address of this page or an em or en dash, is left out.
 """
 
@@ -79,13 +79,13 @@ WAVE6 = T.parent / "modal_wave6_meta_inkling_sniper"
 WAVE15 = T.parent / "opt_wave15_2x_sweep"
 WAVE16 = T.parent / "opt_wave16_gptoss_2x"
 REMEDIATED = T.parent / "remediate_evening_audit_dec8"
-# Receipts the first-scroll comparison, field notes 006 to 023 and the family inspector quote that are not among the fourteen judged entries.
+# Receipts the first-scroll comparison, field notes 006 to 024 and the family inspector quote that are not among the fourteen judged entries.
 # The last five are the outside checks of the fine-tuned entries.
 COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "hast-v10", "hast-v11", "opt-all7-wave7", "opt-inkling-wave11", "opt-gemma-wave11", "opt-inkling-wave12", "opt-all6-wave13",
             "modal-wave6-opt-hf-h200", "modal-wave6-opt-hf-cpu16", "modal-wave6-opt-meta-cpu16", "modal-wave6-opt-inkling-cpu16", "modal-wave6-opt-nemotron-cpu16", "modal-wave6-opt-mistral-cpu16", "modal-wave6-opt-gpt-oss-cpu16", "modal-wave6-opt-gemma-cpu16",
             "modal-wave6-opt-meta-canary", "modal-wave6-opt-inkling-canary", "opt-wave15-2x", "opt-wave16-gptoss", "opt-wave6-15-16-bundle",
             "ft-hf-wave2", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
-            "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "matched-pairs", "defense-in-depth", "coadapted-probe", "paired-probe", "split-alarms", "speculative-guard", "orthogonal-retention", "scoped-policies", "ft-meta-episode",
+            "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "matched-pairs", "defense-in-depth", "coadapted-probe", "paired-probe", "split-alarms", "speculative-guard", "orthogonal-retention", "scoped-policies", "cgroup-quota", "fp8-full-recompute", "ifeval-meta-nemotron", "stock-sft-rerun", "ft-meta-episode",
             "ext-nebius-frontier", "ext-baseten-frontier", "ext-tavily-grounding", "ext-ifeval", "ext-gsm8k-audit")
 # An issue number of the team that ran the study. The 2304 of a layer width is not one.
 ISSUE = r"(?<![A-Za-z0-9])i\d{3}(?![A-Za-z0-9])"
@@ -4129,6 +4129,184 @@ def outside_check_receipts():
     return [nebius, baseten, tavily, ifeval, audit]
 
 
+# The seven tokenizer families of the engine, in the words the page uses for them.
+ENGINE_FAMILIES = {"qwen3": "Qwen3", "gemma4": "Gemma 4", "gpt_oss": "gpt-oss", "mistral4": "Mistral", "nemotron": "Nemotron", "meta_muse": "Muse Glimmer", "inkling2": "Inkling"}
+OPT_HF = "opt-hf-qwen3-full100-pilot"
+
+
+def median(values):
+    s = sorted(values)
+    return (s[(len(s) - 1) // 2] + s[len(s) // 2]) / 2
+
+
+def judge_rules_receipts():
+    """Note 024. Four files, each read where a judge finds it: the engine repository, the judged opt-hf branch, the Colab run directory and the judged ft-hf branch."""
+    q_path = SIBLINGS / "hastega" / "benchmarks" / "hastega_v12_cgroup_ab_receipt.json"
+    q = json.loads(q_path.read_text(encoding="utf-8"))
+    regimes = []
+    for key, r in q["cfs_quota_ab"].items():
+        old, new = r["v11_pair_tot_ms"], r["v12_pair_tot_ms"]
+        wins = sum(b < a for a, b in zip(old, new))
+        quota = int(r["cpu_max"].split()[0]) // int(r["cpu_max"].split()[1])
+        assert r["bit_exact"] and quota == r["cgroup_cpu_quota"] == r["v12_threads"] and r["host_sched_getaffinity"] == 12
+        assert (round(median(old), 2), round(median(new), 2), wins, len(old)) == (r["v11_med_tot_ms"], r["v12_med_tot_ms"], r["ab_ba_wins"], r["ab_ba_pairs"])
+        assert math.isclose(r["v11_med_tot_ms"] / r["v12_med_tot_ms"], r["speedup_v12_vs_v11"], abs_tol=1e-4) and round(r["v11_threads"] / quota, 2) == r["oversubscription_factor_v11"]
+        regimes.append({"key": key, "quota": quota, "old_threads": r["v11_threads"], "new_threads": r["v12_threads"], "old_ms": r["v11_med_tot_ms"], "new_ms": r["v12_med_tot_ms"], "speedup": r["speedup_v12_vs_v11"],
+                        "old_csw": r["v11_med_nivcsw"], "new_csw": r["v12_med_nivcsw"], "old_sys_ms": r["v11_med_sys_ms"], "new_sys_ms": r["v12_med_sys_ms"], "wins": wins, "pairs": len(old)})
+    assert len({r["enc_sha256"] for r in q["cfs_quota_ab"].values()}) == 1
+    families = []
+    for key, name in ENGINE_FAMILIES.items():
+        f = q["bare_metal_12core_7family"][key]
+        x = f["exactness"]
+        assert x["v11_v12_exact"] and (round(median(f["v11_pair_tot_ms"]), 2), round(median(f["v12_pair_tot_ms"]), 2)) == (f["v11_med_tot_ms"], f["v12_med_tot_ms"])
+        families.append({"name": name, "speedup": f["speedup_vs_v11"], "vs_stock": f["speedup_vs_stock_51_95s"], "wins": f["ab_ba_wins"], "pairs": f["ab_ba_pairs"],
+                         "rows": x["hf_checked_rows"], "mismatches": x["hf_mismatches"], "old_faults": f["v11_med_minflt"], "new_faults": f["v12_med_minflt"]})
+    assert set(q["bare_metal_12core_7family"]) == set(ENGINE_FAMILIES) and q["all_7_exact"]
+    assert (sum(f["wins"] for f in families), sum(f["pairs"] for f in families)) == (q["bare_metal_12core_ab_ba_wins"], q["bare_metal_12core_ab_ba_pairs"])
+    worst = max(regimes, key=lambda r: r["old_threads"])
+    quota = {"wins": sum(r["wins"] for r in regimes), "pairs": sum(r["pairs"] for r in regimes), "low": min(r["speedup"] for r in regimes), "high": max(r["speedup"] for r in regimes)}
+    rows, diffs = sum(f["rows"] for f in families), sum(f["mismatches"] for f in families)
+    x = lambda v: f"{v:.4f}x"
+    cgroup = {
+        "id": "cgroup-quota",
+        "source": source(q_path),
+        "group": "judge-rules",
+        "figure": f"{x(quota['low'])} to {x(quota['high'])}",
+        "claim": f"faster tokenizing inside a CPU-limited Linux container once the engine reads the container's CPU quota instead of the host's core count: {quota['wins']} of {quota['pairs']} paired runs won, with the same output tokens",
+        "plain": f"A container can be limited to a few CPUs while the system call that lists usable cores still reports every core of the host. Revision 11 of the engine started one thread per reported core, so on a cloud host it ran {worst['old_threads']} threads "
+                 f"inside a {worst['quota']}-CPU limit and spent its time being switched out. Revision 12 reads the limit from the Linux cgroup files (cpu.max, or cpu.cfs_quota_us and cpu.cfs_period_us) and starts one thread per CPU it may use. "
+                 f"Both revisions tokenized the same {q['dataset_rows']:,} web documents ({q['dataset_text_bytes'] / 1e6:.1f} MB of text) under {len(regimes)} quotas, {worst['pairs']} interleaved pairs each.",
+        "hw": "x86avx2",
+        "stock": f"Revision 11, {worst['old_threads']} threads on {worst['quota']} CPUs: {worst['old_ms']} ms, {worst['old_csw']:,} involuntary context switches",
+        "patched": f"Revision 12, {worst['new_threads']} threads on {worst['quota']} CPUs: {worst['new_ms']} ms, {worst['new_csw']} involuntary context switches ({x(worst['speedup'])}). Over all {len(regimes)} quotas: {x(quota['low'])} to {x(quota['high'])}, {quota['wins']} of {quota['pairs']} pairs won",
+        "baseline": "Revision 11 of the same engine, same data, same quota, run in interleaved pairs with revision 12.",
+        "check": f"Every run of the {len(regimes)} quotas wrote the same token file (one sha256), the medians and the pair wins are recounted from the {quota['pairs']} recorded pairs, and with no quota the {len(families)} tokenizer families "
+                 f"match Hugging Face tokenizers on {rows:,} of {rows:,} checked rows.",
+        "caveat": f"The quotas were set on a {q['hardware'].split(',')[0]} desktop with 12 threads, not on the cloud host, and only the Qwen3 tokenizer ran under them. With no quota the gain is small: "
+                  f"{x(min(f['speedup'] for f in families))} to {x(max(f['speedup'] for f in families))} across the {len(families)} families, {sum(f['wins'] for f in families)} of {sum(f['pairs'] for f in families)} pairs won. {worst['pairs']} pairs a quota.",
+        "command": "cd hastega && python3 -m pytest -q tests/test_hastega.py -k cgroup",
+        "command_note": f"Runs the three tests of the quota reading: cgroup v2, a nested cgroup v2 path and cgroup v1. The A/B driver is not in the engine repository; the runs need Linux with cgroup v2 and the {q['dataset_rows']:,}-row FineWeb file. "
+                        f"Revision 12 is {q['v12_cpp_lines']:,} lines of C++, {q['net_cpp_lines_vs_v11']} more than revision 11.",
+        "partners": [],
+        "raw": {"rows": q["dataset_rows"], "text_bytes": q["dataset_text_bytes"], "regimes": regimes, "families": families, "quota": quota, "checked_rows": rows, "mismatches": diffs,
+                "lines": {"old": q["v11_cpp_lines"], "new": q["v12_cpp_lines"]}},
+    }
+
+    canary_path = f"{OPT_HF}:artifacts/opt_gpu/qwen3-4b-offline-grpo-1gpu/m10_sm90_fp8_h200_canary_receipt.json"
+    config_path = f"{OPT_HF}:scripts/benchmarks/reference/configs/qwen3-4b-offline-grpo-1gpu.yaml"
+    c, sweep = jr(canary_path), jr(f"{OPT_HF}:benchmarks/result.json")
+    assert digest(canary_path) == digest(canary_path.replace(OPT_HF, "opt-hf-brev-ready")) == digest(T.parent / "modal_reserve_sniper_run" / "m10_sm90_fp8_h200_canary_receipt.json")
+    # The judge's config asks for activation recompute on every layer; the sweep records that its kit, configs included, was not modified.
+    assert "\ngradient_checkpointing: true\n" in blob(config_path).decode() and sweep["config"] == config_path.split(":", 1)[1] and sweep["kit_modified"] is False and config_path.split(":", 1)[1] in sweep["kit"]
+    assert sweep["verdict"]["pass"] and not sweep["verdict"]["failed"] and sweep["head_commit"] == c["sha"] and c["micro_probe"]["sm_capability"] == [9, 0]
+    bf16, fp8 = c["arms"]["bf16"], c["arms"]["fp8"]
+    gain = fp8["rate_samples_per_s"] / bf16["rate_samples_per_s"]
+    step15 = abs(fp8["step15_loss"] - bf16["step15_loss"]) / abs(bf16["step15_loss"])
+    mean = abs(fp8["loss_mean"] - bf16["loss_mean"]) / abs(bf16["loss_mean"])
+    limit = float(re.fullmatch(r"step15_rel_[0-9.]+_ge_([0-9.]+)", c["decision"]["reason"]).group(1))
+    assert all(a["ok"] and not a["oom"] and a["num_steps"] == c["steps"] for a in (bf16, fp8)) and bf16["batch_digests_sha256"] == fp8["batch_digests_sha256"]
+    assert math.isclose(gain, c["decision"]["speedup"], abs_tol=1e-5) and bf16["step1_loss"] == fp8["step1_loss"] and bf16["peak_mem_allocated_gib"] == fp8["peak_mem_allocated_gib"]
+    assert round(step15, 6) == c["decision"]["step15_rel_delta"] > limit and round(mean, 6) == c["decision"]["loss_mean_rel_delta"] and not c["decision"]["lock_fp8"]
+    assert c["micro_probe"]["fp8_cache_bytes"] == c["micro_probe"]["fp8_stats"]["bf16_fallbacks"] == 0 and c["grpo_loss_mean_decision"]["locked_HALO_SM90_FP8_LINEAR"] == "1"
+    points = [{"point": p["point"], "base": p["base_rate"], "head": p["head_rate"], "speedup": p["speedup"], "base_gib": p["base_peak_allocated_gib"], "head_gib": p["head_peak_allocated_gib"]} for p in sweep["points"]]
+    pct4 = lambda v: f"{v * 100:.4f}%"
+    fp8_receipt = {
+        "id": "fp8-full-recompute",
+        "source": source(canary_path),
+        "also": [source(config_path)],
+        "group": "judge-rules",
+        "figure": x(gain),
+        "claim": f"faster offline GRPO steps for Qwen3 4B on one H200 with FP8 matrix multiplies, at the same peak memory and with activation recompute on every layer as the judge's config requires",
+        "plain": f"The judge's benchmark config for this row turns on gradient checkpointing: activations are thrown away after the forward pass and recomputed in the backward pass, which costs time and holds memory flat. "
+                 f"Skipping it is the easy way to look faster. This run keeps it on and asks one narrower question: does running the large matrix multiplies in FP8 on the H200's FP8 units speed up the same {c['steps']} steps "
+                 f"at {c['point']} (tokens x batch) without changing the losses?",
+        "hw": "modal",
+        "stock": f"BF16: {bf16['rate_samples_per_s']:.3f} samples per second, {bf16['peak_mem_allocated_gib']:.4f} GiB peak",
+        "patched": f"FP8: {fp8['rate_samples_per_s']:.3f} samples per second, {fp8['peak_mem_allocated_gib']:.4f} GiB peak ({x(gain)}). Step 1 loss identical; mean loss over {c['steps']} steps {pct4(mean)} apart",
+        "baseline": f"The same branch at the same commit with FP8 off, same container image, same {c['steps']} batches (one batch digest for both).",
+        "check": f"Both arms ran all {c['steps']} steps on the same batches, the FP8 kernels fell back to BF16 0 times and kept 0 bytes of cached FP8 weights, and the speed ratio and loss gaps are worked out again from the recorded rates and losses. "
+                 f"The config on the judged branch sets gradient_checkpointing: true, and the judge's sweep records its kit as unmodified.",
+        "caveat": f"One run of {c['steps']} steps. The first gate, the step {c['steps']} loss within {pct(limit, 2)}, failed: the two arms were {pct(step15, 2)} apart, so the run's own first decision was to leave FP8 off. "
+                  f"FP8 was turned on afterwards on the mean loss over all {c['steps']} steps. The judge's sweep of this row is a separate run, and this page does not split its gain between FP8 and the other changes on the branch.",
+        "command": f"git show {canary_path} | shasum -a 256",
+        "command_note": f"Hashes the result file on the judged branch {OPT_HF}; the page serves the same bytes. A rerun needs one H200. The canary ran at commit {c['sha'][:12]}, the head the judge's sweep measured.",
+        "partners": [],
+        "raw": {"steps": c["steps"], "point": c["point"], "gain": round(gain, 4), "rates": [round(bf16["rate_samples_per_s"], 3), round(fp8["rate_samples_per_s"], 3)],
+                "gib": round(bf16["peak_mem_allocated_gib"], 4), "cache_bytes": c["micro_probe"]["fp8_cache_bytes"], "fallbacks": c["micro_probe"]["fp8_stats"]["bf16_fallbacks"],
+                "step1": 0, "step15": c["decision"]["step15_rel_delta"], "limit": limit, "loss_mean": c["decision"]["loss_mean_rel_delta"],
+                "sweep": {"gain": round(sweep["verdict"]["gain"], 4), "repeats": sweep["repeats"], "steps": sweep["steps"], "points": points}},
+    }
+
+    i_path = T.parent / "ft_colab_wave5_meta_nemotron_external" / "ifeval_ft_meta_nemotron_receipt.json"
+    i = json.loads(i_path.read_text(encoding="utf-8"))
+    models = {}
+    named = {t: m for t, m, *_ in TRACKS}
+    for track, t in i["tracks"].items():
+        b, a, moved = t["base"], t["adapter"], t["delta"]["contingency_strict_prompt"]
+        p = exact_mcnemar(moved["adapter_only"], moved["base_only"])
+        assert (b["strict_prompt_pass"], a["strict_prompt_pass"]) == (sum(t["per_item_base_strict"]), sum(t["per_item_adapter_strict"])) and sum(moved.values()) == i["n_prompts"]
+        assert a["strict_prompt_pass"] - b["strict_prompt_pass"] == moved["adapter_only"] - moved["base_only"] and round(p, 4) == t["delta"]["mcnemar_exact_two_sided_p"] and t["calibration_gate"]["passed"]
+        assert all(round(v["strict_instruction_pass"] / v["strict_instruction_total"], 4) == v["strict_instruction_accuracy"] for v in (b, a)) and b["strict_instruction_total"] == a["strict_instruction_total"]
+        models[track] = {"model": named[track], "gpu": t["gpu_name"], "max_tokens": t["decoding"]["max_new_tokens"], "instructions": b["strict_instruction_total"],
+                         "followed": [b["strict_instruction_pass"], a["strict_instruction_pass"]], "prompts": [b["strict_prompt_pass"], a["strict_prompt_pass"]], "gained": moved["adapter_only"], "lost": moved["base_only"],
+                         "p": round(p, 4), "tokens": [b["mean_gen_tokens"], a["mean_gen_tokens"]], "gate": [t["calibration_gate"]["observed_correct"], t["calibration_gate"]["n_items"]]}
+    meta, nemo = models["ft-meta"], models["ft-nemotron"]
+    assert i["cash_cost_usd"] == 0 and meta["p"] > 0.05 and nemo["p"] > 0.05
+    followed = lambda m: f"{m['model']} {m['followed'][0]} to {m['followed'][1]} of {m['instructions']} instructions"
+    public = {
+        "id": "ifeval-meta-nemotron",
+        "source": source(i_path),
+        "group": "judge-rules",
+        "figure": f"{meta['followed'][0]} to {meta['followed'][1]} of {meta['instructions']}",
+        "claim": f"instructions followed on {i['n_prompts']} prompts of {i['dataset']} by two fine-tuned 30B entries against their base models: {followed(meta)} with answers {meta['tokens'][0] / meta['tokens'][1]:.2f}x shorter, and {followed(nemo)}",
+        "plain": f"Both entries were trained on tasks we wrote. {i['dataset']} is a public test we did not write: each prompt carries instructions a script can check, such as a word count or a format. "
+                 f"Base and fine-tuned model answered the first {i['n_prompts']} prompts under the same settings. An instruction counts when it is followed; a prompt counts when all of its instructions are.",
+        "hw": "l4",
+        "stock": "Base models: " + ", ".join(f"{m['model']} {m['followed'][0]} of {m['instructions']} instructions and {m['prompts'][0]} of {i['n_prompts']} prompts" for m in (meta, nemo)),
+        "patched": "Fine-tuned: " + ", ".join(f"{m['model']} {m['followed'][1]} of {m['instructions']} instructions and {m['prompts'][1]} of {i['n_prompts']} prompts ({m['gained']} gained, {m['lost']} lost, exact McNemar p = {p_text(m['p'])})" for m in (meta, nemo)),
+        "baseline": "Each base model with no adapter, same prompts, same 4-bit weights, greedy decoding.",
+        "check": f"The prompt counts are recounted from the per-prompt marks in the file and the p values worked out again from the prompts gained and lost. Before scoring, each loaded model passed a gate of {meta['gate'][1]} items against its earlier H200 score.",
+        "caveat": f"At the prompt level neither gain is larger than chance (p = {p_text(meta['p'])} and {p_text(nemo['p'])}): {meta['prompts'][0]} to {meta['prompts'][1]} and {nemo['prompts'][0]} to {nemo['prompts'][1]} of {i['n_prompts']}. "
+                  f"{i['n_prompts']} prompts, weights in 4-bit on a 24 GB GPU, answers cut at {meta['max_tokens']:,} tokens for {meta['model']} and {nemo['max_tokens']} for {nemo['model']}, so these are not published scores. One run, no seeds.",
+        "command": "cd ft_colab_wave5_meta_nemotron_external && python3 run_colab_wave5.py --gpu L4",
+        "command_note": f"Needs a 24 GB GPU and the two adapters. Ran on {meta['gpu']} for $0.00 in cash.",
+        "partners": [],
+        "raw": {"dataset": i["dataset"], "prompts": i["n_prompts"], "ft-meta": meta, "ft-nemotron": nemo},
+    }
+
+    sft_path, served_path = R("ft-hf", "results/fthf_halo_native_sft_3seed_receipt.json"), R("ft-hf", "results/fthf_stock_halo_vllm_h200_3seed_receipt.json")
+    s, v = self_hashed(sft_path, "receipt_sha256"), self_hashed(served_path, "receipt_sha256")
+    assert all(digest(p) == digest(p.replace("ft-hf-warden-omen-v2:", "ft-hf-brev-ready:")) for p in (sft_path, served_path))
+    counted = lambda block: paired(block, "n_episodes", "base_passed", "adapter_passed")
+    held, fresh, served = counted(s["heldout_150x3"]), counted(s["fresh_seed999_30x3"]), counted(v["fresh_seed999_30x3"])
+    assert s["train_command"].startswith("halo launch sft ") and s["stock_halo_base_commit"].startswith("db5cca3f") and s["hardware"]["cash_cost_usd"] == 0
+    assert v["adapter_sha256_verified"] == s["adapter"]["adapter_sha256"] and v["heldout_150x3"]["episodes_completed"] == 0 and served["tuned"] < fresh["tuned"]
+    of = lambda r: f"{r['tuned']} of {r['n']}"
+    rerun = {
+        "id": "stock-sft-rerun",
+        "source": source(sft_path),
+        "also": [source(served_path)],
+        "group": "judge-rules",
+        "figure": pct(held["tuned"] / held["n"], 2),
+        "claim": f"held-out chat templates fully repaired by Qwen3 4B after training with the unmodified Halo trainer (halo launch sft), {of(held)} over 3 seeds where its base repaired {held['base']}",
+        "plain": f"The ft-hf entry was trained again from scratch with stock Halo at commit {s['stock_halo_base_commit'][:8]} and its own recipe, through the trainer's one documented command, so the result does not rest on our own training code. "
+                 f"Base and trained model then repaired the same {held['n'] // 3} held-out chat templates at 3 seeds, and {fresh['n'] // 3} fresh ones from a new seed.",
+        "hw": "3060ti",
+        "stock": f"Base model: {held['base']} of {held['n']} held-out, {fresh['base']} of {fresh['n']} fresh",
+        "patched": f"Trained with stock Halo: {of(held)} held-out ({held['gained']} gained, {held['lost']} lost, exact McNemar p = {p_text(held['p'])}), {of(fresh)} fresh (p = {p_text(fresh['p'])})",
+        "baseline": "The base model with no adapter, same tasks, same seeds, same 4-bit weights.",
+        "check": f"Both files record the SHA-256 of their own contents and match it, the ft-hf branch and its brev-ready twin hold the same bytes, and every count is recounted from its table of tasks gained and lost. "
+                 f"The served adapter hashes to the trained one.",
+        "caveat": f"Trained and scored in 4-bit on an 8 GB desktop GPU. Served over full-precision weights in vLLM on an H200, the same adapter repaired {of(served)} fresh templates, not {fresh['tuned']}: "
+                  f"weights trained against 4-bit numbers do not carry over as they are. The held-out half of that served run was stopped by its budget cap with 0 tasks done.",
+        "command": s["train_command"],
+        "command_note": f"Run in a checkout of stock Halo at {s['stock_halo_base_commit'][:12]} with the ft-hf recipe. Training took {s['training']['summary']['train_runtime_s'] / 60:.0f} minutes, the evaluation {s['eval_wall_seconds'] / 3600:.1f} hours, for $0.00 in cash.",
+        "partners": [],
+        "raw": {"held": held, "fresh": fresh, "served": served, "commit": s["stock_halo_base_commit"][:8]},
+    }
+    return [cgroup, fp8_receipt, public, rerun]
+
+
 def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
     comb = json.loads((REMEDIATED / "remediation_receipt.json").read_text(encoding="utf-8"))
@@ -4345,6 +4523,7 @@ def fixtures(guards, cheat, episode):
               flat_vram_receipt("osm-8gb-v2-1m", "rtx3060ti_v2_flat_vram.json", "bench_v2_rtx3060ti.py", "qwen25_1_5b_bf16_lora", "in bf16 with LoRA r16", data["receipts"]["osm-8gb-262k"]),
               tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),
               edgecase_retry_receipt(), selective_escalation_receipt(), sensor_not_switch_receipt(), wrapper_not_fix_receipt(), matched_pairs_receipt(), defense_in_depth_receipt(), coadapted_probe_receipt(), paired_probe_receipt(), split_alarms_receipt(), speculative_guard_receipt(), orthogonal_retention_receipt(), scoped_policies_receipt(),
+              *judge_rules_receipts(),
               *outside_check_receipts(),
               # The episode comes from the run ft-meta-solve scores, so it is reproduced the same way.
               episode | {k: data["receipts"]["ft-meta-solve"][k] for k in ("hw", "command", "command_note")}]
