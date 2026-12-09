@@ -4086,7 +4086,7 @@ def outside_check_receipts():
                  f"{i['nebius_http_200_count']} of {i['nebius_total_api_calls']} calls for the hosted models answered.",
         "caveat": f"{i['n_prompts']} prompts, 4-bit weights on an 8 GB desktop GPU and answers cut at 768 tokens, so these are not the published full-precision scores. "
                   f"{flat['model']} did not gain: {flat['tuned']} against {flat['base']}. The instructions are checked by our own script, written to the public rules. One run, no seeds.",
-        "command": "cd zero_tail_immunization && python3 run_guix_ifeval.py --ifeval-jsonl ifeval_100.jsonl --qwen-adapter QWEN_ADAPTER --mistral-adapter MISTRAL_ADAPTER --out OUT.json",
+        "command": "cd zero_tail_immunization && python3 run_linux_ifeval.py --ifeval-jsonl ifeval_100.jsonl --qwen-adapter QWEN_ADAPTER --mistral-adapter MISTRAL_ADAPTER --out OUT.json",
         "command_note": f"Needs an 8 GB GPU and the two adapters. Submission branches: {at}.",
         "partners": [{"name": "Nebius Token Factory", "role": f"Hosted the {len(hosted)} models read beside the two entries: {i['nebius_http_200_count']} of {i['nebius_total_api_calls']} calls answered."}],
         "raw": {"dataset": i["dataset"], "split": i["split"], "prompts": i["n_prompts"], "ft-mistral": up, "ft-hf": flat, "hosted": others, "heads": heads},

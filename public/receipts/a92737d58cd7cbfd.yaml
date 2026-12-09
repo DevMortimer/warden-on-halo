@@ -70,7 +70,7 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Hugging Face Jobs (H200, 1 GPU) for the 3-repeat reference sweep; cpu-xl for ruff and conventions tests. Modal (NVIDIA H200) for the official 3-repeat compare.py sweep of muse-glimmer-30b-sft-lora-1gpu (12/12 points, head bd0b1877ede0). Modal (16 pinned vCPUs, x86_64) for the official 3-repeat compare.py Hastega v11 CPU sweep of muse-glimmer-30b-data-processing-cpu16 (benchmarks/hastega_cpu_result.json, gain 84.0820x, head ec45638ae9cc).
+  used: Hugging Face Jobs (H200, 1 GPU) for the 3-repeat reference sweep; cpu-xl for ruff and conventions tests. Modal (NVIDIA H200) for the official 3-repeat compare.py sweep of muse-glimmer-30b-sft-lora-1gpu (12/12 points, head bd0b1877ede0). Modal (16 pinned vCPUs, x86_64) for the official 3-repeat compare.py Hastega v12 CPU sweep of muse-glimmer-30b-data-processing-cpu16 (benchmarks/hastega_cpu_result.json, gain 84.0820x, head ec45638ae9cc).
   url: ''
   video: ''
 final_review: false
