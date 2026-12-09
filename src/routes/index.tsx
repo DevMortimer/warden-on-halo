@@ -10,12 +10,14 @@ import { SiteBar, type BarLink } from "@/components/SiteBar";
 import { StockVsOurs } from "@/components/StockVsOurs";
 import { TraceScrubber } from "@/components/TraceScrubber";
 import { TrackBoard } from "@/components/TrackBoard";
+import { TrailerFilm } from "@/components/TrailerFilm";
 import { CGROUP, FIELD_NOTES, heaviestQuota, roughly, WRITINGS_URL } from "@/data/field-notes";
 import { useParallax } from "@/hooks/use-parallax";
 
 const NEWEST = FIELD_NOTES[FIELD_NOTES.length - 1]!;
 const HEAVIEST = heaviestQuota(CGROUP);
 const LINKS: BarLink[] = [
+  { label: "Film", href: "#film" },
   { label: "Replay", href: "#replay" },
   { label: "Trace", href: "#trace" },
   { label: "Results", href: "#results" },
@@ -98,6 +100,7 @@ function FieldNotesPage() {
       </section>
 
       <main id="main">
+        <TrailerFilm />
         <ReplayInspector />
         <TraceScrubber />
         <StockVsOurs />

@@ -490,9 +490,9 @@ describe("bundled source files", () => {
   });
 
   it("holds zero internal IDs, host names, fleet terms, or local paths across public/, the generated data and src/", () => {
-    // Every text file under public/, not only the receipts: the art is the one binary kind.
+    // Every text file under public/, not only the receipts: the art, poster and film are binary.
     const publicFiles = (readdirSync("public", { recursive: true }) as string[])
-      .filter((name) => !statSync(`public/${name}`).isDirectory() && !/\.(webp|ico)$/.test(name))
+      .filter((name) => !statSync(`public/${name}`).isDirectory() && !/\.(webp|ico|png|mp4)$/.test(name))
       .sort();
     expect(publicFiles.length).toBeGreaterThan(100);
     const dirtyPublic = publicFiles.filter((name) =>
