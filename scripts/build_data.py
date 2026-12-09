@@ -3694,7 +3694,7 @@ def outside_check_receipts():
     ifeval_path = ext("ft-mistral", "ifeval_public_benchmark_receipt.json")
     i = jr(ifeval_path)
     assert digest(ext("ft-hf", "ifeval_public_benchmark_receipt.json")) == digest(ifeval_path) == digest(OUTSIDE / "ifeval_public_benchmark_receipt.json")
-    local, hosted = i["guix_local_tracks"], i["nebius_frontier_baselines"]
+    local, hosted = (i.get("local_gpu_tracks") or i["guix_local_tracks"]), i["nebius_frontier_baselines"]
 
     def followed(track):
         v, moved = local[track], local[track]["delta"]["contingency_strict_prompt"]
