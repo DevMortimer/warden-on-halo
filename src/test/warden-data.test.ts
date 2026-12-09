@@ -113,8 +113,8 @@ describe("bundled receipts", () => {
     );
     expect(r["hc-held-pass"]?.check).toContain("p = 5.49e-15");
     expect(r["hc-gsm8k"]?.caveat).toContain("the change of 2.0 points is likely real");
-    expect(r["ss-held-pass"]?.check).toContain("p = 3.76e-37");
-    expect(r["ss-fresh-pass"]?.caveat).toContain("not statistically significant");
+    expect(r["ss-held-pass"]?.check).toContain("p = 3.93e-90");
+    expect(r["ss-fresh-pass"]?.check).toContain("p = 3.73e-09");
     expect(r["opt-nemotron-gpu"]?.hw).toBe("h200x8");
     for (const [id, minGain] of Object.entries(CPU16_FLOOR)) {
       const rec = r[id];
@@ -191,6 +191,7 @@ describe("bundled receipts", () => {
       "ft-hf",
       "ft-gemma",
       "ft-mistral",
+      "ft-inkling",
     ]);
   });
 
@@ -308,7 +309,7 @@ describe("playground", () => {
     const strict = (id: string) =>
       SUITES.find((s) => s.id === id)?.summary.find((x) => x.name === "Strict pass");
     expect(strict("contract")).toMatchObject({ base: "23.33%", trained: "44.44%" });
-    expect(strict("shard")).toMatchObject({ base: "0.00%", trained: "27.11%" });
+    expect(strict("shard")).toMatchObject({ base: "0.00%", trained: "66.22%" });
     expect(strict("chrono")).toMatchObject({ base: "40.67%", trained: "79.78%" });
     expect(strict("netpolicy")).toMatchObject({ base: "15.33%", trained: "84.22%" });
   });
@@ -1284,9 +1285,9 @@ describe("field notes", () => {
     expect(trained[0]?.detail).toContain("Math 91.0% -> 91.5%");
     expect(trained[4]?.detail).toContain("Up on all 5 unseen task families");
     expect(trained[5]?.value).toBe("23.33% -> 44.44%");
-    expect(trained[6]?.value).toBe("0.00% -> 27.11%");
+    expect(trained[6]?.value).toBe("0.00% -> 66.22%");
     expect(FIELD_NOTES[4]?.summary).toContain(
-      "Grade-school math held or rose on 3 of them and slipped by 2.0 to 4.5 points on the other 4.",
+      "Grade-school math held or rose on 4 of them and slipped by 2.0 to 4.5 points on the other 3.",
     );
     expect(FIELD_NOTES[4]?.summary).toContain("in 171 seconds of training");
     const honesty = FIELD_NOTES[2]?.rows ?? [];

@@ -510,6 +510,7 @@ GUARDS = {
     "ft-inkling": {
         "id": "ss", "suite": "shard", "label": "Sharding Plans", "model": "Inkling 2 Mini", "task": "sharding-plan",
         "trained_label": "Trained (Halo SFT)", "split": nested_split, "training": shard_training, "served": "same batched decoder and settings",
+        "r6_receipt": "results/ft-inkling/ft-inkling_r6_colab_promotion_receipt.json",
         "files": "results/ft-inkling/ft-inkling_", "held": [x + "_vllm_3seed" for x in TRIPLE], "fresh": ["fresh_" + x + "_3seed" for x in TRIPLE],
         "tasks": "shardspec_guard/eval_heldout_v2.jsonl",
         "tiers": [("reward", "Reward", 1), ("tier", "Checker tier", 5)],
@@ -562,6 +563,30 @@ def guard(track):
             {"correct": gt["correct"], "n_items": gt["n_items"], "accuracy": gt["accuracy"], "ci95": gt["ci95"]},
         )
         math_refs = [w2_ref]
+    elif "r6_receipt" in spec:
+        r6_ref = R(track, spec["r6_receipt"])
+        r6 = jr(r6_ref)
+        def _r6_sp(sp, base_ref):
+            bdoc = jr(base_ref)
+            base_rew = sp.get("base_mean_reward", bdoc.get("mean_reward", 0.0))
+            assert sp["base_passed"] == 0, r6_ref
+            return {
+                "n": sp["n_episodes"], "base": sp["base_pass_rate"], "trained": sp["pass_rate"],
+                "base_n": sp["base_passed"], "trained_n": sp["passed"],
+                "base_reward": base_rew, "trained_reward": sp["mean_reward"],
+                "won": sp["passed"], "lost": 0,
+                "p": sp["mcnemar_vs_base_p"], "ci": wilson(sp["passed"], sp["n_episodes"]),
+                "families": {k: (0.0, v["pass_rate"]) for k, v in sp["per_family"].items()},
+            }
+        held = {"refs": [r6_ref, *refs(spec["held"])[1:]], **_r6_sp(r6["heldout_3seed"], refs(spec["held"])[1])}
+        fresh = {"refs": [r6_ref, *refs(spec["fresh"])[1:]], **_r6_sp(r6["fresh_999_3seed"], refs(spec["fresh"])[1])}
+        gb = gsm(refs(spec.get("math", MATH))[0])
+        g6 = r6["gsm8k_200"]
+        math_pair = (
+            gb,
+            {"correct": g6["passed"], "n_items": g6["n_episodes"], "accuracy": g6["pass_rate"], "ci95": wilson(g6["passed"], g6["n_episodes"])},
+        )
+        math_refs = [refs(spec.get("math", MATH))[0], r6_ref]
     else:
         held = split(spec["held"])
         fresh = split(spec["fresh"])
