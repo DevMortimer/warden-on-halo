@@ -1,6 +1,6 @@
 {
   "schema": "zero-tail-immunization-track-receipt-v1",
-  "timestamp_utc": "2026-12-08T04:39:59Z",
+  "timestamp_utc": "2026-12-08T04:39:58Z",
   "track": "ft-hf",
   "our_promoted": {
     "model": "Qwen/Qwen3-4B-Instruct-2507",
@@ -232,5 +232,5 @@
       }
     }
   },
-  "receipt_sha256": "7bc7222764475a1367f9574e064c278e2292583d1328c4e5ecc302fcf909dd45"
+  "receipt_sha256": "bc47059c1b5604209ac9a4c051a734d836b334215eae7f9079154c4fcc873505"
 }

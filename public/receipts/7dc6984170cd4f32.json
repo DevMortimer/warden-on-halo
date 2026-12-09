@@ -1,6 +1,6 @@
 {
   "schema": "zero-tail-immunization-track-receipt-v1",
-  "timestamp_utc": "2026-12-08T04:39:58Z",
+  "timestamp_utc": "2026-12-08T04:39:57Z",
   "track": "ft-mistral",
   "our_promoted": {
     "model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
@@ -285,5 +285,5 @@
       }
     }
   },
-  "receipt_sha256": "cf53ab96970f3e440bc4e9231fba5d3cc19c0e3ba719573e942b7ee4b30086cc"
+  "receipt_sha256": "20564400834f55f0dc962de2cc0c7a4d69b13be117d8e9334912c5836eb55502"
 }

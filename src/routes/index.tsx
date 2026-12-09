@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FamilyInspector } from "@/components/FamilyInspector";
 import { FieldNote } from "@/components/FieldNote";
+import { Fig } from "@/components/Fig";
 import { LiminalArt } from "@/components/LiminalArt";
 import { NoteIndex } from "@/components/NoteIndex";
 import { PolicyGuard } from "@/components/PolicyGuard";
 import { ReplayInspector } from "@/components/ReplayInspector";
+import { Scorecard } from "@/components/Scorecard";
 import { AuditBar } from "@/components/Sha256Check";
 import { SiteBar, type BarLink } from "@/components/SiteBar";
 import { StockVsOurs } from "@/components/StockVsOurs";
@@ -12,19 +14,22 @@ import { TraceScrubber } from "@/components/TraceScrubber";
 import { TrackBoard } from "@/components/TrackBoard";
 import { TrailerFilm } from "@/components/TrailerFilm";
 import { CGROUP, FIELD_NOTES, heaviestQuota, roughly, WRITINGS_URL } from "@/data/field-notes";
+import { FIXTURES } from "@/data/fixtures";
 import { useParallax } from "@/hooks/use-parallax";
 
 const NEWEST = FIELD_NOTES[FIELD_NOTES.length - 1]!;
 const HEAVIEST = heaviestQuota(CGROUP);
+const SEARCHES = (FIXTURES.receipts["orthogonal-retention"]!.raw as { search: { all: number } })
+  .search.all;
 const LINKS: BarLink[] = [
   { label: "Film", href: "#film" },
+  { label: "Entries", href: "#entries" },
   { label: "Replay", href: "#replay" },
   { label: "Trace", href: "#trace" },
   { label: "Results", href: "#results" },
   { label: "Notes", href: "#notes" },
   { label: "Guard", href: "#guard" },
   { label: "Families", href: "#families" },
-  { label: "Entries", href: "#entries" },
   { label: "Workbench", to: "/workbench" },
   { label: "Writings", href: WRITINGS_URL },
 ];
@@ -95,12 +100,14 @@ function FieldNotesPage() {
               {`New, note ${NEWEST.no}: our tokenizer ran ${HEAVIEST.old_threads} threads in a ${HEAVIEST.quota}-CPU container, and reading the limit made it ${roughly(HEAVIEST.speedup)} faster ->`}
             </a>
           </p>
+          <Scorecard />
           <AuditBar />
         </div>
       </section>
 
       <main id="main">
         <TrailerFilm />
+        <TrackBoard />
         <ReplayInspector />
         <TraceScrubber />
         <StockVsOurs />
@@ -112,7 +119,6 @@ function FieldNotesPage() {
         </div>
         <PolicyGuard />
         <FamilyInspector />
-        <TrackBoard />
       </main>
 
       <footer className="horizon">
@@ -135,8 +141,11 @@ function FieldNotesPage() {
               Team lead: @DevMortimer. Platforms used across these experiments: Modal and Hugging
               Face (GPU training, evaluation, and artifact hosting), White Circle (live policy and
               reward-hack scoring), Baseten, Nebius Token Factory, and OpenRouter (cross-family
-              model baselines and rollouts), Firecrawl (specification corpus extraction), and
-              Lovable (interactive web archive synced via DevMortimer/warden-on-halo).
+              model baselines and rollouts), Tavily (live web search for the published rule behind
+              each fine-tuning task,{" "}
+              <Fig id="orthogonal-retention" small text={`${SEARCHES} searches`} />, all answered),
+              Firecrawl (specification corpus extraction), and Lovable (interactive web archive
+              synced via DevMortimer/warden-on-halo).
             </p>
           </div>
         </div>
