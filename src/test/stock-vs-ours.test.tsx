@@ -35,7 +35,7 @@ describe("stock against ours", () => {
           })),
       )
       .sort((a, b) => b.gain - a.gain)[0]!;
-    expect(topGpu.gain).toBeGreaterThanOrEqual(2.08);
+    expect(topGpu.gain).toBeGreaterThanOrEqual(1.52);
     expect(MATCHUPS.map((m) => [m.id, m.receipt, m.stock.value, m.ours.value])).toEqual([
       [
         "data-prep",

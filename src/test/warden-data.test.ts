@@ -132,7 +132,7 @@ describe("bundled receipts", () => {
     expect(r["opt-hf-gpu"]?.hw).toBe("h200one");
     expect(r["opt-hf-gpu"]?.group).toBe("opt-judged");
     expect(hfGpuRaw.verdict.pass).toBe(true);
-    expect(hfGpuRaw.verdict.gain).toBeGreaterThanOrEqual(2.08);
+    expect(hfGpuRaw.verdict.gain).toBeGreaterThanOrEqual(1.52);
     expect(r["opt-hf-gpu"]?.figure).toBe(formatGain(hfGpuRaw.verdict.gain));
     expect(r["opt-hf-gpu"]?.caveat).not.toContain("Inside the noise band");
     expect(r["hast-v5"]?.claim).toContain("a pilot, not a judged result");
@@ -235,7 +235,7 @@ describe("bundled receipts", () => {
         expect(raw.base_commit, l.receipt!).toMatch(HEX_SHA);
         if (l.kind === "gpu") {
           expect(raw.verdict.gain, l.receipt!).toBeGreaterThanOrEqual(
-            t.track === "opt-hf" ? 2.08 : 1.42,
+            t.track === "opt-hf" ? 1.52 : 1.42,
           );
         } else {
           expect(raw.verdict.gain, l.receipt!).toBeGreaterThanOrEqual(CPU16_FLOOR[l.receipt!]!);

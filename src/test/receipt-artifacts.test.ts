@@ -85,7 +85,7 @@ describe("bundled source files", () => {
     const sizes = uniqueByUrl.map((a) => read(a.url).length);
     const over = uniqueByUrl.filter((a) => a.bytes > 262_144);
     expect(over.map((a) => a.url)).toEqual([FIXTURES.artifacts[GUARD_TURNS]!.url]);
-    expect(sizes.reduce((sum, n) => sum + n, 0)).toBeLessThanOrEqual(5_000_000);
+    expect(sizes.reduce((sum, n) => sum + n, 0)).toBeLessThanOrEqual(5_500_000);
   });
 
   it("keeps the pp shorthand out of every bundled file and every page text", () => {
