@@ -19,7 +19,7 @@ function topBoxes(file: Buffer): string[] {
   return types;
 }
 
-describe("Research film", () => {
+describe("Visual explainer", () => {
   it("renders a native player with poster, metadata preload and inline playback", () => {
     const { container } = render(<TrailerFilm />);
     const video = container.querySelector("video")!;
@@ -31,7 +31,8 @@ describe("Research film", () => {
     expect(video).toHaveAttribute("playsinline");
     expect(video).toHaveAttribute("width", "1920");
     expect(video).toHaveAttribute("height", "1080");
-    expect(screen.getByText("01:16 · 1080p · Two-Ink Risograph Science Atlas")).toBeInTheDocument();
+    expect(screen.getByText("VISUAL EXPLAINER / 76 SECONDS")).toBeInTheDocument();
+    expect(screen.getByText(/Three acts: H200 speed under full recompute, Turn 6 unit test tampering caught in 345 ms/)).toBeInTheDocument();
   });
 
   it("is the first section of the index page", () => {
@@ -39,9 +40,9 @@ describe("Research film", () => {
     expect(page).toMatch(/<main id="main">\s*<TrailerFilm \/>/);
   });
 
-  it("serves a faststart MP4 under 25 MB, so it syncs without LFS and starts before it downloads", () => {
+  it("serves a faststart MP4 under 23 MB, so it syncs without LFS and starts before it downloads", () => {
     const path = `public${TRAILER_SRC}`;
-    expect(statSync(path).size).toBeLessThan(25 * 1024 * 1024);
+    expect(statSync(path).size).toBeLessThan(23 * 1024 * 1024);
     const boxes = topBoxes(readFileSync(path));
     expect(boxes[0]).toBe("ftyp");
     expect(boxes.indexOf("moov")).toBeGreaterThan(-1);
