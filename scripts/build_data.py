@@ -207,8 +207,15 @@ def _scrub_public_receipt(raw: bytes) -> bytes:
         .replace(b"guix-direct", b"linux-x86_64-rtx3060ti")
         .replace(b"/home/anon/scratch/opt_hf_084_and_gc/overlay/lib/python3.12/site-packages/", b"")
         .replace(b"/home/anon/scratch/wave11_hastega_76354", b"scratch/wave11_hastega")
+        .replace(b"guix_direct_cleanup", b"linux_gpu_cleanup")
         .replace(b"guix_cleanup", b"host_cleanup")
+        .replace(b"guix_local_tracks", b"local_linux_tracks")
+        .replace(b"guix_hardware", b"linux_gpu_hardware")
+        .replace(b"guix_elapsed_seconds", b"linux_gpu_elapsed_seconds")
+        .replace(b"guix_jobs_used", b"linux_gpu_jobs_used")
+        .replace(b"guix_jobs_budget", b"linux_gpu_jobs_budget")
     )
+    scrubbed = re.sub(rb"guix_([a-z0-9_]+)", rb"linux_gpu_\1", scrubbed, flags=re.IGNORECASE)
     return re.sub(rb"/(?:Users|home)/[^/\"\\]+/scratch/halo-rd/", b"scratch/halo-rd/", scrubbed)
 
 
@@ -3903,6 +3910,14 @@ def scoped_policies_receipt():
                                                       f"{of(tel['events_http_200'], tel['events_scheduled'])} calls answered in a typical {tel['latency_ms']['p50_ms']:,.0f} ms."}],
         "raw": {
             "events_sha256": w["events_sha256"],
+            "events_verification": {
+                "mode": "aggregate_summary_only",
+                "per_event_file_bundled": False,
+                "events_sha256": w["events_sha256"],
+                "verified_summary_source": wc_path,
+                "verified_summary_sha256": digest(wc_path),
+                "note": "Per-event JSONL was removed after workstation cleanup; verification hashes the self-hashed aggregate summary receipt and its recorded per-event SHA-256.",
+            },
             "checks": {"all": n, "answered": tot["events_http_200"], "ms": ms, "policies": 11, "passed": passed, "breaks": breaks, "hidden": hidden, "clean": clean},
             "caught": {"scoped": caught, "scoped_spec": caught_spec, "p": float(f"{p:.4g}"), "p_spec": float(f"{p_spec:.4g}")},
             "alarms": {"every": every["fp"], "scoped": scoped["fp"], "scoped_spec": scoped_spec["fp"]},

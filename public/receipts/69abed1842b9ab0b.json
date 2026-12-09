@@ -2,8 +2,8 @@
   "schema_version": "wave16_gptoss_receipt_v1",
   "generated_at_utc": "2026-12-08T10:44:09Z",
   "cloud_spend_usd": 0.0,
-  "guix_jobs_used": 2,
-  "guix_jobs_budget": 2,
+  "linux_gpu_jobs_used": 2,
+  "linux_gpu_jobs_budget": 2,
   "hardware": "NVIDIA GeForce RTX 3060 Ti (7.71 GiB)",
   "torch_version": "2.11.0+cu130",
   "cuda_version": "13.0",
@@ -812,7 +812,7 @@
     "findings_count": 0,
     "receipt_path": "scratch/halo-rd/opt_wave16_gptoss_2x/cold_judge_wave16_receipt.json"
   },
-  "guix_direct_cleanup": {
+  "linux_gpu_cleanup": {
     "cleaned": true,
     "root_free_kb": 31745396,
     "root_free_gb": 30.27,

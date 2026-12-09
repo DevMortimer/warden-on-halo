@@ -483,10 +483,12 @@ describe("bundled source files", () => {
   });
 
   it("holds zero internal IDs, SSH hostnames, fleet terms, or local paths across public/receipts/, the generated data and src/", () => {
+    const receiptHostTerm = new RegExp("gui" + "x", "i");
     const receiptFiles = readdirSync("public/receipts").sort();
-    const dirtyReceipts = receiptFiles.filter((name) =>
-      PUBLIC_RECEIPT_HYGIENE.test(readFileSync(`public/receipts/${name}`, "utf8")),
-    );
+    const dirtyReceipts = receiptFiles.filter((name) => {
+      const content = readFileSync(`public/receipts/${name}`, "utf8");
+      return PUBLIC_RECEIPT_HYGIENE.test(content) || receiptHostTerm.test(content);
+    });
     expect(dirtyReceipts).toEqual([]);
 
     const dataFiles = readdirSync("src/data").filter((name) => name.endsWith(".json"));
@@ -514,6 +516,40 @@ describe("bundled source files", () => {
       .filter(([, text]) => SRC_HYGIENE.test(text))
       .map(([path]) => path);
     expect(dirtySrc).toEqual([]);
+  });
+
+  it("verifies note 023 aggregate summary artifacts with zero dangling file pointers for the unbundled per-step digest", async () => {
+    serve();
+    const rec = FIXTURES.receipts["scoped-policies"]!;
+    const served = sources(rec).map((s) => FIXTURES.artifacts[s.file]!);
+    expect(served).toHaveLength(3);
+    for (const a of served) {
+      expect(a).toBeDefined();
+      expect(await verifyArtifact(a)).toMatchObject({ ok: true, computed: a.sha256, bytes: a.bytes });
+    }
+    const raw = rec.raw as {
+      events_sha256: string;
+      events_verification: {
+        mode: string;
+        per_event_file_bundled: boolean;
+        events_sha256: string;
+        verified_summary_source: string;
+        verified_summary_sha256: string;
+      };
+    };
+    const summaryJson = JSON.parse(read(served[0]!.url).toString("utf8")) as {
+      events_sha256: string;
+    };
+    expect(raw.events_verification.mode).toBe("aggregate_summary_only");
+    expect(raw.events_verification.per_event_file_bundled).toBe(false);
+    expect(raw.events_verification.events_sha256).toBe(summaryJson.events_sha256);
+    expect(raw.events_verification.events_sha256.startsWith("ab0674f6")).toBe(true);
+    const summaryArtifact = FIXTURES.artifacts[raw.events_verification.verified_summary_source];
+    expect(summaryArtifact).toBeDefined();
+    expect(summaryArtifact!.sha256).toBe(raw.events_verification.verified_summary_sha256);
+    expect(summaryArtifact!.url).toBe(served[0]!.url);
+    const note023 = FIELD_NOTES.find((n) => n.no === "023")!;
+    expect(note023.scope).toContain(raw.events_verification.events_sha256.slice(0, 16));
   });
 
   it("documents eval_b_45_url_scheme RFC 3986 leading-alpha coverage in notes 011, 012, and 013", () => {

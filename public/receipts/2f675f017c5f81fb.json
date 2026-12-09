@@ -2167,7 +2167,7 @@
     "findings_count": 0,
     "receipt_path": "scratch/halo-rd/opt_wave15_2x_sweep/cold_judge_wave15_receipt.json"
   },
-  "guix_direct_cleanup": {
+  "linux_gpu_cleanup": {
     "cleaned": true,
     "root_free_kb": 31755732,
     "root_free_gb": 30.28,
