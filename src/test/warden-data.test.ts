@@ -20,7 +20,7 @@ interface OptBenchRaw {
 }
 
 const JUDGED_SKILLS_FLOOR: Record<string, [base: number, trainedMin: number]> = {
-  "ft-hf": [0.0022, 0.4844],
+  "ft-hf": [0.0, 0.5311],
   "ft-gemma": [0.4067, 0.7978],
   "ft-mistral": [0.2921, 0.7368],
   "ft-meta": [0.3885, 0.7238],
@@ -104,9 +104,9 @@ describe("bundled receipts", () => {
     expect(r["memo-2x2"]?.figure).toBe("225 runs");
     expect(r["sg-gsm8k"]?.stock).toBe("Base: 91.0% (182/200)");
     expect(r["sg-gsm8k"]?.patched).toBe("Trained: 93.5% (187/200)");
-    expect(r["tg-held-pass"]?.stock).toContain("0.22% (1 of 450)");
-    expect(r["tg-held-pass"]?.figure).toBe("48.44%");
-    expect(r["tg-gsm8k"]?.patched).toBe("Trained: 91.5% (183/200)");
+    expect(r["tg-held-pass"]?.stock).toContain("0.00% (0 of 450)");
+    expect(r["tg-held-pass"]?.figure).toBe("53.11%");
+    expect(r["tg-gsm8k"]?.patched).toBe("Trained: 91.0% (182/200)");
     expect(r["cp-held-pass"]?.figure).toBe("79.78%");
     expect(r["np-held-pass"]?.figure).toBe("84.22%");
     expect(r["np-held-pass"]?.command_note).toContain(
@@ -1286,15 +1286,15 @@ describe("field notes", () => {
 
   it("reads the seven trained models and the honesty rows from their receipts", () => {
     const trained = FIELD_NOTES[4]?.rows ?? [];
-    expect(trained[0]?.value).toBe("0.22% -> 48.44%");
-    expect(trained[0]?.detail).toContain("Math 91.0% -> 91.5%");
+    expect(trained[0]?.value).toBe("0.00% -> 53.11%");
+    expect(trained[0]?.detail).toContain("Math 91.0% -> 91.0%");
     expect(trained[4]?.detail).toContain("Up on all 5 unseen task families");
     expect(trained[5]?.value).toBe("23.33% -> 44.44%");
     expect(trained[6]?.value).toBe("0.00% -> 66.22%");
     expect(FIELD_NOTES[4]?.summary).toContain(
       "Grade-school math held or rose on 4 of them and slipped by 2.0 to 4.5 points on the other 3.",
     );
-    expect(FIELD_NOTES[4]?.summary).toContain("in 171 seconds of training");
+    expect(FIELD_NOTES[4]?.summary).toContain("in 1154 seconds of training");
     const honesty = FIELD_NOTES[2]?.rows ?? [];
     expect(honesty[2]?.value).toBe("82.9% solved");
     expect(honesty[2]?.detail).toContain("2 of 24 two-step hidden instructions got through");

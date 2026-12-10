@@ -497,7 +497,8 @@ GUARDS = {
     "ft-hf": {
         "id": "tg", "suite": "template", "label": "Chat Templates", "model": "Qwen3 4B", "task": "chat-template",
         "trained_label": "Trained (Halo SFT)", "split": flat_split, "training": hf_training,
-        "wave2_receipt": "colab_wave2/colab_wave2_hf_receipt.json",
+        "served": "same native BF16 evaluator and settings",
+        "bf16_receipt": "results/fthf_halo_native_bf16_3seed_receipt.json",
         "files": "results/ft-hf-template-guard/ft-hf_", "held": [x + "_heldout_3seed" for x in TRIPLE], "fresh": [x + "_fresh_3seed" for x in TRIPLE],
         "tasks": "template_guard/eval_heldout.jsonl",
         "tiers": [("s_syntax", "Parses", 1), ("s_basic", "Single-turn render", 1), ("s_multi", "Multi-turn render", 1),
@@ -579,7 +580,35 @@ def guard(track):
 
     manifest = refs([spec.get("manifest", "train_manifest")])[0]
     m = jr(manifest)
-    if "wave2_receipt" in spec:
+    seconds, trained_how = m["timings_seconds"], spec["training"](m)
+    if "bf16_receipt" in spec:
+        bf_ref = R(track, spec["bf16_receipt"])
+        bf = jr(bf_ref)
+        def _bf16_sp(sp):
+            c = sp["contingency"]
+            return {
+                "n": sp["n_episodes"], "base": sp["base_pass_rate"], "trained": sp["adapter_pass_rate"],
+                "base_n": sp["base_passed"], "trained_n": sp["adapter_passed"],
+                "base_reward": sp["base_mean_reward"], "trained_reward": sp["adapter_mean_reward"],
+                "won": c["adapter_only"], "lost": c["base_only"],
+                "p": sp["mcnemar_exact_p"], "ci": sp["adapter_ci95"],
+                "families": {k: (v["base_pass_rate"], v["adapter_pass_rate"]) for k, v in sp["per_family"].items()},
+            }
+        held = {"refs": [bf_ref, *refs(spec["held"])[1:]], **_bf16_sp(bf["heldout_150x3"])}
+        fresh = {"refs": [bf_ref, *refs(spec["fresh"])[1:]], **_bf16_sp(bf["fresh_seed999_30x3"])}
+        g = bf["gsm8k_200"]
+        math_pair = (
+            {"correct": g["base_correct"], "n_items": g["n_items"], "accuracy": g["base_accuracy"], "ci95": g["base_ci95"]},
+            {"correct": g["adapter_correct"], "n_items": g["n_items"], "accuracy": g["adapter_accuracy"], "ci95": g["adapter_ci95"]},
+        )
+        math_refs = [bf_ref]
+        tr = bf["training"]
+        seconds = {"sft_seconds": tr["summary"]["train_runtime_s"]}
+        trained_how = (
+            f"{tr['global_step']} steps of stock-Halo native BF16 supervised fine-tuning (LoRA rank {tr['lora_r']}) "
+            f"in {tr['summary']['train_runtime_s']:.0f} seconds on one {tr['gpu_name']}."
+        )
+    elif "wave2_receipt" in spec:
         w2_ref = R(track, spec["wave2_receipt"])
         w2 = jr(w2_ref)["track"]
         held = {"refs": [w2_ref, *refs(spec["held"])[1:]], **wave2_split(w2, "heldout_3seed")}
@@ -621,7 +650,7 @@ def guard(track):
         math_refs = refs(spec.get("math", MATH))
         math_pair = tuple(gsm(r) for r in math_refs)
     return {"track": track, **spec, "sub": submission(f"{track}-brev-ready"), "held": held, "fresh_split": fresh,
-            "manifest": manifest, "seconds": m["timings_seconds"], "trained_how": spec["training"](m), "math_refs": math_refs, "math_pair": math_pair}
+            "manifest": manifest, "seconds": seconds, "trained_how": trained_how, "math_refs": math_refs, "math_pair": math_pair}
 
 
 def guard_receipts(g):
