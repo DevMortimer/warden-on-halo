@@ -26,8 +26,10 @@ gate behind them, and a thin line from the gate to the one mark it took back, li
 line lands), note-022.png (a row of marks that grow taller toward one end, cut level by a
 dotted line, with the tops above the line left as faint traces, lit over the tallest) and note-023.png (twelve
 marks of one height, all past the same dotted bar, five of them drawn broken, and a ring over two of the
-broken ones, lit there) and note-024.png (six whole marks inside a narrow frame on the horizon, one
-for each CPU it allows, beside a crowd of faint dotted marks that did not fit, lit inside the frame). Seeded, so the same call
+broken ones, lit there), note-024.png (six whole marks inside a narrow frame on the horizon, one
+for each CPU it allows, beside a crowd of faint dotted marks that did not fit, lit inside the frame) and note-025.png
+(a row of twenty-six short keys on the horizon, sixteen of them faint and dotted, and a thin wire along the row that
+ends at one tall mark, lit where it ends). Seeded, so the same call
 always gives the same PNG. Needs Pillow and NumPy.
 """
 
@@ -617,6 +619,40 @@ def plate_024() -> np.ndarray:
     return np.clip(tone, 0, 1)
 
 
+def plate_025() -> np.ndarray:
+    tone = sky_base()
+    x = np.arange(W)[None, :]
+    y = np.arange(H)[:, None]
+    rise = HORIZON - y
+    above = rise > 0
+    tone = tone + above * (fbm(89, stretch=4.2) - 0.5) * 0.26
+
+    # Twenty-six keys, sixteen of them dead (faint and dotted); the wire runs along the row and ends at the one stop token.
+    first, gap, key_h = 0.50 * W, 0.0135 * W, 0.075 * H
+    dead = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 21, 22, 23, 24}
+    stop_at, stop_h, wire_h = 25, 0.30 * H, 0.15 * H
+    stop_x = first + stop_at * gap
+    tone = tone + np.exp(-(((x - stop_x) / (0.07 * W)) ** 2) - (((rise - wire_h) / (0.14 * H)) ** 2)) * above * 0.28
+
+    live = np.zeros((H, W), dtype=bool)
+    faint = np.zeros((H, W), dtype=bool)
+    for k in range(stop_at):
+        key = (np.abs(x - (first + k * gap)) < 2.2) & above & (rise < key_h)
+        if k in dead:
+            faint |= key & (rise // 5 % 2 == 0)
+        else:
+            live |= key
+    stop = (np.abs(x - stop_x) < 3.0) & above & (rise < stop_h)
+    wire = (x > first - 0.02 * W) & (x < stop_x) & (np.abs(rise - wire_h) < 1.4)
+    tone = np.where(faint, 0.50, tone)
+    tone = np.where(live | stop | wire, 0.18, tone)
+
+    depth = 0.38 * stop_h
+    reflection = (np.abs(x - stop_x) < 2.2) & ~above & (-rise < depth)
+    tone = np.where(reflection, np.clip(0.20 + 0.72 * (-rise) / depth, 0, 0.95), tone)
+    return np.clip(tone, 0, 1)
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -640,6 +676,7 @@ def main() -> None:
         ("note-022", plate_022),
         ("note-023", plate_023),
         ("note-024", plate_024),
+        ("note-025", plate_025),
     ):
         Image.fromarray((plate() * 255).astype(np.uint8), "L").save(out / f"{name}.png")
         print(f"{name}.png")

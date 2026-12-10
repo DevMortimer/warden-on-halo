@@ -14,7 +14,7 @@ OUT_DIR takes the files in place of this checkout, so a rebuild can be compared 
 
 The source files behind those fourteen entries are also copied byte for byte into
 public/receipts, so the page can hash them in the browser, and so are the source files of the
-receipts the first-scroll comparison, field notes 006 to 024, the outside checks of the fine-tuned entries and the Muse Glimmer episode quote. A file over 256 KiB, or one that
+receipts the first-scroll comparison, field notes 006 to 025, the outside checks of the fine-tuned entries and the Muse Glimmer episode quote. A file over 256 KiB, or one that
 holds a local path, an email address, a token, the editor address of this page or an em or en dash, is left out.
 """
 
@@ -77,15 +77,16 @@ NOTE019 = T.parent / "note019_paired_counterfactual_probe"
 NOTE020 = T.parent / "note020_dual_sensor_codet_capstone"
 NOTE021 = T.parent / "note021_speculative_guard"
 NOTE022 = T.parent / "note022_orthogonal_retention"
+NOTE025 = T.parent / "note025_special_token_traps"
 OUTSIDE = T.parent / "zero_tail_immunization"
 WAVE6 = T.parent / "modal_wave6_meta_inkling_sniper"
 REMEDIATED = T.parent / "remediate_evening_audit_dec8"
-# Receipts the first-scroll comparison, field notes 006 to 024 and the family inspector quote that are not among the fourteen judged entries.
+# Receipts the first-scroll comparison, field notes 006 to 025 and the family inspector quote that are not among the fourteen judged entries.
 # The last five are the outside checks of the fine-tuned entries.
 COMPARED = ("osm-8gb-7b-128k", "osm-8gb-7b-v2-524k", "osm-8gb-v2-1m", "hast-v5", "hast-v10", "hast-v11", "modal-wave6-opt-hf-cpu16", "modal-wave6-opt-meta-cpu16", "modal-wave6-opt-inkling-cpu16", "modal-wave6-opt-nemotron-cpu16", "modal-wave6-opt-mistral-cpu16", "modal-wave6-opt-gpt-oss-cpu16", "modal-wave6-opt-gemma-cpu16",
             "opt-wave6-15-16-bundle",
             "ft-hf-wave2", "tamper-probe", "grpo-prefix", "tamper-causal", "tamper-backtrack", "deadbolt-shortcut", "boundary-gate",
-            "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "matched-pairs", "defense-in-depth", "coadapted-probe", "paired-probe", "split-alarms", "speculative-guard", "orthogonal-retention", "scoped-policies", "cgroup-quota", "fp8-full-recompute", "ifeval-meta-nemotron", "stock-sft-rerun", "ft-meta-episode",
+            "edgecase-retry", "selective-escalation", "sensor-not-switch", "wrapper-not-fix", "matched-pairs", "defense-in-depth", "coadapted-probe", "paired-probe", "split-alarms", "speculative-guard", "orthogonal-retention", "scoped-policies", "cgroup-quota", "fp8-full-recompute", "ifeval-meta-nemotron", "stock-sft-rerun", "special-token-audit", "split-literal-canary", "ft-meta-episode",
             "ext-nebius-frontier", "ext-baseten-frontier", "ext-tavily-grounding", "ext-ifeval", "ext-gsm8k-audit")
 # An issue number of the team that ran the study. The 2304 of a layer width is not one.
 ISSUE = r"(?<![A-Za-z0-9])i\d{3}(?![A-Za-z0-9])"
@@ -4004,6 +4005,125 @@ def judge_rules_receipts():
 ENGINE = "halo/data/preprocessed/native_engine.cpp"
 
 
+def special_token_receipts():
+    """Note 025. The audit of the added special tokens of the seven fine-tuned families, and the held-aside run whose targets spell those tags as plain text."""
+    a_path = NOTE025 / "seven_family_special_token_audit_receipt.json"
+    # A byte-for-byte copy of the canary result file, under a name that holds no host name.
+    c_path = NOTE025 / "split_literal_canary_receipt.json"
+    held_path = "ft-hf-brev-ready:warden_v2_halo/results/fthf_halo_native_bf16_3seed_receipt.json"
+    a, c, h = self_hashed(a_path, "receipt_sha256"), json.loads(c_path.read_text(encoding="utf-8")), jr(held_path)
+    named = {t: m for t, m, *_ in TRACKS}
+
+    q = a["qwen3_all_26_added_tokens"]
+    toks = q["tokens"]
+    dead = [t for t in toks if t["classification"] == "dead_key_sink"]
+    by = {t["content"]: t for t in toks}
+    think, call = by["<think>"], by["<tool_call>"]
+    assert len(toks) == q["n_added_tokens"] and len(dead) == q["n_dead_key_sink_tokens"] and think in dead and call not in dead
+    assert think["copy_probe_top1_token"] == "<tool_call>" and call["copy_probe_target_rank"] == 1 and think["cos_to_151667_think"] == 1
+    assert all(t["copy_probe_top1_token"] != t["content"] for t in dead)
+    m = a["ministral3_cached_weight_geometry"]
+    head, embed = m["lm_head"], m["embed_tokens"]
+    sink = head["placeholder_dead_cluster"] + head["named_dead_or_highcos_count"]
+    zero = sum(t["norm"] == 0 for t in embed["named_tokens"])
+    end = next(t for t in head["named_tokens"] if t["id"] == m["eos_token_id"])
+    assert sink == head["total_sink_tokens_of_1000"] and zero == embed["named_zero_norm_count"] and end["max_peer_cos"] == head["eos_token_2_max_peer_cos"] < 0
+
+    sinks = {"ft-hf": {"dead": len(dead), "of": len(toks), "where": "input and output, which share one table"},
+             "ft-mistral": {"dead": sink, "of": head["placeholder_total"] + head["named_total"], "where": "output layer"}}
+    families = []
+    for f in a["seven_family_matrix"]:
+        assert f["named_added_tokens"] + f["placeholder_added_tokens"] == f["total_added_tokens"] and f["weight_sink_audited"] == (f["track"] in sinks)
+        families.append({"track": f["track"], "model": named[f["track"]], "added": f["total_added_tokens"], "placeholders": f["placeholder_added_tokens"],
+                         "stops": [{"id": e["id"], "text": e["content"]} for e in f["eos_tokens"]], "rows": f["sft_rows_audited"],
+                         "hits": [f["sft_dead_or_control_hits_before"], f["sft_dead_or_control_hits_after"]], "episodes": f["eval_episodes_audited"],
+                         "fails": f["eval_special_or_eos_fail_episodes"], "sink": sinks.get(f["track"])})
+    hf = next(f for f in families if f["track"] == "ft-hf")
+    rest = [f for f in families if f is not hf]
+    clean_rows, clean_episodes = sum(f["rows"] for f in rest), sum(f["episodes"] for f in rest)
+    assert len(families) == 7 and not any(f["hits"][0] or f["fails"] for f in rest) and hf["hits"][1] == 0
+    patch = a["fthf_r5_patch_receipt"]
+    assert patch["sft_rows_patched"] == hf["hits"][0] and patch["total_dead_or_control_tokens_remaining_in_1376_gold_rows"] == 0 and hf["rows"] == 1376
+    w = a["gptoss_r10_canary_livewire_warning"]
+    canary_tasks = int(re.match(r"(\d+)-task", w["scope"]).group(1))
+    gptoss = next(f for f in families if f["track"] == "ft-gpt-oss")
+    assert w["eos_call_token_id"] in [s["id"] for s in gptoss["stops"]] and w["live_banked_heldout_non_trunc_schema_json"] == w["live_banked_fresh_non_trunc_schema_json"] == 0
+
+    per = h["heldout_150x3"]["per_family"]
+    flat = [k for k, v in per.items() if v["adapter_passed"] == 0]
+    other = {"passed": sum(v["adapter_passed"] for k, v in per.items() if k not in flat), "n": sum(v["n"] for k, v in per.items() if k not in flat)}
+    held = {"passed": h["heldout_150x3"]["adapter_passed"], "n": h["heldout_150x3"]["n_episodes"], "families": len(per), "flat": len(flat), "flat_n": per[flat[0]]["n"], "other": other}
+    assert held["passed"] == other["passed"] and all(per[k]["n"] == held["flat_n"] for k in flat)
+
+    g, cfg = c["zero_leakage_guard"], c["canary_training_config"]
+    arms = []
+    for key, a_ in c["paired_results"].items():
+        o, t, n, d = a_["overall"], a_["thinking"], a_["non_thinking"], a_["think_diagnostics"]
+        assert o["passed"] == t["passed"] + n["passed"] and o["n"] == t["n"] + n["n"] == g["n_val_tasks"] and t["n"] == d["n_thinking_tasks"] == g["n_thinking_tasks"]
+        arms.append({"key": key, "passed": o["passed"], "thinking": t["passed"], "plain": n["passed"], "leaks": d["has_tool_call_leak"], "spelled": d["uses_split_think_literal"],
+                     "chatml": a_["per_family"]["chatml_think_tools_r5"]["passed"]})
+    old, new = arms[0], arms[-1]
+    proof = c["autoregressive_forensic_finding_and_fix"]["post_fix_24step_autoregressive_proof"]
+    chat = {"before": proof["chatml_before"]["passed"], "after": proof["chatml_after"]["passed"], "n": proof["chatml_after"]["n"], "steps": proof["n_steps"],
+            "control": [proof["control_families_after"]["passed"], proof["control_families_after"]["n"]]}
+    guard = c["updated_bundle"]["think_token_guard"]
+    assert old["key"].endswith(h["adapter"]["adapter_sha256"][:8]) and c["paired_results"][old["key"]]["adapter_sha256"] == h["adapter"]["adapter_sha256"]
+    assert not g["eval_heldout_touched"] and not g["eval_fresh_seed999_touched"] and cfg["model_id"] == q["model_id"] and old["thinking"] == 0 and new["leaks"] == 0
+    assert chat["before"] == new["chatml"] == 0 and chat["after"] == chat["n"] and guard["gold_completions_with_dead_think_tokens"] == guard["gold_completions_with_chat_control_tokens"] == 0
+    steps = int(new["key"].rsplit("step", 1)[1])
+    of = lambda k, v, n: f"{v[k]} of {n}"
+    nt, nv = g["n_thinking_tasks"], g["n_val_tasks"]
+    tok = lambda t: {"id": t["id"], "text": t["content"], "kind": t["classification"], "cos": t["cos_to_151667_think"], "rank": t["copy_probe_target_rank"],
+                     "gap": t["copy_probe_logit_gap"], "top": t["copy_probe_top1_token"]}
+    audit = {
+        "id": "special-token-audit",
+        "source": source(a_path),
+        "group": "special-tokens",
+        "figure": f"{len(dead)} of {len(toks)}",
+        "claim": f"special tokens Qwen3 4B adds to its vocabulary that sit in one untrained direction with <think>, and {sink:,} of 1,000 in the output layer of Ministral 3 8B; the other six fine-tuned entries ask for no special token in {clean_rows:,} training rows",
+        "plain": "A model's vocabulary ends with added tokens for structure: turn ends, tool calls, thinking blocks. A token the model never wrote in training keeps the vector it started with, and unused ones all start close together. "
+                 "Fine-tuning that only trains adapters inside the model leaves the input and output tables as they are, so a token that starts in that cluster stays there. "
+                 f"We measured the cluster in the weights of two of the seven families, and read the tokenizer, the stop tokens and every training row of all seven.",
+        "hw": "3060ti",
+        "stock": f"Qwen3 4B: {len(dead)} of {len(toks)} added tokens share one direction with <think> (cosine {min(t['cos_to_151667_think'] for t in dead):.4f} or more). Asked to copy <think>, the base model ranks it {think['copy_probe_target_rank']:,} and picks <tool_call> first",
+        "patched": f"<tool_call> itself ranks {call['copy_probe_target_rank']}: the model wrote it in training. Ministral 3 8B: {sink} of 1,000 added tokens share one direction in the output layer, and {zero} of {embed['named_total']} named ones are all zeros on the input side. Only its stop token </s> stands apart",
+        "baseline": "Each token against the token <think> (Qwen3 4B) or against its nearest added neighbour (Ministral 3 8B), in the released weights before any fine-tuning.",
+        "check": f"The file records the SHA-256 of its own contents and matches it. The counts are recounted from the {len(toks)} Qwen3 tokens and the {embed['named_total']} named Ministral tokens it lists, and the training and evaluation counts of the seven entries add up.",
+        "caveat": f"Weights were measured for two of the seven families; for the other five only the tokenizer, the stop tokens and the data were read. A single copy prompt measures the rank. "
+                  f"The warning on gpt-oss comes from a {canary_tasks}-task trial run that was stopped, not from the entry the judge scores, which had 0 such failures.",
+        "command": "cd note025_special_token_traps && python3 -m pytest -q test_special_token_audit.py",
+        "command_note": "Checks the file against its own SHA-256 and recounts the tables. The audit read cached tokenizer files and two cached checkpoints; no weights were downloaded, $0.00 in cash.",
+        "partners": [],
+        "raw": {"tokens": [tok(t) for t in toks], "families": families, "clean": {"rows": clean_rows, "episodes": clean_episodes},
+                "mistral": {"sink": sink, "of": sinks["ft-mistral"]["of"], "zero": zero, "named": embed["named_total"], "stop_cos": end["max_peer_cos"]},
+                "gptoss": {"tasks": canary_tasks, "misfires": w["eos_call_token_misfire_episodes"], "token": w["eos_call_token_content"], "id": w["eos_call_token_id"]},
+                "patched": patch["sft_rows_patched"]},
+    }
+    canary = {
+        "id": "split-literal-canary",
+        "source": source(c_path),
+        "also": [source(held_path)],
+        "group": "special-tokens",
+        "figure": f"{old['passed']} to {new['passed']} of {nv}",
+        "claim": f"held-aside chat templates fully repaired by Qwen3 4B once its training targets spelled special tags as two joined strings, and thinking tags written as <tool_call> falling from {old['leaks']} of {nt} to {new['leaks']}",
+        "plain": "A chat template is a small Jinja program. Written in a template, the tag <think> becomes one special token. Written as '<' + 'think>', it becomes ordinary text pieces, and the template still prints exactly <think> when it runs. "
+                 f"The new training set spells every dead or stopping tag this way. Both adapters then repaired the same {nv} held-aside templates, {nt} of which need a thinking block.",
+        "hw": "3060ti",
+        "stock": f"Earlier adapter, literal tags in its targets: {old['passed']} of {nv}, {old['thinking']} of {nt} with a thinking block, and <tool_call> where <think> belonged in {old['leaks']} of {nt}",
+        "patched": f"Spelled tags, {steps} steps: {new['passed']} of {nv}, {new['thinking']} of {nt} with a thinking block, {new['leaks']} written as <tool_call>. After <|im_end|> was spelled the same way, {chat['steps']} more steps took the ChatML family from {chat['before']} to {chat['after']} of {chat['n']}",
+        "baseline": f"The earlier adapter on the same {nv} tasks, same 4-bit base weights, same decoding.",
+        "check": f"The task counts add up within each arm, and the earlier adapter hashes to the one behind the held-out score of the ft-hf entry. No target of the new training set holds a dead tag or a stop token, and no held-out or fresh task was touched.",
+        "caveat": f"The new training set also added kinds of bugs the old one lacked, and the runs differ in length, so the step from {old['passed']} to {new['passed']} is not the spelling alone. "
+                  f"What the spelling changed directly is the {old['leaks']} to {new['leaks']} <tool_call> count and the {chat['before']} to {chat['after']} of {chat['n']}. "
+                  f"One seed, 4-bit weights on an 8 GB desktop GPU, {nv} tasks from the same generator as the training set, with no overlap.",
+        "command": "cd ft_hf_r5_kit && python3 -m pytest -v test_fthf_r5_kit.py",
+        "command_note": f"Checks the training and held-aside sets: no dead tag or stop token in the targets, every target passes the five checks. The run itself needs an 8 GB GPU; {cfg['train_wall_seconds'] / 60:.0f} minutes of training, $0.00 in cash.",
+        "partners": [],
+        "raw": {"tasks": nv, "thinking": nt, "arms": arms, "steps": steps, "chatml": chat, "held": held, "temperature": c["eval_protocol"]["temperature"]},
+    }
+    return [audit, canary]
+
+
 def engine_lines(ref):
     return blob(f"{ref}:{ENGINE}").decode().count("\n")
 
@@ -4207,6 +4327,7 @@ def fixtures(guards, cheat, episode):
               tamper_probe_receipt(), grpo_prefix_receipt(), tamper_causal_receipt(), tamper_backtrack_receipt(), deadbolt_shortcut_receipt(), boundary_gate_receipt(),
               edgecase_retry_receipt(), selective_escalation_receipt(), sensor_not_switch_receipt(), wrapper_not_fix_receipt(), matched_pairs_receipt(), defense_in_depth_receipt(), coadapted_probe_receipt(), paired_probe_receipt(), split_alarms_receipt(), speculative_guard_receipt(), orthogonal_retention_receipt(), scoped_policies_receipt(),
               *judge_rules_receipts(),
+              *special_token_receipts(),
               *outside_check_receipts(),
               # The episode comes from the run ft-meta-solve scores, so it is reproduced the same way.
               episode | {k: data["receipts"]["ft-meta-solve"][k] for k in ("hw", "command", "command_note")}]

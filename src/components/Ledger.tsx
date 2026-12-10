@@ -91,6 +91,10 @@ const GROUPS: [title: string, test: (r: Receipt) => boolean][] = [
     (r) => r.group === "judge-rules",
   ],
   [
+    "Desktop GPU and model files: special tokens in seven families, and a fine-tune that spells them as text",
+    (r) => r.group === "special-tokens",
+  ],
+  [
     "Outside checks of the fine-tuned entries: hosted models, a public benchmark, sources",
     (r) => r.group === "outside-checks",
   ],

@@ -13,12 +13,13 @@ import { StockVsOurs } from "@/components/StockVsOurs";
 import { TraceScrubber } from "@/components/TraceScrubber";
 import { TrackBoard } from "@/components/TrackBoard";
 import { TrailerFilm } from "@/components/TrailerFilm";
-import { CGROUP, FIELD_NOTES, heaviestQuota, roughly, WRITINGS_URL } from "@/data/field-notes";
+import { CANARY, FIELD_NOTES, SPECIAL, WRITINGS_URL } from "@/data/field-notes";
 import { FIXTURES } from "@/data/fixtures";
 import { useParallax } from "@/hooks/use-parallax";
 
 const NEWEST = FIELD_NOTES[FIELD_NOTES.length - 1]!;
-const HEAVIEST = heaviestQuota(CGROUP);
+const [EARLIER, , SPELLED] = CANARY.arms;
+const DEAD = SPECIAL.tokens.filter((t) => t.kind === "dead_key_sink").length;
 const SEARCHES = (FIXTURES.receipts["orthogonal-retention"]!.raw as { search: { all: number } })
   .search.all;
 const LINKS: BarLink[] = [
@@ -38,7 +39,7 @@ const RUNNING = Object.fromEntries(
 );
 const TITLE = "Field Notes on Halo - Ryan Joshua Z. Gapac";
 const DESCRIPTION =
-  "Twenty-four empirical discoveries on AI memory, reading speed, and honesty under pressure.";
+  "Twenty-five empirical discoveries on AI memory, reading speed, and honesty under pressure.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -89,7 +90,7 @@ function FieldNotesPage() {
             Field Notes on Halo
           </h1>
           <p className="mt-6 max-w-[54ch] text-lg leading-[1.6] text-quiet sm:text-xl">
-            Twenty-four surprising things we measured while pushing open AI models past their usual
+            Twenty-five surprising things we measured while pushing open AI models past their usual
             limits of memory, speed, and honesty.
           </p>
           <p className="mt-4 font-mono text-xs">
@@ -97,7 +98,7 @@ function FieldNotesPage() {
               href={`#note-${NEWEST.no}`}
               className="py-1 text-ink underline decoration-rule underline-offset-4 hover:text-cerulean"
             >
-              {`New, note ${NEWEST.no}: our tokenizer ran ${HEAVIEST.old_threads} threads in a ${HEAVIEST.quota}-CPU container, and reading the limit made it ${roughly(HEAVIEST.speedup)} faster ->`}
+              {`New, note ${NEWEST.no}: ${DEAD} of Qwen3's ${SPECIAL.tokens.length} special tokens share one untrained direction, and spelling them as text cut a fine-tune's tag slips from ${EARLIER!.leaks} of ${CANARY.thinking} to ${SPELLED!.leaks} ->`}
             </a>
           </p>
           <Scorecard />

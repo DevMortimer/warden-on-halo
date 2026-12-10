@@ -236,6 +236,11 @@ describe("bundled source files", () => {
       "7ad8af3a87d2827b087e377c02d5bc1ce138db9a5b55ebc4687d6230f1f1cab6",
       "hastega_v12_cgroup_ab_receipt.json",
     ],
+    [
+      "025",
+      "768c9b3872e8361be217ebc5955440e41a49dc8f62eae1bf55c8481a8243e6f7",
+      "seven_family_special_token_audit_receipt.json",
+    ],
   ])(
     "hashes the note %s result file under its figure to the digest its study published, on a page with no point shorthand and no dash",
     async (no, sha256, file) => {

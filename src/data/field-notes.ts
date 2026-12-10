@@ -76,6 +76,42 @@ export interface NoteLead {
   receipt: string;
 }
 
+export type KeyMode = "dead" | "live";
+
+export interface KeyFact {
+  label: string;
+  value: string;
+  note?: string;
+  tone?: Tone;
+}
+
+/** One family's added tokens as dead keys, and its stop tokens as live wires. */
+export interface KeyFamily {
+  track: string;
+  model: string;
+  /** Added tokens in one untrained direction; absent where the weights were not read. */
+  sink?: { dead: number; of: number };
+  deadValue: string;
+  stops: { id: number; text: string }[];
+  facts: Record<KeyMode, KeyFact[]>;
+}
+
+export interface KeyToken {
+  id: number;
+  text: string;
+  kind: "dead" | "stop" | "tool" | "other";
+  readout: string;
+}
+
+/** A note's first read as a map of special tokens, family by family, in two modes. */
+export interface KeyMap {
+  caption: string;
+  modes: Record<KeyMode, { name: string; legend: string; verdict: string; receipt: string }>;
+  families: KeyFamily[];
+  /** The added tokens of one family, one by one. */
+  tokens: { track: string; list: KeyToken[]; first: number };
+}
+
 export interface FieldNote {
   no: string;
   date: string;
@@ -85,6 +121,7 @@ export interface FieldNote {
   /** Shown right under the summary, before anything is unfolded. */
   glance?: NoteGlance;
   lead?: NoteLead;
+  keys?: KeyMap;
   /** What the finding does not cover, shown right under the summary. */
   scope?: string;
   implication: string;
@@ -4724,6 +4761,293 @@ function judgeNote(): FieldNote {
   };
 }
 
+export const SPECIAL_ID = "special-token-audit";
+const CANARY_ID = "split-literal-canary";
+
+interface SpecialRaw {
+  tokens: {
+    id: number;
+    text: string;
+    kind: string;
+    cos: number;
+    rank: number;
+    gap: number;
+    top: string;
+  }[];
+  families: {
+    track: string;
+    model: string;
+    added: number;
+    placeholders: number;
+    stops: { id: number; text: string }[];
+    rows: number;
+    hits: [number, number];
+    episodes: number;
+    fails: number;
+    sink: { dead: number; of: number; where: string } | null;
+  }[];
+  clean: { rows: number; episodes: number };
+  mistral: { sink: number; of: number; zero: number; named: number; stop_cos: number };
+  gptoss: { tasks: number; misfires: number; token: string; id: number };
+  patched: number;
+}
+
+interface CanaryRaw {
+  tasks: number;
+  thinking: number;
+  arms: {
+    key: string;
+    passed: number;
+    thinking: number;
+    plain: number;
+    leaks: number;
+    spelled: number;
+    chatml: number;
+  }[];
+  steps: number;
+  chatml: { before: number; after: number; n: number; steps: number; control: [number, number] };
+  held: {
+    passed: number;
+    n: number;
+    families: number;
+    flat: number;
+    flat_n: number;
+    other: { passed: number; n: number };
+  };
+  temperature: number;
+}
+
+export const SPECIAL = FIXTURES.receipts[SPECIAL_ID]?.raw as SpecialRaw;
+export const CANARY = FIXTURES.receipts[CANARY_ID]?.raw as CanaryRaw;
+
+const KIND: Record<string, KeyToken["kind"]> = {
+  dead_key_sink: "dead",
+  live_wire_eos_control: "stop",
+  live_wire_chat_control: "stop",
+  active_tool_tag: "tool",
+};
+
+function specialNote(): FieldNote {
+  const s = SPECIAL;
+  const c = CANARY;
+  const hf = s.families.find((f) => f.track === "ft-hf")!;
+  const mistral = s.families.find((f) => f.track === "ft-mistral")!;
+  const think = s.tokens.find((t) => t.text === "<think>")!;
+  const call = s.tokens.find((t) => t.text === "<tool_call>")!;
+  const dead = s.tokens.filter((t) => KIND[t.kind] === "dead");
+  const [old, , last] = c.arms as [CanaryRaw["arms"][0], unknown, CanaryRaw["arms"][0]];
+  const { held, chatml } = c;
+  const of = (a: number, b: number) => `${whole(a)} of ${whole(b)}`;
+  const told =
+    hf.sink?.dead === dead.length &&
+    think.top === "<tool_call>" &&
+    call.rank === 1 &&
+    s.families.length === 7 &&
+    s.families.every((f) => f.track === "ft-hf" || (f.hits[0] === 0 && f.fails === 0)) &&
+    hf.hits[1] === 0 &&
+    old.thinking === 0 &&
+    old.leaks > 0 &&
+    last.leaks === 0 &&
+    last.passed > old.passed &&
+    chatml.before === 0 &&
+    chatml.after === chatml.n &&
+    held.flat > 0;
+  if (!told) throw new Error("the receipts of note 025 no longer read as the note tells them");
+
+  const armName = (key: string, n: number) =>
+    n === 0 ? "Earlier adapter, literal tags" : `Spelled tags, ${key.split("step")[1]} steps`;
+  const cleanFacts = (f: SpecialRaw["families"][0]) => [
+    { label: "Training rows that ask for a special token", value: of(f.hits[0], f.rows) },
+    { label: "Answers that broke on one", value: of(f.fails, f.episodes) },
+  ];
+  const families: KeyFamily[] = s.families.map((f) => {
+    const deadFacts: KeyFact[] =
+      f === hf
+        ? [
+            {
+              label: `${think.text}, asked to copy it`,
+              value: `rank ${whole(think.rank)}`,
+              note: `First pick ${think.top}`,
+              tone: "caution",
+            },
+            { label: `${call.text}, which training wrote`, value: `rank ${call.rank}` },
+            {
+              label: "Answers lost to a special token",
+              value: of(f.fails, f.episodes),
+              note: "Held-out and fresh, earlier adapter",
+              tone: "caution",
+            },
+            {
+              label: "Training rows with a dead tag",
+              value: `${f.hits[0]} to ${f.hits[1]}`,
+              note: `Of ${whole(f.rows)}, once spelled as text`,
+              tone: "accent",
+            },
+          ]
+        : f === mistral
+          ? [
+              {
+                label: "Output layer, one direction",
+                value: of(s.mistral.sink, s.mistral.of),
+                tone: "caution",
+              },
+              { label: "Input side, all zeros", value: `${s.mistral.zero} of ${s.mistral.named}` },
+              {
+                label: `Stop token ${f.stops[0]!.text}`,
+                value: "apart",
+                note: `Cosine ${s.mistral.stop_cos.toFixed(4)} to its nearest neighbour`,
+                tone: "accent",
+              },
+              ...cleanFacts(f),
+            ]
+          : [
+              {
+                label: "Added tokens",
+                value: whole(f.added),
+                note: `${whole(f.placeholders)} of them reserved placeholders`,
+              },
+              { label: "Weights", value: "not read" },
+              ...cleanFacts(f),
+            ];
+    const liveFacts: KeyFact[] =
+      f === hf
+        ? [
+            {
+              label: `ChatML family, ${f.stops[0]!.text} in the target`,
+              value: of(chatml.before, chatml.n),
+              note: "The answer ended at the tag",
+              tone: "caution",
+            },
+            {
+              label: `Spelled '<|' + 'im_end|>'`,
+              value: of(chatml.after, chatml.n),
+              note: `After ${chatml.steps} more steps`,
+              tone: "accent",
+            },
+          ]
+        : f.stops.some((t) => t.id === s.gptoss.id)
+          ? [
+              {
+                label: `${s.gptoss.token} where <|end|> belonged`,
+                value: of(s.gptoss.misfires, s.gptoss.tasks),
+                note: "A trial run we stopped; the answer ended there",
+                tone: "caution",
+              },
+              { label: "Judged entry, answers that broke", value: of(f.fails, f.episodes) },
+            ]
+          : [{ label: "Answers that stopped early or broke", value: of(f.fails, f.episodes) }];
+    return {
+      track: f.track,
+      model: f.model,
+      ...(f.sink ? { sink: { dead: f.sink.dead, of: f.sink.of } } : {}),
+      deadValue: f.sink ? of(f.sink.dead, f.sink.of) : "not read",
+      stops: f.stops,
+      facts: { dead: deadFacts, live: liveFacts },
+    };
+  });
+  const tokens: KeyToken[] = s.tokens.map((t) => ({
+    id: t.id,
+    text: t.text,
+    kind: KIND[t.kind] ?? "other",
+    readout: `${t.text}, id ${t.id}. Cosine ${t.cos.toFixed(4)} to <think>. Asked to copy it, the base model ranks it ${whole(t.rank)} and picks ${t.top}.`,
+  }));
+
+  return {
+    no: "025",
+    date: "DEC 2026",
+    tag: "DEAD KEYS AND LIVE WIRES",
+    headline: `Dead keys and live wires: ${dead.length} of the ${s.tokens.length} special tokens Qwen3 4B adds share one untrained direction, so a fine-tune wrote ${call.text} where ${think.text} belonged in ${old.leaks} of ${c.thinking} tasks. Spelled as plain text, the slip fell to ${last.leaks}.`,
+    summary: `Chat models add special tokens for structure: where a turn ends, where a tool call starts, where the model thinks. A token the model never wrote in training keeps its starting vector, and those vectors sit close together. Adapter training leaves the input and output tables frozen, so it cannot pull one apart. Our Qwen3 4B adapter repaired ${of(held.passed, held.n)} held-out chat templates, yet ${held.flat} of its ${held.families} held-out families stayed at 0. On ${c.tasks} held-aside tasks it repaired ${old.plain} of the ${c.tasks - c.thinking} without a thinking block and ${old.thinking} of the ${c.thinking} with one. Stop tokens are the second trap: written inside a template, ${hf.stops[0]!.text} ends the answer on the spot. One fix covers both: spell the tag as two strings the template joins when it runs, '<' + 'think>'.`,
+    keys: {
+      caption: `First read: ${s.families.length} model families, their added tokens and their stop tokens`,
+      modes: {
+        dead: {
+          name: "Dead keys",
+          legend:
+            "Added tokens the model never learned to write. The bar is the share in one untrained direction.",
+          verdict: `Weights read for ${s.families.filter((f) => f.sink).length} families, and the cluster is in both. The other ${s.families.length - 1} entries never ask for a special token: 0 of ${whole(s.clean.rows)} training rows.`,
+          receipt: SPECIAL_ID,
+        },
+        live: {
+          name: "Live wires",
+          legend: "Stop tokens. Written anywhere in an answer, each one ends it.",
+          verdict: `Only the chat-template task writes these tags as answers. Spelled as text, ${hf.stops[0]!.text} took its family from ${chatml.before} to ${chatml.after} of ${chatml.n}.`,
+          receipt: CANARY_ID,
+        },
+      },
+      families,
+      tokens: { track: hf.track, list: tokens, first: think.id },
+    },
+    scope: `Weights were read for ${s.families.filter((f) => f.sink).length} of the ${s.families.length} families; for the other ${s.families.length - 2}, only the tokenizer, the stop tokens and the data. One copy prompt sets each rank. The new training set also added kinds of bugs the old one lacked, and the two runs differ in length, so the rise from ${old.passed} to ${last.passed} of ${c.tasks} is not the spelling alone. What the spelling changed directly is the ${call.text} slip, ${old.leaks} to ${last.leaks}, and the ChatML family, ${chatml.before} to ${chatml.after} of ${chatml.n}. One seed, 4-bit weights on an 8 GB desktop GPU, ${c.tasks} tasks from the same generator as the training set with no overlap. The ${s.gptoss.token} slip comes from a ${s.gptoss.tasks}-task trial run we stopped, not from the judged entry.`,
+    implication: `Six of our seven fine-tunes answer in JSON, SQL or plain text, and their ${whole(s.clean.rows)} training rows never ask for a special token. The chat-template task is the exception: its answers are templates, and templates are full of tags. A tag the model only ever read sits in the dead cluster, a frozen output layer cannot lift it out, and the model reaches for the nearest tag it did learn to write, ${call.text}. Joining '<' and 'think>' when the template runs prints the same bytes, while the model writes only ordinary text. The same goes for a stop token like ${hf.stops[0]!.text}, which would otherwise end the answer mid-template. The training targets now hold no dead tag or stop token in ${whole(hf.rows)} rows, and the ${c.steps}-step run wrote the spelled form in ${last.spelled} of ${c.thinking} thinking tasks with no ${call.text} slip.`,
+    caption: `${c.tasks} held-aside tasks, two training runs and ${chatml.steps} more steps, and ${s.families.length} families checked`,
+    timeline: [
+      {
+        when: `The earlier adapter, ${whole(held.n)} held-out answers`,
+        what: "Chat templates fully repaired, by family.",
+        rows: [
+          {
+            label: `${held.families - held.flat} families`,
+            value: of(held.other.passed, held.other.n),
+            detail: `Fully repaired: ${pct(held.other.passed / held.other.n)}.`,
+            bar: held.other.passed / held.other.n,
+            receipt: "tg-held-pass",
+          },
+          {
+            label: `${held.flat} families`,
+            value: of(0, held.flat * held.flat_n),
+            bar: 0,
+            tone: "caution",
+          },
+        ],
+      },
+      {
+        when: `${c.tasks} held-aside tasks, ${c.thinking} with a thinking block`,
+        what: `Fully repaired. The thin bar is the tasks with a thinking block, of ${c.thinking}.`,
+        rows: c.arms.map((a, n) => ({
+          label: armName(a.key, n),
+          value: of(a.passed, c.tasks),
+          detail: `Thinking block ${of(a.thinking, c.thinking)}. ${call.text} in place of ${think.text}: ${a.leaks}. Spelled form used: ${a.spelled}.`,
+          before: a.thinking / c.thinking,
+          bar: a.passed / c.tasks,
+          ...(n === 0 ? { tone: "caution" as const, receipt: CANARY_ID } : {}),
+        })),
+      },
+      {
+        when: `ChatML family, ${hf.stops[0]!.text} spelled too, ${chatml.steps} more steps`,
+        what: `The one family whose answers hold a stop token.`,
+        rows: [
+          {
+            label: "Before",
+            value: of(chatml.before, chatml.n),
+            bar: 0,
+            tone: "caution",
+          },
+          {
+            label: "After",
+            value: of(chatml.after, chatml.n),
+            detail: `Other families checked with it: ${of(chatml.control[0], chatml.control[1])}.`,
+            bar: 1,
+          },
+        ],
+      },
+      {
+        when: `${s.families.length} families, training rows and answers`,
+        what: "Rows that ask for a special token, then answers that broke on one.",
+        rows: s.families.map((f, n) => ({
+          label: f.model,
+          value:
+            f === hf ? `${f.hits[0]} to ${f.hits[1]} of ${whole(f.rows)}` : of(f.hits[0], f.rows),
+          detail: `${of(f.fails, f.episodes)} answers. Stop tokens: ${f.stops.map((t) => t.text).join(" ")}.`,
+          ...(n === 0 ? { receipt: SPECIAL_ID } : {}),
+        })),
+      },
+    ],
+    verify: SPECIAL_ID,
+    receipts: [SPECIAL_ID, CANARY_ID, "tg-held-pass"],
+  };
+}
+
 export const FIELD_NOTES: FieldNote[] = [
   {
     no: "001",
@@ -4934,4 +5258,5 @@ export const FIELD_NOTES: FieldNote[] = [
   retentionNote(),
   scopedNote(),
   judgeNote(),
+  specialNote(),
 ];

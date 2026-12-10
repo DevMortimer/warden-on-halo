@@ -5,6 +5,7 @@ import { bundledSource } from "@/lib/sha256";
 import { cn } from "@/lib/utils";
 import { Bar } from "./Bar";
 import { Fig } from "./Fig";
+import { KeyMap } from "./KeyMap";
 import { LiminalArt } from "./LiminalArt";
 import { NoteGlance } from "./NoteGlance";
 import { NoteLead } from "./NoteLead";
@@ -109,6 +110,8 @@ export function FieldNote({ note }: { note: Note }) {
 
   const first = note.glance ? (
     <NoteGlance glance={note.glance} />
+  ) : note.keys ? (
+    <KeyMap map={note.keys} />
   ) : note.lead ? (
     <NoteLead lead={note.lead} />
   ) : null;
