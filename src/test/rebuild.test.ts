@@ -30,10 +30,12 @@ describe("generated data", () => {
           name,
         ).toBe(true);
       }
-      // build_interactive_traces.py adds its one file to public/receipts after this script empties it.
-      const page = JSON.parse(readFileSync("src/data/traces.json", "utf8")).artifact.url as string;
-      const served = readdirSync("public/receipts").filter((f) => `/receipts/${f}` !== page);
+      // build_data.py also re-stages the interactive trace bundle referenced by src/data/traces.json.
+      const traceUrl = JSON.parse(readFileSync("src/data/traces.json", "utf8")).artifact.url as string;
+      const traceFile = traceUrl.replace(/^\/receipts\//, "");
+      const served = readdirSync("public/receipts");
       const built = readdirSync(join(OUT, "public", "receipts"));
+      expect(built).toContain(traceFile);
       expect(built.sort()).toEqual(served.sort());
       for (const f of built) {
         expect(

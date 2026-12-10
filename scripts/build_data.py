@@ -28,7 +28,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else Path(__file__).resolve().parent.parent
+SCRIPT_ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else SCRIPT_ROOT
 OUT = ROOT / "src" / "data"
 PUBLIC = ROOT / "public" / "receipts"
 # 256 KiB: the largest per-run file a note cites that is small enough to serve is 250,642 bytes.
@@ -245,11 +246,39 @@ def stage_artifacts(data):
                 if s["file"] in resha:
                     new_sha = resha[s["file"]]
                     s["sha256"] = new_sha[:16] if len(s["sha256"]) == 16 else new_sha
+    trace_art = restage_traces_artifact()
     unique_bytes = {a["url"]: a["bytes"] for a in out.values()}
+    if trace_art is not None:
+        unique_bytes[trace_art["url"]] = trace_art["bytes"]
     total = sum(unique_bytes.values())
     assert total <= ARTIFACTS_MAX, total
     print(f"public/receipts: {len(unique_bytes)} files ({len(out)} refs), {total / 1024:.0f} KB, {left_out} left out")
     return out
+
+
+def restage_traces_artifact():
+    """Re-stage the interactive trace bundle referenced by src/data/traces.json so standalone rebuilds keep it intact."""
+    traces_path = OUT / "traces.json"
+    if not traces_path.is_file():
+        traces_path = SCRIPT_ROOT / "src" / "data" / "traces.json"
+    if not traces_path.is_file():
+        return None
+    doc = json.loads(traces_path.read_text(encoding="utf-8"))
+    art = doc.get("artifact")
+    bundle = doc.get("bundle")
+    if not isinstance(art, dict) or not isinstance(bundle, dict):
+        return None
+    url = str(art.get("url") or "")
+    assert url.startswith("/receipts/"), f"unexpected traces artifact url: {url!r}"
+    name = url.removeprefix("/receipts/")
+    raw = (json.dumps(bundle, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
+    sha = hashlib.sha256(raw).hexdigest()
+    assert sha == art["sha256"], f"traces artifact sha256 mismatch: {sha} != {art['sha256']}"
+    assert len(raw) == art["bytes"], f"traces artifact byte size mismatch: {len(raw)} != {art['bytes']}"
+    assert name == f"{sha[:16]}.json", f"traces artifact filename mismatch: {name!r}"
+    assert not PRIVATE.search(raw), f"traces artifact failed privacy scan: {name}"
+    (PUBLIC / name).write_bytes(raw)
+    return {"url": url, "sha256": sha, "bytes": len(raw)}
 
 
 def memo_receipt():
