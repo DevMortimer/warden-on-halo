@@ -565,6 +565,12 @@ describe("bundled source files", () => {
     expect(note023.scope).toContain(raw.events_verification.events_sha256.slice(0, 16));
   });
 
+  it("keeps superseded sweep figures out of build_data.py and fixtures.json", () => {
+    const staleGain = new RegExp("2\\.08" + "29");
+    expect(readFileSync("scripts/build_data.py", "utf8")).not.toMatch(staleGain);
+    expect(readFileSync("src/data/fixtures.json", "utf8")).not.toMatch(staleGain);
+  });
+
   it("documents eval_b_45_url_scheme RFC 3986 leading-alpha coverage in notes 011, 012, and 013", () => {
     for (const no of ["011", "012", "013"]) {
       const note = FIELD_NOTES.find((n) => n.no === no)!;
