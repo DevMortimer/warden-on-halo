@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { FIXTURES, type Artifact } from "@/data/fixtures";
-import { AUDITABLE, verifyArtifact, type Verdict } from "@/lib/sha256";
+import { AUDITABLE, bundledSource, verifyArtifact, type Verdict } from "@/lib/sha256";
 import { cn } from "@/lib/utils";
-import { ActionButton } from "./ActionButton";
 import { Fig } from "./Fig";
 
 type Check =
@@ -92,7 +91,10 @@ export function VerifyButton({
   named = false,
   artifact = file ? FIXTURES.artifacts[file] : undefined,
   label = "Verify SHA-256",
+  aside,
 }: {
+  /** Shown on the button's own line. */
+  aside?: ReactNode;
   file: string | undefined;
   named?: boolean;
   /** A served file the receipts do not list. */
@@ -103,55 +105,108 @@ export function VerifyButton({
   if (!file || !artifact) return null;
   return (
     <div data-verify={file}>
-      <button
-        type="button"
-        onClick={() => run(artifact)}
-        disabled={check.phase === "running"}
-        className="mt-1.5 cursor-pointer rounded-sm border border-input px-2 py-1 font-mono text-[11px] text-ink transition-colors hover:border-ink disabled:cursor-progress pointer-coarse:min-h-11 pointer-coarse:px-3"
-      >
-        {label}
-      </button>
+      <div className="flex flex-wrap items-center gap-x-3">
+        <button
+          type="button"
+          onClick={() => run(artifact)}
+          disabled={check.phase === "running"}
+          className="hit mt-1.5 cursor-pointer rounded-sm border border-input px-2 py-1 font-mono text-[11px] text-ink transition-colors hover:border-ink disabled:cursor-progress pointer-coarse:min-h-11 pointer-coarse:px-3"
+        >
+          {label}
+        </button>
+        {aside}
+      </div>
       <CheckResult file={file} artifact={artifact} check={check} named={named} />
     </div>
   );
 }
 
-/** One click picks a bundled source file at random and hashes it. */
-export function AuditBar() {
-  const [pick, setPick] = useState<(typeof AUDITABLE)[number] | null>(null);
-  const [check, run] = useSha256Check();
+const x = (id: string, digits: number) =>
+  `${Number.parseFloat(FIXTURES.receipts[id]!.figure).toFixed(digits)}×`;
+const share = (id: string) =>
+  `${(FIXTURES.trained_tracks.find((t) => t.receipt === id)!.trained * 100).toFixed(1)}%`;
 
-  const audit = () => {
-    const others = AUDITABLE.filter((a) => a.file !== pick?.file);
-    const next = others[Math.floor(Math.random() * others.length)]!;
-    setPick(next);
-    run(FIXTURES.artifacts[next.file]!);
+/** Five headline results, each with a raw file that ships with the page. */
+const FLAGSHIP = [
+  { receipt: "opt-hf-gpu", label: `H200 training, ${x("opt-hf-gpu", 2)} faster` },
+  { receipt: "hast-v11", label: `C++ data prep, ${x("hast-v11", 1)} faster` },
+  { receipt: "np-held-pass", label: `Nemotron 30B, ${share("np-held-pass")} repaired` },
+  { receipt: "cp-held-pass", label: `Gemma 26B, ${share("cp-held-pass")} repaired` },
+  {
+    receipt: "nft-meta-composite",
+    label: `Muse Glimmer 30B, ${share("nft-meta-composite")} safe fixes`,
+  },
+].map((f) => ({ ...f, file: bundledSource(f.receipt)! }));
+
+type Pick = { receipt: string; file: string };
+
+/** Pick a result and this browser hashes its raw file. The last verdict stays up while the next one is computed. */
+export function ProofVerifier() {
+  const [shown, setShown] = useState<{ pick: Pick; check: Check } | null>(null);
+  const latest = useRef(0);
+
+  const verify = async (pick: Pick) => {
+    const turn = ++latest.current;
+    let check: Check;
+    try {
+      check = { phase: "done", verdict: await verifyArtifact(FIXTURES.artifacts[pick.file]!) };
+    } catch (error) {
+      check = { phase: "failed", reason: error instanceof Error ? error.message : String(error) };
+    }
+    // A slower earlier fetch must not overwrite the result of a later click.
+    if (turn === latest.current) setShown({ pick, check });
+  };
+  const random = () => {
+    const others = AUDITABLE.filter((a) => a.file !== shown?.pick.file);
+    verify(others[Math.floor(Math.random() * others.length)]!);
   };
 
   return (
-    <div className="mt-8 max-w-2xl" data-tool="audit">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <ActionButton onClick={audit} disabled={check.phase === "running"}>
-          Audit a random receipt
-        </ActionButton>
-        <p className="text-sm text-quiet">
-          Your browser hashes one of {Object.keys(FIXTURES.artifacts).length} raw result files and
-          compares the SHA-256.
-        </p>
+    <section aria-labelledby="verify-h" data-tool="verifier" className="panel p-5 sm:p-6">
+      <h2 id="verify-h" className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+        Check a result yourself
+      </h2>
+      <p className="mt-1 max-w-[52ch] text-sm leading-relaxed text-quiet">
+        Pick one. Your browser downloads the raw result file, hashes it, and compares it with the
+        SHA-256 we recorded.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {FLAGSHIP.map((f) => (
+          <button
+            key={f.receipt}
+            type="button"
+            data-pick={f.receipt}
+            aria-pressed={shown?.pick.file === f.file}
+            onClick={() => verify(f)}
+            className="pill"
+          >
+            {f.label}
+          </button>
+        ))}
+        <button type="button" data-pick="random" onClick={random} className="pill border-dashed">
+          Random receipt
+        </button>
       </div>
-      {pick && (
-        <>
-          <CheckResult
-            file={pick.file}
-            artifact={FIXTURES.artifacts[pick.file]!}
-            check={check}
-            named
-          />
-          <p className="mt-1.5 font-mono text-[11px] text-quiet">
-            receipt <Fig id={pick.receipt} text={pick.receipt} small />
+      <div className="mt-2 min-h-28" aria-live="polite">
+        {shown ? (
+          <>
+            <CheckResult
+              file={shown.pick.file}
+              artifact={FIXTURES.artifacts[shown.pick.file]!}
+              check={shown.check}
+              named
+            />
+            <p className="mt-2 font-mono text-[11px] text-quiet">
+              receipt <Fig id={shown.pick.receipt} text={shown.pick.receipt} small />
+            </p>
+          </>
+        ) : (
+          <p className="pt-3 font-mono text-[11px] leading-relaxed text-quiet">
+            {Object.keys(FIXTURES.artifacts).length} raw result files ship with this page. Nothing
+            is sent anywhere: the hash is computed on your device.
           </p>
-        </>
-      )}
-    </div>
+        )}
+      </div>
+    </section>
   );
 }

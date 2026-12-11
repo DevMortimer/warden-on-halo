@@ -9,7 +9,7 @@ afterEach(cleanup);
 /** Top-level ISO BMFF box types in file order. */
 function topBoxes(file: Buffer): string[] {
   const types: string[] = [];
-  for (let at = 0; at < file.length; ) {
+  for (let at = 0; at < file.length;) {
     let size = file.readUInt32BE(at);
     types.push(file.toString("latin1", at + 4, at + 8));
     if (size === 1) size = Number(file.readBigUInt64BE(at + 8));
@@ -31,13 +31,19 @@ describe("Visual explainer", () => {
     expect(video).toHaveAttribute("playsinline");
     expect(video).toHaveAttribute("width", "1920");
     expect(video).toHaveAttribute("height", "1080");
-    expect(screen.getByText("VISUAL EXPLAINER / 76 SECONDS")).toBeInTheDocument();
-    expect(screen.getByText(/Three acts: H200 speed under full recompute, Turn 6 unit test tampering caught in 345 ms/)).toBeInTheDocument();
+    expect(screen.getByText("Visual explainer / 76 seconds")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Three parts: faster training on an H200 .* editing its own unit tests in 345 ms/,
+      ),
+    ).toBeInTheDocument();
   });
 
-  it("is the first section of the index page", () => {
+  it("sits beside the repair demo on the second screen of the overview", () => {
     const page = readFileSync("src/routes/index.tsx", "utf8");
-    expect(page).toMatch(/<main id="main">\s*<TrailerFilm \/>/);
+    expect(page).toMatch(
+      /data-screen="2"[\s\S]*<RepairDemo \/>\s*<TrailerFilm \/>[\s\S]*data-screen="3"/,
+    );
   });
 
   it("serves a faststart MP4 under 23 MB, so it syncs without LFS and starts before it downloads", () => {

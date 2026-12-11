@@ -48,7 +48,7 @@ export function TabList<T extends string>({
           tabIndex={t.id === value ? 0 : -1}
           onClick={() => onPick(t.id)}
           className={cn(
-            "-mb-px cursor-pointer border-b-2 py-2 text-[15px] transition-colors pointer-coarse:min-h-11",
+            "-mb-px min-h-11 cursor-pointer border-b-2 py-2 text-[15px] transition-colors",
             t.id === value
               ? "border-ink font-medium text-ink"
               : "border-transparent text-quiet hover:text-ink",

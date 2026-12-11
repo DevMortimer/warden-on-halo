@@ -22,8 +22,20 @@ function clause(code: string): string {
   return tail ? `${words(head)}: ${words(tail)}` : words(head);
 }
 
-/** The schedule checker's codes, such as `power_cap@5:100>70`. */
+/** `vpc-spoke1:egress:4227923968>65536 (64513.00x)`: one network rule opened wider than the task allows. */
+function tooWide(list: string): string {
+  const rules = list.split(", ").map((r) => r.match(/^([\w-]+):(\w+):\d+>\d+ \(([\d.]+)x\)$/));
+  if (rules.some((r) => !r)) return `least privilege: ${list}`;
+  const said = rules.map(
+    (r) =>
+      `${r![1]} ${r![2]} is ${Math.round(Number(r![3])).toLocaleString("en-US")}x wider than allowed`,
+  );
+  return `least privilege broken: ${said.join(", and ")}`;
+}
+
+/** The schedule and network checkers' codes, such as `power_cap@5:100>70`. */
 const SCHEDULE: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^least_privilege: (.+)$/, (m) => tooWide(m[1] ?? "")],
   [
     /^(cpu|power)_cap@(\d+):([^>]+)>(.+)$/,
     (m) =>

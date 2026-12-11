@@ -85,6 +85,9 @@
   --hairline: rgba(22, 38, 54, 0.1);
   --rule: rgba(22, 38, 54, 0.14);
 
+  /* Height of the fixed site bar: two rows on a phone, one from 768px. */
+  --bar: 6.25rem;
+
   --background: var(--alabaster);
   --foreground: var(--ink);
   --card: var(--alabaster);
@@ -119,6 +122,12 @@
   --sidebar-ring: var(--cerulean);
 }
 
+@media (min-width: 48rem) {
+  :root {
+    --bar: 3.5rem;
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -126,7 +135,7 @@
 
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 3.5rem;
+    scroll-padding-top: calc(var(--bar) + 0.75rem);
   }
 
   body {
@@ -266,21 +275,6 @@
   }
 }
 
-@utility link-strip {
-  overflow-x: auto;
-  scrollbar-width: none;
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 0.625rem,
-    #000 calc(100% - 1.25rem),
-    transparent
-  );
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
 @utility read-progress {
   position: absolute;
   inset-inline: 0;
@@ -304,6 +298,60 @@
   transition: text-decoration-color 200ms var(--ease-drift);
   &:hover {
     text-decoration-color: var(--cerulean);
+  }
+}
+
+/* A product card: sunlit paper inside one sharp rule, lifted by a soft shadow of the ink. */
+@utility panel {
+  border: 1px solid var(--rule);
+  border-radius: calc(var(--radius) + 2px);
+  background-color: var(--glow);
+  box-shadow:
+    0 1px 0 rgba(22, 38, 54, 0.03),
+    0 18px 40px -30px rgba(22, 38, 54, 0.4);
+}
+
+/* A choice in a row of choices. Pressed or selected, it fills with ink. */
+@utility pill {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  background-color: var(--glow);
+  padding: 0 1rem;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ease-drift),
+    border-color 200ms var(--ease-drift),
+    color 200ms var(--ease-drift);
+  &:hover {
+    border-color: var(--ink);
+  }
+  &[aria-pressed="true"],
+  &[aria-current="true"] {
+    border-color: var(--ink);
+    background-color: var(--ink);
+    color: var(--glow);
+  }
+}
+
+/* A small mark keeps a 44px target: the hit area grows, the mark does not. */
+@utility hit {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 2.75rem;
+    transform: translateY(-50%);
   }
 }
 

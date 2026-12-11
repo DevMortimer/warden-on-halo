@@ -142,7 +142,7 @@ function SideBySide({ onStep }: { onStep: (key: string) => void }) {
             {`${step.text} ->`}
           </button>
         )}
-        <a href="#note-023" className="quiet-link py-1">
+        <a href="/notes#note-023" className="quiet-link py-1">
           {"Read note 023 ->"}
         </a>
       </p>
@@ -192,7 +192,7 @@ function Retention() {
             fine-tune moved the model back toward its base, and its answers did not follow. Flagged
             as severe is a strict rule: {flagged.declines_first} of the {flagged.all} answers it
             flagged before the checks start by declining.{" "}
-            <a href="#note-022" className="quiet-link">
+            <a href="/notes#note-022" className="quiet-link">
               {"Read note 022 ->"}
             </a>
           </p>

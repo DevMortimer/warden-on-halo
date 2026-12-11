@@ -1,35 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useScrollSpy } from "@/hooks/use-scroll-spy";
-import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState } from "react";
+import { FIELD_NOTES, WRITINGS_URL } from "@/data/field-notes";
 
-export interface BarLink {
-  label: string;
-  href?: string;
-  to?: "/" | "/workbench";
-}
+const TAB =
+  "flex h-full items-center border-b-2 border-transparent px-1 text-[13px] font-medium whitespace-nowrap text-quiet transition-colors hover:text-ink data-[status=active]:border-cerulean data-[status=active]:text-ink sm:text-sm md:px-3";
 
-const LINK =
-  "flex h-full shrink-0 items-center px-2.5 decoration-cerulean decoration-2 underline-offset-[7px] transition-colors hover:text-cerulean";
-
-export function SiteBar({
-  brand,
-  label,
-  links,
-  running = {},
-}: {
-  brand: ReactNode;
-  label: string;
-  links: BarLink[];
-  running?: Record<string, string>;
-}) {
+/** The three pages of the site, on every page. */
+export function SiteBar() {
   const sentinel = useRef<HTMLDivElement>(null);
-  const strip = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
-  const sections = links.flatMap((l) => (l.href?.startsWith("#") ? [l.href.slice(1)] : []));
-  const active = useScrollSpy([...sections, ...Object.keys(running)].join(" "));
-  const current = active.filter((id) => sections.includes(id)).at(-1);
-  const head = active.map((id) => running[id]).find(Boolean);
 
   useEffect(() => {
     if (!sentinel.current || !("IntersectionObserver" in window)) return;
@@ -37,16 +16,6 @@ export function SiteBar({
     observer.observe(sentinel.current);
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    const nav = strip.current;
-    const link = nav?.querySelector<HTMLElement>("[aria-current]");
-    if (!nav || !link) return;
-    const hidden =
-      link.offsetLeft < nav.scrollLeft ||
-      link.offsetLeft + link.offsetWidth > nav.scrollLeft + nav.clientWidth;
-    if (hidden) nav.scrollLeft = link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2;
-  }, [current]);
 
   return (
     <>
@@ -65,40 +34,32 @@ export function SiteBar({
         data-scrolled={scrolled}
         className="fixed inset-x-0 top-0 z-30 border-b border-transparent transition-colors duration-300 data-[scrolled=true]:border-hairline data-[scrolled=true]:bg-background"
       >
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-x-4 pl-5 sm:pl-10">
-          <div className="flex min-w-0 shrink-0 items-baseline gap-x-4 lg:shrink">
-            {brand}
-            {head && (
-              <p
-                aria-hidden="true"
-                data-running-head
-                className="label-mono hidden truncate lg:block"
-              >
-                {head}
-              </p>
-            )}
-          </div>
-          <nav
-            ref={strip}
-            aria-label={label}
-            className="link-strip relative ml-auto flex h-full min-w-0 pr-5 font-mono text-xs text-ink sm:pr-10"
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center px-5 sm:px-10 md:h-14 md:flex-nowrap md:gap-x-6">
+          <Link
+            to="/"
+            className="flex h-14 shrink-0 items-center text-[15px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink"
           >
-            {links.map((l) =>
-              l.to ? (
-                <Link key={l.label} to={l.to} className={LINK}>
-                  {l.label}
-                </Link>
-              ) : (
-                <a
-                  key={l.label}
-                  href={l.href}
-                  aria-current={l.href === `#${current}` ? "location" : undefined}
-                  className={cn(LINK, l.href === `#${current}` && "underline")}
-                >
-                  {l.label}
-                </a>
-              ),
-            )}
+            Field Notes on Halo
+          </Link>
+          <a
+            href={WRITINGS_URL}
+            className="ml-auto flex h-11 items-center font-mono text-xs text-quiet transition-colors hover:text-cerulean md:order-3 md:ml-0"
+          >
+            Writings
+          </a>
+          <nav
+            aria-label="Primary"
+            className="flex h-11 w-full justify-between md:order-2 md:ml-auto md:h-14 md:w-auto md:justify-start md:gap-x-2"
+          >
+            <Link to="/" activeOptions={{ exact: true }} className={TAB}>
+              Overview
+            </Link>
+            <Link to="/workbench" className={TAB}>
+              Interactive Lab
+            </Link>
+            <Link to="/notes" className={TAB}>
+              {FIELD_NOTES.length} Studies & Proofs
+            </Link>
           </nav>
         </div>
         <span aria-hidden="true" className="read-progress" />

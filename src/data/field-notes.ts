@@ -4762,7 +4762,7 @@ function judgeNote(): FieldNote {
 }
 
 export const SPECIAL_ID = "special-token-audit";
-const CANARY_ID = "split-literal-canary";
+export const CANARY_ID = "split-literal-canary";
 
 interface SpecialRaw {
   tokens: {

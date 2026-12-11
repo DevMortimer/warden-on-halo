@@ -1,45 +1,22 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { FamilyInspector } from "@/components/FamilyInspector";
-import { FieldNote } from "@/components/FieldNote";
-import { Fig } from "@/components/Fig";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { LiminalArt } from "@/components/LiminalArt";
-import { NoteIndex } from "@/components/NoteIndex";
-import { PolicyGuard } from "@/components/PolicyGuard";
-import { ReplayInspector } from "@/components/ReplayInspector";
+import { RepairDemo } from "@/components/RepairDemo";
 import { Scorecard } from "@/components/Scorecard";
-import { AuditBar } from "@/components/Sha256Check";
-import { SiteBar, type BarLink } from "@/components/SiteBar";
-import { StockVsOurs } from "@/components/StockVsOurs";
-import { TraceScrubber } from "@/components/TraceScrubber";
+import { ProofVerifier } from "@/components/Sha256Check";
+import { SiteBar } from "@/components/SiteBar";
+import { SiteFooter } from "@/components/SiteFooter";
 import { TrackBoard } from "@/components/TrackBoard";
 import { TrailerFilm } from "@/components/TrailerFilm";
-import { CANARY, FIELD_NOTES, SPECIAL, WRITINGS_URL } from "@/data/field-notes";
-import { FIXTURES } from "@/data/fixtures";
+import { WhatFailed } from "@/components/WhatFailed";
+import { FIXTURES, RECEIPT_COUNT } from "@/data/fixtures";
 import { useParallax } from "@/hooks/use-parallax";
+import { movedAnchor } from "@/lib/legacy-links";
 
-const NEWEST = FIELD_NOTES[FIELD_NOTES.length - 1]!;
-const [EARLIER, , SPELLED] = CANARY.arms;
-const DEAD = SPECIAL.tokens.filter((t) => t.kind === "dead_key_sink").length;
-const SEARCHES = (FIXTURES.receipts["orthogonal-retention"]!.raw as { search: { all: number } })
-  .search.all;
-const LINKS: BarLink[] = [
-  { label: "Film", href: "#film" },
-  { label: "Entries", href: "#entries" },
-  { label: "Replay", href: "#replay" },
-  { label: "Trace", href: "#trace" },
-  { label: "Results", href: "#results" },
-  { label: "Notes", href: "#notes" },
-  { label: "Guard", href: "#guard" },
-  { label: "Families", href: "#families" },
-  { label: "Workbench", to: "/workbench" },
-  { label: "Writings", href: WRITINGS_URL },
-];
-const RUNNING = Object.fromEntries(
-  FIELD_NOTES.map((note) => [`note-${note.no}`, `Note ${note.no} / ${note.tag}`]),
-);
+const SKILLS = FIXTURES.trained_tracks.length;
+const TRACKS = SKILLS + FIXTURES.opt_tracks.length;
 const TITLE = "Field Notes on Halo - Ryan Joshua Z. Gapac";
-const DESCRIPTION =
-  "Twenty-five empirical discoveries on AI memory, reading speed, and honesty under pressure.";
+const DESCRIPTION = `All ${TRACKS} Halo tracks entered: seven open models taught a repair skill, seven made faster to train, and every number tied to a result file you can hash in your browser.`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -50,107 +27,82 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: DESCRIPTION },
     ],
   }),
-  component: FieldNotesPage,
+  component: OverviewPage,
 });
 
-function FieldNotesPage() {
+function OverviewPage() {
   useParallax();
+  const navigate = useNavigate();
+
+  // Links shared while the site was one page, such as /#note-025, still land on their study or tool.
+  useEffect(() => {
+    const follow = () => {
+      const moved = movedAnchor(window.location.hash);
+      if (moved) navigate({ ...moved, replace: true });
+    };
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, [navigate]);
 
   return (
     <div className="min-h-screen">
-      <SiteBar
-        label="Primary"
-        links={LINKS}
-        running={RUNNING}
-        brand={
-          <Link
-            to="/"
-            onClick={(event) => {
-              if (window.location.hash) return;
-              event.preventDefault();
-              window.scrollTo({ top: 0 });
-            }}
-            className="shrink-0 whitespace-nowrap text-[15px] font-semibold tracking-[-0.01em] text-ink"
-          >
-            Field Notes on Halo
-          </Link>
-        }
-      />
-      <section className="sky relative flex min-h-[90vh] flex-col overflow-hidden pt-24">
-        <div className="sky-glow" aria-hidden="true" />
-        {/* 17vh of drift over the hero's passage is about 0.18x the scroll speed. The hero starts
-            above the viewport's centre, so its picture only drifts down. */}
-        <LiminalArt
-          name="hero-horizon"
-          className="inset-x-0 top-0 h-[60%] opacity-70 [--drift-below:3vh] [--drift:17vh] md:inset-y-0 md:left-auto md:h-auto md:w-[62%] md:opacity-100"
-        />
-        <div className="rise relative mx-auto mt-auto w-full max-w-6xl px-5 pb-16 sm:px-10 sm:pb-20">
-          <p className="label-mono">FIELD OBSERVATORY LOG / RYAN JOSHUA Z. GAPAC</p>
-          <h1 className="mt-5 text-[clamp(2.5rem,5.2vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-ink">
-            Field Notes on Halo
-          </h1>
-          <p className="mt-6 max-w-[54ch] text-lg leading-[1.6] text-quiet sm:text-xl">
-            Twenty-five surprising things we measured while pushing open AI models past their usual
-            limits of memory, speed, and honesty.
-          </p>
-          <p className="mt-4 font-mono text-xs">
-            <a
-              href={`#note-${NEWEST.no}`}
-              className="py-1 text-ink underline decoration-rule underline-offset-4 hover:text-cerulean"
-            >
-              {`New, note ${NEWEST.no}: ${DEAD} of Qwen3's ${SPECIAL.tokens.length} special tokens share one untrained direction, and spelling them as text cut a fine-tune's tag slips from ${EARLIER!.leaks} of ${CANARY.thinking} to ${SPELLED!.leaks} ->`}
-            </a>
-          </p>
-          <Scorecard />
-          <AuditBar />
-        </div>
-      </section>
-
+      <SiteBar />
       <main id="main">
-        <TrailerFilm />
-        <TrackBoard />
-        <ReplayInspector />
-        <TraceScrubber />
-        <StockVsOurs />
-        <div id="notes">
-          <NoteIndex notes={FIELD_NOTES} />
-          {FIELD_NOTES.map((note) => (
-            <FieldNote key={note.no} note={note} />
-          ))}
-        </div>
-        <PolicyGuard />
-        <FamilyInspector />
-      </main>
-
-      <footer className="horizon">
-        <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-8 px-5 py-16 text-[13px] leading-relaxed text-quiet sm:px-10 md:grid-cols-2">
-          <p>
-            <span className="text-ink">Field Notes on Halo</span> by Ryan Joshua Z. Gapac (
-            <span className="font-mono text-xs">@DevMortimer</span>). Built on{" "}
-            <a href="https://github.com/whitecircle/halo" className="quiet-link">
-              whitecircle/halo
-            </a>{" "}
-            (v1.3.0). Every figure on this page is tied to a SHA-256-verified run log; open the{" "}
-            <Link to="/workbench" className="quiet-link">
-              Interactive Workbench
-            </Link>{" "}
-            to inspect raw runs, test prompts side by side, or generate Halo training configs.
-          </p>
-          <div>
-            <h2 className="label-mono">Platforms used</h2>
-            <p className="mt-2">
-              Team lead: @DevMortimer. Platforms used across these experiments: Modal and Hugging
-              Face (GPU training, evaluation, and artifact hosting), White Circle (live policy and
-              reward-hack scoring), Baseten, Nebius Token Factory, and OpenRouter (cross-family
-              model baselines and rollouts), Tavily (live web search for the published rule behind
-              each fine-tuning task,{" "}
-              <Fig id="orthogonal-retention" small text={`${SEARCHES} searches`} />, all answered),
-              Firecrawl (specification corpus extraction), and Lovable (interactive web archive
-              synced via DevMortimer/warden-on-halo).
+        <section
+          aria-labelledby="hero-h"
+          data-screen="1"
+          className="sky relative overflow-hidden pt-[var(--bar)]"
+        >
+          <div className="sky-glow" aria-hidden="true" />
+          <LiminalArt
+            name="hero-horizon"
+            className="inset-x-0 top-0 h-[46%] opacity-60 [--drift-below:3vh] [--drift:12vh] md:inset-y-0 md:left-auto md:h-auto md:w-[62%] md:opacity-90"
+          />
+          <div className="rise relative mx-auto max-w-6xl px-5 pb-12 pt-8 sm:px-10 md:pb-14 md:pt-9">
+            <p className="label-mono">Built on whitecircle/halo by Ryan Joshua Z. Gapac</p>
+            <h1
+              id="hero-h"
+              className="mt-5 max-w-[19ch] text-[clamp(2.125rem,3.9vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.03em] text-balance text-ink"
+            >
+              All {TRACKS} Halo tracks entered. Every result is one click from its proof.
+            </h1>
+            <p className="mt-5 max-w-[58ch] text-lg leading-[1.55] text-quiet">
+              {SKILLS} open AI models each learned one repair skill and now solve more tasks they
+              never saw. Training runs faster than stock Halo for all {SKILLS} model families.
+              Behind the numbers are {RECEIPT_COUNT} receipts, and your browser can check them.
             </p>
+            <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-6">
+              <ProofVerifier />
+              <Scorecard />
+            </div>
           </div>
+        </section>
+
+        <section id="see-it-work" aria-labelledby="work-h" data-screen="2" className="horizon">
+          <div className="mx-auto max-w-6xl px-5 py-12 sm:px-10 md:py-14">
+            <h2
+              id="work-h"
+              className="text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-ink"
+            >
+              See it work.
+            </h2>
+            <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-quiet">
+              Real recorded tasks, not mock-ups. The same exact checker grades both answers.
+            </p>
+            <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
+              <RepairDemo />
+              <TrailerFilm />
+            </div>
+          </div>
+        </section>
+
+        <div data-screen="3">
+          <TrackBoard />
+          <WhatFailed />
         </div>
-      </footer>
+      </main>
+      <SiteFooter full />
     </div>
   );
 }

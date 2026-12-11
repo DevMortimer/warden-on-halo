@@ -15,7 +15,7 @@ import { VerifyButton } from "./Sha256Check";
 const COLUMNS = "mx-auto grid max-w-6xl gap-x-12 px-5 sm:px-10 md:grid-cols-[9rem_minmax(0,1fr)]";
 
 const FOLD =
-  "inline-flex cursor-pointer items-center rounded-sm border border-input px-3.5 py-2 font-mono text-xs text-ink transition-colors hover:border-ink pointer-coarse:min-h-11";
+  "inline-flex cursor-pointer items-center rounded-sm border border-input px-3.5 py-2 font-mono text-xs text-ink transition-colors hover:border-ink min-h-11";
 
 function Row({ row }: { row: NoteRow }) {
   return (
@@ -62,8 +62,10 @@ function Timeline({ moments }: { moments: NoteMoment[] }) {
   );
 }
 
-export function FieldNote({ note }: { note: Note }) {
-  const [open, setOpen] = useState(false);
+/** `reader` is the study alone in the reader's column: unfolded, with no page gutters of its own. */
+export function FieldNote({ note, reader = false }: { note: Note; reader?: boolean }) {
+  const [open, setOpen] = useState(reader);
+  const columns = cn(COLUMNS, reader && "px-0 sm:px-0 md:grid-cols-1");
   const bodyId = useId();
   const headId = useId();
   const anchor = `note-${note.no}`;
@@ -117,7 +119,12 @@ export function FieldNote({ note }: { note: Note }) {
   ) : null;
 
   return (
-    <article id={anchor} aria-labelledby={headId} data-note={note.no} className="horizon">
+    <article
+      id={anchor}
+      aria-labelledby={headId}
+      data-note={note.no}
+      className={cn(!reader && "horizon")}
+    >
       {/* The plate stays behind the head only, so the unfolded figures always sit on clean paper.
           On a phone it also stops short of the label row above and the link below: only slate
           ink is dark enough to sit on it. */}
@@ -125,10 +132,13 @@ export function FieldNote({ note }: { note: Note }) {
         <LiminalArt
           lazy
           name={anchor}
-          className="inset-x-0 bottom-24 top-36 opacity-[0.18] [--drift:24px] md:inset-y-0 md:left-auto md:w-[62%] md:opacity-30"
+          className={cn(
+            "inset-x-0 opacity-[0.18] [--drift:24px] md:inset-y-0 md:left-auto md:w-[62%] md:opacity-30",
+            reader ? "bottom-10 top-10" : "bottom-24 top-36",
+          )}
         />
-        <div className={cn(COLUMNS, "relative gap-y-6 pb-8 pt-32 md:pt-44")}>
-          <dl className="label-mono flex gap-x-6 md:block md:space-y-1">
+        <div className={cn(columns, "relative gap-y-6 pb-8", reader ? "pt-2" : "pt-32 md:pt-44")}>
+          <dl className={cn("label-mono flex gap-x-6", !reader && "md:block md:space-y-1")}>
             <dt className="sr-only">Note</dt>
             <dd className="text-ink">{note.no}</dd>
             <dt className="sr-only">Date</dt>
@@ -151,16 +161,21 @@ export function FieldNote({ note }: { note: Note }) {
 
       {/* The first read comes right after the headline, before any paragraph, and under the plate: on clean paper like every other figure. */}
       {first && (
-        <div className={cn(COLUMNS, "pb-8")}>
-          <div className="min-w-0 md:col-start-2">
+        <div className={cn(columns, "pb-8")}>
+          <div className={cn("min-w-0", !reader && "md:col-start-2")}>
             {first}
             <div className="mt-4">{words}</div>
           </div>
         </div>
       )}
 
-      <div className={cn(COLUMNS, "pb-24 md:pb-36")}>
-        <div id={bodyId} className="unfold min-w-0 md:col-start-2" data-open={open} inert={!open}>
+      <div className={cn(columns, reader ? "pb-4" : "pb-24 md:pb-36")}>
+        <div
+          id={bodyId}
+          className={cn("unfold min-w-0", !reader && "md:col-start-2")}
+          data-open={open}
+          inert={!open}
+        >
           <div>
             <div className="horizon max-w-3xl pt-8">
               <p className="label-mono">In plain English</p>
