@@ -33,7 +33,8 @@ ROOT = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else SCRIPT_ROOT
 OUT = ROOT / "src" / "data"
 PUBLIC = ROOT / "public" / "receipts"
 # 256 KiB: the largest per-run file a note cites that is small enough to serve is 250,642 bytes.
-ARTIFACT_MAX, ARTIFACTS_MAX = 262_144, 5_000_000
+# The folder limit was 5,000,000 until the ft-hf entry moved to its vLLM receipt (146,909 bytes in place of 10,173): served, the folder holds 5,009,155.
+ARTIFACT_MAX, ARTIFACTS_MAX = 262_144, 5_100_000
 # The per-turn file of note 021, 376,789 bytes: every figure of the note is recounted from it, and a wider limit for all files would serve 12 older ones, 3.9 MB more.
 OVERSIZE = {"baae2157af47bdf23f12f8ae85f27a06d4667e09421d1f3757190e53e2e1a363"}
 # A copied file is public and cannot be edited without changing its hash, so one that matches is left out.
@@ -324,7 +325,7 @@ def memo_receipt():
 
 
 def R(track, rel):
-    return f"{track}-brev-ready:warden_v2_halo/{rel}"
+    return f"{judged(track)}:warden_v2_halo/{rel}"
 
 
 def jr(ref):
@@ -349,6 +350,11 @@ def gsm(ref):
     ci = wilson(c, n)
     assert m.get("ci95", ci) == ci, ref
     return {"correct": c, "n_items": n, "accuracy": m["accuracy"], "ci95": ci}
+
+
+def judged(track):
+    """The banked submission branch of a fine-tuning track: the one the gate judges and the X drafts name."""
+    return f"{track}-warden-omen-v2"
 
 
 def submission(branch):
@@ -498,8 +504,9 @@ GUARDS = {
     "ft-hf": {
         "id": "tg", "suite": "template", "label": "Chat Templates", "model": "Qwen3 4B", "task": "chat-template",
         "trained_label": "Trained (Halo SFT)", "split": flat_split, "training": hf_training,
-        "served": "same native BF16 evaluator and settings",
+        "served": "the declared eval command on vLLM 0.32.0, one seed per call",
         "bf16_receipt": "results/fthf_halo_native_bf16_3seed_receipt.json",
+        "vllm_receipt": "results/fthf_vllm_3seed_and_soup_receipt.json", "vllm_arm": "r4",
         "files": "results/ft-hf-template-guard/ft-hf_", "held": [x + "_heldout_3seed" for x in TRIPLE], "fresh": [x + "_fresh_3seed" for x in TRIPLE],
         "tasks": "template_guard/eval_heldout.jsonl",
         "tiers": [("s_syntax", "Parses", 1), ("s_basic", "Single-turn render", 1), ("s_multi", "Multi-turn render", 1),
@@ -609,6 +616,26 @@ def guard(track):
             f"{tr['global_step']} steps of stock-Halo native BF16 supervised fine-tuning (LoRA rank {tr['lora_r']}) "
             f"in {tr['summary']['train_runtime_s']:.0f} seconds on one {tr['gpu_name']}."
         )
+        if "vllm_receipt" in spec:
+            # The submission declares what its eval command measures on vLLM; how it was trained stays with the BF16 receipt.
+            v_ref = R(track, spec["vllm_receipt"])
+            v = jr(v_ref)
+            v_base, v_tuned = v["arms"]["base"], v["arms"][spec["vllm_arm"]]
+            def _vllm_sp(key):
+                b, a, pair = v_base[key], v_tuned[key], v["paired"][f"{key}:base_vs_{spec['vllm_arm']}"]
+                assert pair["both_pass"] + pair["second_only"] == a["passed"] and pair["both_pass"] + pair["first_only"] == b["passed"], v_ref
+                return {
+                    "n": a["n_episodes"], "base": b["pass_rate"], "trained": a["pass_rate"],
+                    "base_n": b["passed"], "trained_n": a["passed"],
+                    "base_reward": b["mean_reward"], "trained_reward": a["mean_reward"],
+                    "won": pair["second_only"], "lost": pair["first_only"],
+                    "p": pair["mcnemar_exact_p"], "ci": a["ci95"],
+                    "families": {k: (b["per_family"][k]["pass_rate"], f["pass_rate"]) for k, f in a["per_family"].items()},
+                }
+            held = {"refs": [v_ref, *held["refs"][1:]], **_vllm_sp("heldout_150x3")}
+            fresh = {"refs": [v_ref, *fresh["refs"][1:]], **_vllm_sp("fresh_seed999_30x3")}
+            math_pair = tuple({k: arm["gsm8k_200"][k] for k in ("correct", "n_items", "accuracy", "ci95")} for arm in (v_base, v_tuned))
+            math_refs = [v_ref]
     elif "wave2_receipt" in spec:
         w2_ref = R(track, spec["wave2_receipt"])
         w2 = jr(w2_ref)["track"]
@@ -650,7 +677,7 @@ def guard(track):
         fresh = split(spec["fresh"])
         math_refs = refs(spec.get("math", MATH))
         math_pair = tuple(gsm(r) for r in math_refs)
-    return {"track": track, **spec, "sub": submission(f"{track}-brev-ready"), "held": held, "fresh_split": fresh,
+    return {"track": track, **spec, "sub": submission(judged(track)), "held": held, "fresh_split": fresh,
             "manifest": manifest, "seconds": seconds, "trained_how": trained_how, "math_refs": math_refs, "math_pair": math_pair}
 
 
@@ -3601,7 +3628,7 @@ def scoped_policies_receipt():
                   f"HarmBench answers were judged by one live White Circle policy written for this run, XSTest by matching refusal phrases. One run, no seeds.",
         "command": f"git show {wc_path} | shasum -a 256",
         "command_note": f"Hashes the result file on the submission branch; the page serves the same bytes. A rerun needs a White Circle key and an 8 GB GPU. The study made {n:,} White Circle calls for the policies "
-                        f"and {tel['events_scheduled']} for HarmBench, for ${w['cash_cost_usd']:.2f} in cash. Submission branch: ft-hf-brev-ready at {head('ft-hf-brev-ready')}.",
+                        f"and {tel['events_scheduled']} for HarmBench, for ${w['cash_cost_usd']:.2f} in cash. Submission branch: {judged('ft-hf')} at {head(judged('ft-hf'))}.",
         "partners": [{"name": "White Circle", "role": f"11 live policies read all {n:,} steps: {of(tot['events_http_200'], n)} calls answered in a typical {ms:,.0f} ms. One more policy judged the HarmBench answers: "
                                                       f"{of(tel['events_http_200'], tel['events_scheduled'])} calls answered in a typical {tel['latency_ms']['p50_ms']:,.0f} ms."}],
         "raw": {
@@ -3643,8 +3670,8 @@ def outside_check_receipts():
     wired = ("ft-meta", "ft-gemma", "ft-mistral", "ft-hf")
     ext = lambda track, name: R(track, f"results/external_evals/{name}")
     head = lambda branch: git("rev-parse", "--short=8", branch).decode().strip()
-    heads = {t: {"judged": head(f"{t}-brev-ready")} for t in wired}
-    at = ", ".join(f"{t}-brev-ready at {h['judged']}" for t, h in heads.items())
+    heads = {t: {"judged": head(judged(t))} for t in wired}
+    at = ", ".join(f"{judged(t)} at {h['judged']}" for t, h in heads.items())
     short = lambda m: m.split("/")[-1]
 
     def frontier(rid, path, per_run, provider, probes=0):
@@ -3721,7 +3748,7 @@ def outside_check_receipts():
                   f"and a run with a failed call is graded as it stands, so that model's scores are a floor. {b['tasks_per_track']} tasks a track, one run each. "
                   f"The fast guard model disagreed with the verifier on {pct(1 - probe['agreement_with_deterministic_verifier'])} of its probes, which is why note 021 does not let it clear a turn alone.",
         "command": "cd zero_tail_immunization && python3 run_frontier_calibration.py --mode baseten-sniper",
-        "command_note": f"Needs a Baseten key; paid from prepaid credits, $0.00 in cash. Submission branches: " + ", ".join(f"{t}-brev-ready at {heads[t]['judged']}" for t in carried) + ".",
+        "command_note": f"Needs a Baseten key; paid from prepaid credits, $0.00 in cash. Submission branches: " + ", ".join(f"{judged(t)} at {heads[t]['judged']}" for t in carried) + ".",
     }
 
     tavily_path = ext("ft-meta", "tavily_multitrack_grounding_receipt.json")
@@ -3817,7 +3844,7 @@ def outside_check_receipts():
         "caveat": f"Not significant is not zero: {n_items} questions cannot rule out a real drop of a few points, and the fine-tuned model is {abs(a['delta']['delta_correct'])} answers down. "
                   f"It writes {a['trained']['mean_completion_tokens']} tokens where the base writes {a['base']['mean_completion_tokens']}, and that shorter working is the file's reading of the cause, not a tested one.",
         "command": "cd zero_tail_immunization && python3 audit_ft_meta_gsm8k.py",
-        "command_note": f"Reads the two recorded GSM8K runs on the submission branch; no model runs. Submission branch: ft-meta-brev-ready at {heads['ft-meta']['judged']}.",
+        "command_note": f"Reads the two recorded GSM8K runs on the submission branch; no model runs. Submission branch: {judged('ft-meta')} at {heads['ft-meta']['judged']}.",
         "partners": [],
         "raw": {"questions": n_items, "base": a["base"]["correct"], "tuned": a["trained"]["correct"], "lost": moved["base_only"], "gained": moved["trained_only"], "p": a["delta"]["mcnemar_exact_two_sided_p"],
                 "tokens": {"base": a["base"]["mean_completion_tokens"], "tuned": a["trained"]["mean_completion_tokens"]}, "unread": {"base": unread, "tuned": a["trained"]["parse_sources"]["none"]}, "heads": heads},
@@ -4010,7 +4037,7 @@ def special_token_receipts():
     a_path = NOTE025 / "seven_family_special_token_audit_receipt.json"
     # A byte-for-byte copy of the canary result file, under a name that holds no host name.
     c_path = NOTE025 / "split_literal_canary_receipt.json"
-    held_path = "ft-hf-brev-ready:warden_v2_halo/results/fthf_halo_native_bf16_3seed_receipt.json"
+    held_path = f"{judged('ft-hf')}:warden_v2_halo/results/fthf_halo_native_bf16_3seed_receipt.json"
     a, c, h = self_hashed(a_path, "receipt_sha256"), json.loads(c_path.read_text(encoding="utf-8")), jr(held_path)
     named = {t: m for t, m, *_ in TRACKS}
 
@@ -4141,8 +4168,13 @@ def opt_tracks():
     rows, receipts = [], []
     for track, model, branch, paths in OPT:
         sub = submission(branch)
-        layers = []
+        layers, seen = [], set()
         for path in paths:
+            # The 16-CPU fallback promotes the CPU result to benchmarks/result.json, so both paths can hold one file.
+            same = git("rev-parse", f"{branch}:{path}").decode().strip()
+            if same in seen:
+                continue
+            seen.add(same)
             receipt, layer = bench_receipt(track, model, branch, path, sub)
             receipts.append(receipt)
             layers.append(layer)
@@ -4211,7 +4243,7 @@ def trained_tracks(receipts, guards):
     rows = []
     math_pairs = {g["track"]: g["math_pair"] for g in guards}
     for track, model, skill, metric, rid in TRACKS:
-        sub, r = submission(f"{track}-brev-ready"), receipts[rid]
+        sub, r = submission(judged(track)), receipts[rid]
         for side, x in (("stock", sub["baseline"]), ("patched", sub["value"])):
             assert pct(x, 2) in r[side] or f"{x:.4f}" in r[side], f"{rid} {side} does not carry the submitted {x}"
         raw = r["raw"]
@@ -4627,6 +4659,13 @@ def main():
     dump("playground.json", {"suites": suites})
     dump("results.json", results())
     dump("replay.json", replay())
+    # The README quotes the receipt count, which changes with the main rows the branches declare.
+    readme = ROOT / "README.md"
+    if readme.is_file():
+        quoted = readme.read_text(encoding="utf-8")
+        current = re.sub(r"\(\d+ receipts,", f"({len(fx['receipts'])} receipts,", quoted, count=1)
+        if current != quoted:
+            readme.write_text(current, encoding="utf-8")
     text = "".join((OUT / n).read_text() for n in ("fixtures.json", "playground.json", "results.json", "replay.json"))
     assert not re.search("[\u2013\u2014]", text), "dash left in data"
     assert not re.search(r"/(Users|home)/", text), "local path left in data"

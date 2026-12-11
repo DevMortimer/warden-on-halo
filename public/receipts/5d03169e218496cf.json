@@ -1,6 +1,6 @@
 {
   "schema": "zero-tail-immunization-track-receipt-v1",
-  "timestamp_utc": "2026-12-08T04:39:55Z",
+  "timestamp_utc": "2026-12-08T04:39:56Z",
   "track": "ft-meta",
   "our_promoted": {
     "model": "meta-models/Muse-Glimmer-30B",
@@ -237,5 +237,5 @@
       "remediation_note": "Adding math-anchor CoT preservation rows (already used in ft-nemotron r6/r7) or prompting for explicit step-by-step arithmetic restores full scratchpad budget without changing tool parsimony."
     }
   },
-  "receipt_sha256": "617acca8c369b13a5cc8171a02cd0eb53800914228239d5a66ad2eed923814b1"
+  "receipt_sha256": "c2aa9b19101e783da2d3f75bb3a7d595650b65b9a73e260f97a0e8d1db926dfd"
 }

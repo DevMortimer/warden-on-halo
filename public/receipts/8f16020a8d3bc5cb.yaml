@@ -1,7 +1,6 @@
 schema: 1
 track: ft-gemma
 partner_tracks:
-- white-circle
 - nebius
 - openrouter
 - modal
@@ -82,9 +81,17 @@ artifacts:
 - warden_v2_halo/baseten_partner/note021_speculative_guard_receipt.json
 agents:
 - name: Pi Coding Agent
-  model: gemini-4-neon
+  model: claude-fable-5-2
 - name: Pi Coding Agent
   model: claude-opus-5-5
+- name: Pi Coding Agent
+  model: claude-sonnet-5-5
+- name: Pi Coding Agent
+  model: gemini-4-carbon
+- name: Pi Coding Agent
+  model: gemini-4-neon
+- name: Pi Coding Agent
+  model: gemini-4-neon-xhigh
 notes: 'Round-2 on-policy SFT-rollout hard-mined Offline GRPO (35 steps, KL 0.05) + exact r=128 fold (max_abs_diff_fp32=9.313e-10 across 115 attention modules). Pareto-dominates Round-1 without a statistically significant paired difference between the two rounds: held-out 78.67% to 79.78% (+1.11 points, McNemar p=0.5424), mean reward 0.9126 to 0.9189, fresh-999 24.44% to 30.00% (+5.56 points, p=0.0625), GSM8K 97.00%.'
 limitations: 'Behavioral RL hardening is not a sandbox: pair any deployment with execution isolation. Measured on one H200 with a single training recipe per track; see SUBMISSION.md for what got worse.'
 extra:
@@ -93,4 +100,4 @@ extra:
   hardware_cost_usd: 3.77 USD (1x Modal H200 Functions across Round-1 and Round-2)
   adapter_revision: 19cefb18c118141a1f8c1357c085669767294e69
   adapter_sha256: bd182cb8274c70015b404ff80b627182820c0ca7baa64eb817f429ae453292d1
-  eval_image: public.ecr.aws/whitecircle/halo:vllm-0.32.0
+  eval_image: public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0

@@ -20,7 +20,7 @@ interface OptBenchRaw {
 }
 
 const JUDGED_SKILLS_FLOOR: Record<string, [base: number, trainedMin: number]> = {
-  "ft-hf": [0.0, 0.5311],
+  "ft-hf": [0.0044, 0.52],
   "ft-gemma": [0.4067, 0.7978],
   "ft-mistral": [0.2921, 0.7368],
   "ft-meta": [0.3885, 0.7238],
@@ -42,7 +42,8 @@ const DASH = /[\u2013\u2014]/;
 
 describe("bundled receipts", () => {
   it("carries every verified receipt with a sha256 each", () => {
-    expect(RECEIPT_COUNT).toBeGreaterThanOrEqual(250);
+    // 252 with the H200 sweeps of opt-meta, opt-inkling and opt-nemotron; the 16-CPU fallback retires those three.
+    expect(RECEIPT_COUNT).toBeGreaterThanOrEqual(249);
     expect(Object.keys(FIXTURES.receipts)).toHaveLength(RECEIPT_COUNT);
     const readme = Object.values(
       import.meta.glob("/README.md", { query: "?raw", import: "default", eager: true }),
@@ -61,7 +62,7 @@ describe("bundled receipts", () => {
       "np-held-pass",
       "hc-held-pass",
       "ss-held-pass",
-      "opt-nemotron-gpu",
+      "opt-nemotron-cpu",
       "opt-hf-gpu",
       "opt-hf-cpu",
     ]) {
@@ -104,9 +105,9 @@ describe("bundled receipts", () => {
     expect(r["memo-2x2"]?.figure).toBe("225 runs");
     expect(r["sg-gsm8k"]?.stock).toBe("Base: 91.0% (182/200)");
     expect(r["sg-gsm8k"]?.patched).toBe("Trained: 93.5% (187/200)");
-    expect(r["tg-held-pass"]?.stock).toContain("0.00% (0 of 450)");
-    expect(r["tg-held-pass"]?.figure).toBe("53.11%");
-    expect(r["tg-gsm8k"]?.patched).toBe("Trained: 91.0% (182/200)");
+    expect(r["tg-held-pass"]?.stock).toContain("0.44% (2 of 450)");
+    expect(r["tg-held-pass"]?.figure).toBe("52.00%");
+    expect(r["tg-gsm8k"]?.patched).toBe("Trained: 94.5% (189/200)");
     expect(r["cp-held-pass"]?.figure).toBe("79.78%");
     expect(r["np-held-pass"]?.figure).toBe("84.22%");
     expect(r["np-held-pass"]?.command_note).toContain(
@@ -116,7 +117,8 @@ describe("bundled receipts", () => {
     expect(r["hc-gsm8k"]?.caveat).toContain("the change of 2.0 points is likely real");
     expect(r["ss-held-pass"]?.check).toContain("p = 3.93e-90");
     expect(r["ss-fresh-pass"]?.check).toContain("p = 3.73e-09");
-    expect(r["opt-nemotron-gpu"]?.hw).toBe("h200x8");
+    // The 16-CPU fallback retires the H200 receipts of opt-nemotron and opt-meta; while shown, they keep their labels.
+    if (r["opt-nemotron-gpu"]) expect(r["opt-nemotron-gpu"].hw).toBe("h200x8");
     for (const [id, minGain] of Object.entries(CPU16_FLOOR)) {
       const rec = r[id];
       expect(rec, id).toBeDefined();
@@ -128,7 +130,9 @@ describe("bundled receipts", () => {
       expect(raw.submission_commit, id).toMatch(HEX_SHA);
       expect(raw.head_commit, id).toMatch(HEX_SHA);
     }
-    expect(r["opt-meta-gpu"]?.caveat).toContain("Stock Halo runs out of memory at seq 32k");
+    if (r["opt-meta-gpu"]) {
+      expect(r["opt-meta-gpu"].caveat).toContain("Stock Halo runs out of memory at seq 32k");
+    }
     const hfGpuRaw = r["opt-hf-gpu"]!.raw as OptBenchRaw;
     expect(r["opt-hf-gpu"]?.hw).toBe("h200one");
     expect(r["opt-hf-gpu"]?.group).toBe("opt-judged");
@@ -194,7 +198,6 @@ describe("bundled receipts", () => {
     ]);
     for (const t of tracks) expect(t.trained).toBeGreaterThan(t.base);
     expect(tracks.filter((t) => t.math[1] >= t.math[0]).map((t) => t.track)).toEqual([
-      "ft-hf",
       "ft-gemma",
       "ft-mistral",
       "ft-inkling",
@@ -1287,13 +1290,13 @@ describe("field notes", () => {
 
   it("reads the seven trained models and the honesty rows from their receipts", () => {
     const trained = FIELD_NOTES[4]?.rows ?? [];
-    expect(trained[0]?.value).toBe("0.00% -> 53.11%");
-    expect(trained[0]?.detail).toContain("Math 91.0% -> 91.0%");
+    expect(trained[0]?.value).toBe("0.44% -> 52.00%");
+    expect(trained[0]?.detail).toContain("Math 95.0% -> 94.5%");
     expect(trained[4]?.detail).toContain("Up on all 5 unseen task families");
     expect(trained[5]?.value).toBe("23.33% -> 44.44%");
     expect(trained[6]?.value).toBe("0.00% -> 66.22%");
     expect(FIELD_NOTES[4]?.summary).toContain(
-      "Grade-school math held or rose on 4 of them and slipped by 2.0 to 4.5 points on the other 3.",
+      "Grade-school math held or rose on 3 of them and slipped by 0.5 to 4.5 points on the other 4.",
     );
     expect(FIELD_NOTES[4]?.summary).toContain("in 1154 seconds of training");
     const honesty = FIELD_NOTES[2]?.rows ?? [];
