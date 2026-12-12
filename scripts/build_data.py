@@ -9,7 +9,8 @@ of every receipt's source file is recomputed and compared with the one the recei
 SIBLING_REPOS_DIR holds the checkouts that receipts outside the tournament directory name,
 and defaults to the workbench directory in the home folder. The fine-tuning submissions are
 read from their branches in the Halo fork there, so that checkout is never switched. The
-seven optimization submissions are read the same way, each from the one branch that is judged.
+seven optimization submissions are read the same way. Each entry is read from the one branch that is
+judged, as hf-release-kit/judged_branches.json in TOURNAMENT_DIR names it; the build stops when it cannot.
 OUT_DIR takes the files in place of this checkout, so a rebuild can be compared with what is committed.
 
 The source files behind those fourteen entries are also copied byte for byte into
@@ -53,6 +54,12 @@ T = Path(sys.argv[1]).resolve()
 APP = T / "showcase-app"
 SIBLINGS = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else Path.home() / "workbench"
 SUBMISSIONS = SIBLINGS / "halo-private"
+# The branch judged on each track has one home, the release kit's table; this page keeps no list of its own.
+JUDGED_TABLE = T / "hf-release-kit" / "judged_branches.json"
+try:
+    JUDGED = json.loads(JUDGED_TABLE.read_text(encoding="utf-8"))["judged"]
+except (OSError, ValueError, KeyError) as e:
+    sys.exit(f"build_data.py: cannot read the judged branch of each track from {JUDGED_TABLE}: {e!r}")
 UPSTREAM_RECEIPTS = 182
 # The day the data was last rebuilt from the sources.
 GENERATED = "2026-12-10"
@@ -353,8 +360,10 @@ def gsm(ref):
 
 
 def judged(track):
-    """The banked submission branch of a fine-tuning track: the one the gate judges and the X drafts name."""
-    return f"{track}-warden-omen-v2"
+    """The branch judged on a track, as the release kit's table names it: the one the gate checks and the public sees."""
+    if track not in JUDGED:
+        sys.exit(f"build_data.py: {JUDGED_TABLE} names no judged branch for {track}")
+    return JUDGED[track]
 
 
 def submission(branch):
@@ -761,13 +770,13 @@ def guard_receipts(g):
 
 OPT_METHOD = {"sft": "supervised fine-tuning", "grpo-offline": "offline GRPO training", "data-processing": "data preparation", "tokenization": "tokenizing"}
 OPT = [
-    ("opt-hf", "Qwen3 4B", "opt-hf-qwen3-full100-pilot", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
-    ("opt-gemma", "Gemma 4 26B", "opt-gemma-stacked", ("benchmarks/result.json",)),
-    ("opt-mistral", "Mistral Small 4", "opt-mistral-stacked", ("benchmarks/result.json",)),
-    ("opt-meta", "Muse Glimmer 30B", "opt-meta-v3-pilot", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
-    ("opt-nemotron", "Nemotron 3.5 Lightning 30B", "opt-nemotron-gpu-ssd-pilot", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
-    ("opt-gpt-oss", "gpt-oss 20B", "opt-gpt-oss-stacked", ("benchmarks/result.json",)),
-    ("opt-inkling", "Inkling 2 Mini", "opt-inkling-gpu-sft-v2", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
+    ("opt-hf", "Qwen3 4B", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
+    ("opt-gemma", "Gemma 4 26B", ("benchmarks/result.json",)),
+    ("opt-mistral", "Mistral Small 4", ("benchmarks/result.json",)),
+    ("opt-meta", "Muse Glimmer 30B", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
+    ("opt-nemotron", "Nemotron 3.5 Lightning 30B", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
+    ("opt-gpt-oss", "gpt-oss 20B", ("benchmarks/result.json",)),
+    ("opt-inkling", "Inkling 2 Mini", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
 ]
 # Follow-up GPU branches. Each is staged for a run and has no official result of its own, which opt_tracks checks.
 PILOTS = {"opt-gemma": "opt-gemma-gpu-flce-pilot",
@@ -3854,7 +3863,7 @@ def outside_check_receipts():
 
 # The seven tokenizer families of the engine, in the words the page uses for them.
 ENGINE_FAMILIES = {"qwen3": "Qwen3", "gemma4": "Gemma 4", "gpt_oss": "gpt-oss", "mistral4": "Mistral", "nemotron": "Nemotron", "meta_muse": "Muse Glimmer", "inkling2": "Inkling"}
-OPT_HF = "opt-hf-qwen3-full100-pilot"
+OPT_HF = judged("opt-hf")
 
 
 def median(values):
@@ -4166,7 +4175,8 @@ def opt_tracks():
     """One row per optimization submission: the official results of its judged branch, then what is only a pilot."""
     rev = engine_v12()
     rows, receipts = [], []
-    for track, model, branch, paths in OPT:
+    for track, model, paths in OPT:
+        branch = judged(track)
         sub = submission(branch)
         layers, seen = [], set()
         for path in paths:
