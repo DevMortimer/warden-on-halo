@@ -783,14 +783,25 @@ PILOTS = {"opt-gemma": "opt-gemma-gpu-flce-pilot",
           "opt-mistral": "opt-mistral-gpu-pilot", "opt-gpt-oss": "opt-gpt-oss-gpu-sinks-pilot"}
 
 
+MAIN_RESULT = "benchmarks/result.json"
+# A judged branch keeps the 3-repeat sweep its main result replaced as benchmarks/earlier_main_result_<head>.json.
+EARLIER_RESULT = re.compile(r"benchmarks/earlier_main_result_[0-9a-f]{12}\.json")
+ONE_REPEAT = "one repeat per side, accepted for speed tracks and counted towards the final under the organizers' Dec 11 ruling, with no noise margin"
+
+
 def bench_receipt(track, model, branch, path, sub):
     """One compare.py result of a judged optimization branch, and the words that name it in a table.
 
-    compare.py gives a sweep at 1 repeat per side no verdict and no gain, so that one is a pilot and its gain is worked out here."""
+    compare.py gives a sweep at 1 repeat per side no verdict and no gain, so its gain is worked out here. Such a sweep is
+    the entry's judged result when it is the branch's main result, which the Dec 11 ruling allows on speed tracks, and a
+    pilot otherwise. A kept earlier main result is shown as the earlier measurement of an older head."""
     ref = f"{branch}:{path}"
     d = jr(ref)
     v, pts, gpus = d["verdict"], d["points"], d["world_size"]
     preview = v.get("preview", False)
+    earlier = bool(EARLIER_RESULT.fullmatch(path))
+    main_preview = path == MAIN_RESULT and preview
+    assert not (earlier and preview), ref
     assert d["points_complete"], ref
     assert gpus in (None, 1, 8) and (not gpus or d["gpu_name"] == "NVIDIA H200"), ref
     both = [p for p in pts if p["base_fits"] and p["head_fits"]]
@@ -800,6 +811,7 @@ def bench_receipt(track, model, branch, path, sub):
         assert len(v["failed"]) == 1 and v["failed"][0].startswith("PREVIEW at 1 repeat per side, never a judged result"), ref
         assert all(c["pass"] for p in both for c in p["checks"].values()), ref
         gain = math.prod(p["speedup"] for p in both) ** (1 / len(both))
+        assert not main_preview or round(gain, 4) == round(v["preview_raw_gain"], 4), ref
     else:
         assert v["pass"] and not v["failed"], ref
         gain = v["gain"]
@@ -825,14 +837,17 @@ def bench_receipt(track, model, branch, path, sub):
     caveat.append(f"One sweep on one machine type, {d['repeats']} repeat{'s' * (d['repeats'] > 1)} per side.")
     passed = ", ".join(k for k, c in both[0]["checks"].items() if c.get("pass"))
     receipt = {
-        "id": f"{track}-{kind}" + "-preview" * preview,
+        "id": f"{track}-{kind}" + "-preview" * (preview and not main_preview) + "-earlier" * earlier,
         "source": source(ref),
         "also": [source(sub["ref"])],
-        "group": "opt-preview" if preview else "opt-judged",
+        "group": "opt-judged" if main_preview else "opt-preview" if preview else "opt-earlier" if earlier else "opt-judged",
         "figure": f"{gain:.4f}×" if gain < 10 else f"{gain:.2f}×",
-        "claim": (f"faster {what} for {model} on {where} at 1 repeat per side (a pilot, not a judged result)" if preview
+        "claim": (f"faster {what} for {model} on {where}, the main result of the judged branch at {ONE_REPEAT}" if main_preview
+                  else f"faster {what} for {model} on {where} at 1 repeat per side (a pilot, not a judged result)" if preview
+                  else f"faster {what} for {model} on {where}: the earlier {d['repeats']}-repeat measurement of an older head of the judged branch ({d['head_commit'][:12]}), not its main result" if earlier
                   else f"faster {what} for {model} on {where}, an official result of the judged branch"),
-        "plain": (f"compare.py preview of the {d['row']} reference row: stock Halo against the submitted branch on the same machine, "
+        "plain": ("The judged main result, measured at one repeat per side as the organizers' Dec 11 ruling allows on speed tracks. " * main_preview
+                  + f"compare.py preview of the {d['row']} reference row: stock Halo against the submitted branch on the same machine, "
                   f"1 launch per side after a discarded warm-up. compare.py gives no verdict and no gain at 1 repeat per side. "
                   f"The figure is the geometric mean of the {len(both)} point speedups, each the ratio of two launches." if preview else
                   f"Official compare.py sweep of the {d['row']} reference row: stock Halo against the submitted branch on the same machine, "
@@ -842,7 +857,9 @@ def bench_receipt(track, model, branch, path, sub):
         "stock": f"Stock Halo: {span('base_rate')} {unit}",
         "patched": f"Submitted branch: {span('head_rate')} {unit}",
         "baseline": f"Stock Halo at commit {d['base_commit'][:12]}, same machine, same data.",
-        "check": (f"No verdict: compare.py marks 1 repeat per side a preview, never a judged result. "
+        "check": (f"The organizers' Dec 11 ruling accepts one repeat per side on speed tracks and counts it towards the final; compare.py still labels it a preview with no verdict, since one launch a side has no noise margin. "
+                  f"{len(both)} of {len(pts)} points measured on both sides. Passed on the one repeat: {passed}." if main_preview else
+                  f"No verdict: compare.py marks 1 repeat per side a preview, never a judged result. "
                   f"{len(both)} of {len(pts)} points measured on both sides. Passed on the one repeat: {passed}." if preview else
                   f"Verdict pass: {len(both)} of {len(pts)} points measured on both sides, 0 failed checks. Passed on every repeat: {passed}."),
         "caveat": " ".join(caveat),
@@ -858,8 +875,13 @@ def bench_receipt(track, model, branch, path, sub):
     }
     aside = (f". Also fits {' and '.join(rescued)}, where stock Halo runs out of memory" if rescued else "") + (
         f" ({len(quiet)} of {len(both)} points inside the noise band)" if quiet else "")
+    if main_preview:
+        return receipt, {"kind": kind, "status": "banked", "what": f"{what} on {where} at {ONE_REPEAT}{aside}", "receipt": receipt["id"]}
     if preview:
         return receipt, {"kind": kind, "status": "pilot", "what": f"{what} on {where} at 1 repeat per side, no verdict", "receipt": receipt["id"]}
+    if earlier:
+        return receipt, {"kind": kind, "status": "earlier", "receipt": receipt["id"],
+                         "what": f"the earlier {d['repeats']}-repeat measurement of an older head ({d['head_commit'][:12]}), {what} on {where}, not the main result"}
     return receipt, {"kind": kind, "status": "banked", "what": f"{what} on {where}{aside}", "receipt": receipt["id"]}
 
 
@@ -3991,7 +4013,8 @@ def judge_rules_receipts():
         "raw": {"steps": c["steps"], "point": c["point"], "gain": round(gain, 4), "rates": [round(bf16["rate_samples_per_s"], 3), round(fp8["rate_samples_per_s"], 3)],
                 "gib": round(bf16["peak_mem_allocated_gib"], 4), "cache_bytes": c["micro_probe"]["fp8_cache_bytes"], "fallbacks": c["micro_probe"]["fp8_stats"]["bf16_fallbacks"],
                 "step1": 0, "step15": c["decision"]["step15_rel_delta"], "limit": limit, "loss_mean": c["decision"]["loss_mean_rel_delta"],
-                "sweep": {"gain": round(sweep["verdict"]["gain"], 4), "repeats": sweep["repeats"], "steps": sweep["steps"], "points": points}},
+                "sweep": {"gain": round(sweep["verdict"]["gain"], 4), "repeats": sweep["repeats"], "steps": sweep["steps"], "points": points,
+                          **({"receipt": "opt-hf-gpu-earlier"} if kept else {})}},
     }
 
     i_path = T.parent / "ft_colab_wave5_meta_nemotron_external" / "ifeval_ft_meta_nemotron_receipt.json"
@@ -4213,6 +4236,11 @@ def opt_tracks():
             receipt, layer = bench_receipt(track, model, branch, path, sub)
             receipts.append(receipt)
             layers.append(layer)
+        for path in git("ls-tree", "--name-only", branch, "benchmarks/").decode().split():
+            if EARLIER_RESULT.fullmatch(path):
+                receipt, layer = bench_receipt(track, model, branch, path, sub)
+                receipts.append(receipt)
+                layers.append(layer)
         if track == "opt-hf":
             layers.append({"kind": "cpu", "status": "pilot", "what": "revision 5 of the engine on a 12-thread desktop", "receipt": "hast-v5"})
             layers.append({"kind": "cpu", "status": "pilot", "what": "revision 10 of the engine across all 7 tokenizer families on 12 pinned threads", "receipt": "hast-v10"})

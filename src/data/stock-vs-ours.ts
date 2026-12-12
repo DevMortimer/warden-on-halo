@@ -35,7 +35,9 @@ export interface Aside {
 }
 
 interface BenchRaw {
-  verdict: { gain: number };
+  /** No gain at one repeat per side: compare.py records the preview's own instead. */
+  verdict: { gain: number | null; preview_raw_gain?: number };
+  repeats: number;
   points: { base_rate: number }[];
 }
 
@@ -50,7 +52,13 @@ const receipt = (id: string): Receipt => {
   return r;
 };
 const whole = (n: number) => n.toLocaleString("en-US");
-const gainOf = (id: string) => (receipt(id).raw as BenchRaw).verdict.gain;
+const benchOf = (id: string) => receipt(id).raw as BenchRaw;
+const gainOf = (id: string) => {
+  const { gain, preview_raw_gain } = benchOf(id).verdict;
+  const g = gain ?? preview_raw_gain;
+  if (g === undefined) throw new Error(`no gain in receipt ${id}`);
+  return g;
+};
 
 const memoryCheck = ({ id, check }: ReturnType<typeof flatVram>, model: string): Aside => ({
   receipt: id,
@@ -68,9 +76,9 @@ function dataPrep(): Matchup {
     stock: {
       name: "Stock Halo",
       value: `${(raw.points[0]!.base_rate / 1e6).toFixed(1)}M tokens a second`,
-      share: 1 / raw.verdict.gain,
+      share: 1 / gainOf(id),
     },
-    ours: { name: "Ours", value: `${raw.verdict.gain.toFixed(1)}x faster`, share: 1 },
+    ours: { name: "Ours", value: `${gainOf(id).toFixed(1)}x faster`, share: 1 },
     note: "Same output, bit for bit.",
     receipt: id,
     also: [
@@ -141,9 +149,14 @@ function gpuSpeed(): Matchup {
     scale: `Bar: work done when ours finishes, ${top.family}`,
     stock: { name: "Stock Halo", value: "1.00x", share: 1 / top.gain },
     ours: { name: "Ours", value: `${top.gain.toFixed(2)}x faster`, share: 1 },
-    note: "Official benchmark runs. Every loss check passed on every repeat.",
+    note:
+      benchOf(top.id).repeats === 1
+        ? "Judged benchmark runs. The top one ran one repeat per side, which speed tracks allow: it has no noise margin and no mean-loss check, and every check it ran passed."
+        : "Official benchmark runs. Every loss check passed on every repeat.",
     receipt: top.id,
-    alsoLabel: "Official compare.py sweeps on H200",
+    alsoLabel: rest.some((g) => benchOf(g.id).repeats === 1)
+      ? "Judged compare.py sweeps on H200"
+      : "Official compare.py sweeps on H200",
     also: rest.map((g) => ({ receipt: g.id, text: `${g.gain.toFixed(2)}x ${g.family}` })),
     checks: {
       label: "Pilot on one Tesla T4, not an official sweep",

@@ -16,7 +16,19 @@ interface OptBenchRaw {
   base_commit: string;
   head_commit: string;
   submission_commit: string;
-  verdict: { pass: boolean; gain: number };
+  repeats: number;
+  verdict: { pass: boolean; gain: number | null; preview?: boolean; preview_raw_gain?: number };
+}
+
+/** The gain of a judged result: the verdict's at three repeats; at one, which speed tracks allow, the preview's own. */
+function judgedGain(raw: OptBenchRaw): number {
+  if (raw.repeats === 1) {
+    expect(raw.verdict.preview).toBe(true);
+    expect(raw.verdict.gain).toBeNull();
+    return raw.verdict.preview_raw_gain!;
+  }
+  expect(raw.verdict.pass).toBe(true);
+  return raw.verdict.gain!;
 }
 
 const JUDGED_SKILLS_FLOOR: Record<string, [base: number, trainedMin: number]> = {
@@ -126,7 +138,7 @@ describe("bundled receipts", () => {
       const raw = rec!.raw as OptBenchRaw;
       expect(raw.verdict.pass, id).toBe(true);
       expect(raw.verdict.gain, id).toBeGreaterThanOrEqual(minGain);
-      expect(rec!.figure, id).toBe(formatGain(raw.verdict.gain));
+      expect(rec!.figure, id).toBe(formatGain(raw.verdict.gain!));
       expect(raw.submission_commit, id).toMatch(HEX_SHA);
       expect(raw.head_commit, id).toMatch(HEX_SHA);
     }
@@ -136,9 +148,9 @@ describe("bundled receipts", () => {
     const hfGpuRaw = r["opt-hf-gpu"]!.raw as OptBenchRaw;
     expect(r["opt-hf-gpu"]?.hw).toBe("h200one");
     expect(r["opt-hf-gpu"]?.group).toBe("opt-judged");
-    expect(hfGpuRaw.verdict.pass).toBe(true);
-    expect(hfGpuRaw.verdict.gain).toBeGreaterThanOrEqual(1.52);
-    expect(r["opt-hf-gpu"]?.figure).toBe(formatGain(hfGpuRaw.verdict.gain));
+    expect(judgedGain(hfGpuRaw)).toBeGreaterThanOrEqual(1.52);
+    expect(r["opt-hf-gpu"]?.figure).toBe(formatGain(judgedGain(hfGpuRaw)));
+    if (hfGpuRaw.repeats === 1) expect(r["opt-hf-gpu"]?.claim).toContain("Dec 11 ruling");
     expect(r["opt-hf-gpu"]?.caveat).not.toContain("Inside the noise band");
     expect(r["hast-v5"]?.claim).toContain("a pilot, not a judged result");
     expect(r["hast-v10"]?.figure).toBe("191.73×");
@@ -237,18 +249,18 @@ describe("bundled receipts", () => {
         const rec = FIXTURES.receipts[l.receipt!];
         expect(rec?.group, l.receipt!).toBe("opt-judged");
         const raw = rec!.raw as OptBenchRaw;
-        expect(raw.verdict.pass, l.receipt!).toBe(true);
-        expect(raw.verdict.gain, l.receipt!).toBeGreaterThan(1);
-        expect(rec!.figure, l.receipt!).toBe(formatGain(raw.verdict.gain));
+        const gain = judgedGain(raw);
+        expect(gain, l.receipt!).toBeGreaterThan(1);
+        expect(rec!.figure, l.receipt!).toBe(formatGain(gain));
         expect(raw.submission_commit, l.receipt!).toBe(t.commit);
         expect(raw.head_commit, l.receipt!).toMatch(HEX_SHA);
         expect(raw.base_commit, l.receipt!).toMatch(HEX_SHA);
         if (l.kind === "gpu") {
-          expect(raw.verdict.gain, l.receipt!).toBeGreaterThanOrEqual(
+          expect(gain, l.receipt!).toBeGreaterThanOrEqual(
             t.track === "opt-hf" ? 1.52 : 1.42,
           );
         } else {
-          expect(raw.verdict.gain, l.receipt!).toBeGreaterThanOrEqual(CPU16_FLOOR[l.receipt!]!);
+          expect(gain, l.receipt!).toBeGreaterThanOrEqual(CPU16_FLOOR[l.receipt!]!);
         }
       }
     }
@@ -260,7 +272,12 @@ describe("bundled receipts", () => {
       expect(t.layers[0]?.status).toBe("banked");
       for (const l of t.layers) {
         if (l.status === "banked") expect(l.receipt).toBe(`${t.track}-${l.kind}`);
-        else if (l.receipt) expect(FIXTURES.receipts[l.receipt]?.claim).toContain("pilot");
+        else if (l.status === "earlier") {
+          const rec = FIXTURES.receipts[l.receipt!]!;
+          expect(rec.group).toBe("opt-earlier");
+          expect(rec.claim).toContain("not its main result");
+          expect(rec.figure).toBe(formatGain(judgedGain(rec.raw as OptBenchRaw)));
+        } else if (l.receipt) expect(FIXTURES.receipts[l.receipt]?.claim).toContain("pilot");
       }
     }
     expect(FIXTURES.opt_tracks.flatMap((t) => t.layers).filter((l) => !l.receipt)).toHaveLength(3);

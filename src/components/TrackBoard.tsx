@@ -15,6 +15,14 @@ const KIND = { gpu: "GPU", cpu: "CPU" } as const;
 const official = (layers: OptLayer[]) =>
   `Official run: ${[...new Set(layers.filter((l) => l.status === "banked").map((l) => KIND[l.kind]))].join(" + ")}`;
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Whether a judged main result was measured at one repeat per side, which speed tracks allow. */
+const ONE_REPEAT_MAIN = FIXTURES.opt_tracks.some((t) =>
+  t.layers.some(
+    (l) =>
+      l.status === "banked" &&
+      (FIXTURES.receipts[l.receipt!]!.raw as { repeats?: number }).repeats === 1,
+  ),
+);
 
 /** One bar on a faint track: slate for the starting point, cerulean for ours. */
 function Meter({ share, ours = false }: { share: number; ours?: boolean }) {
@@ -106,6 +114,24 @@ function Newer({ layers }: { layers: OptLayer[] }) {
         ))}
       </ul>
     </details>
+  );
+}
+
+/** A judged result the entry's main result replaced: shown, never as the headline. */
+function Earlier({ layers }: { layers: OptLayer[] }) {
+  return (
+    <>
+      {layers.map((layer) => (
+        <p
+          key={layer.receipt}
+          data-status={layer.status}
+          className="mt-3 text-[13px] leading-relaxed text-quiet"
+        >
+          {layer.receipt && <Fig id={layer.receipt} small className="mr-2" />}
+          {KIND[layer.kind]}: {upper(layer.what)}
+        </p>
+      ))}
+    </>
   );
 }
 
@@ -218,7 +244,7 @@ export function TrackBoard() {
           <Group
             id="speed"
             title="Training made faster"
-            note="Time for the same work on the same machine, three repeats a side. Stock Halo is the full bar, ours is the blue one."
+            note={`Time for the same work on the same machine, ${ONE_REPEAT_MAIN ? "three repeats a side, or one where an entry says so" : "three repeats a side"}. Stock Halo is the full bar, ours is the blue one.`}
             wide={filter === "speed"}
             hidden={filter === "skills"}
           >
@@ -236,7 +262,8 @@ export function TrackBoard() {
                   .map((layer) => (
                     <Faster key={layer.receipt} layer={layer} />
                   ))}
-                <Newer layers={t.layers.filter((l) => l.status !== "banked")} />
+                <Earlier layers={t.layers.filter((l) => l.status === "earlier")} />
+                <Newer layers={t.layers.filter((l) => l.status === "pilot")} />
               </Entry>
             ))}
           </Group>

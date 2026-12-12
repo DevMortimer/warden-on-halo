@@ -20,18 +20,20 @@ const row = (id: string) => {
 describe("stock against ours", () => {
   it("reads four rows from their receipts, each with a file to hash", () => {
     interface BenchRaw {
-      verdict: { gain: number };
+      verdict: { gain: number | null; preview_raw_gain?: number };
       points: { base_rate: number }[];
     }
+    // One repeat per side, which speed tracks allow, records no verdict gain, only its own.
+    const gainOf = (raw: BenchRaw) => raw.verdict.gain ?? raw.verdict.preview_raw_gain!;
     const cpuRaw = FIXTURES.receipts["opt-hf-cpu"]!.raw as BenchRaw;
-    expect(cpuRaw.verdict.gain).toBeGreaterThanOrEqual(132.9);
+    expect(gainOf(cpuRaw)).toBeGreaterThanOrEqual(132.9);
     const topGpu = FIXTURES.opt_tracks
       .flatMap((t) =>
         t.layers
           .filter((l) => l.kind === "gpu" && l.status === "banked" && l.receipt)
           .map((l) => ({
             id: l.receipt!,
-            gain: (FIXTURES.receipts[l.receipt!]!.raw as BenchRaw).verdict.gain,
+            gain: gainOf(FIXTURES.receipts[l.receipt!]!.raw as BenchRaw),
           })),
       )
       .sort((a, b) => b.gain - a.gain)[0]!;
@@ -41,7 +43,7 @@ describe("stock against ours", () => {
         "data-prep",
         "opt-hf-cpu",
         `${(cpuRaw.points[0]!.base_rate / 1e6).toFixed(1)}M tokens a second`,
-        `${cpuRaw.verdict.gain.toFixed(1)}x faster`,
+        `${gainOf(cpuRaw).toFixed(1)}x faster`,
       ],
       ["memory-wall", "osm-8gb-7b-128k", "1,024 tokens", "131,072 tokens"],
       ["gpu-speed", topGpu.id, "1.00x", `${topGpu.gain.toFixed(2)}x faster`],
@@ -83,7 +85,12 @@ describe("stock against ours", () => {
   it("claims a passed loss check only for runs that record one", () => {
     const speed = MATCHUPS[2]!;
     for (const id of [speed.receipt, ...speed.also.map((a) => a.receipt)]) {
-      expect(FIXTURES.receipts[id]?.check, id).toMatch(/0 failed checks.*loss_mean/);
+      const rec = FIXTURES.receipts[id]!;
+      if ((rec.raw as { repeats: number }).repeats === 1) {
+        expect(rec.check, id).toMatch(/Passed on the one repeat: .*step1_loss/);
+        expect(rec.check, id).not.toContain("loss_mean");
+        if (id === speed.receipt) expect(speed.note).toContain("no mean-loss check");
+      } else expect(rec.check, id).toMatch(/0 failed checks.*loss_mean/);
     }
   });
 

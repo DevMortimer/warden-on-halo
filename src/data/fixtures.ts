@@ -104,10 +104,13 @@ export interface TrainedTrack {
   commit: string;
 }
 
-/** One measured layer of an optimization submission. Banked is an official run of the judged branch; a pilot is not judged. */
+/**
+ * One measured layer of an optimization submission. Banked is a judged result of the judged branch, at three repeats
+ * or, on speed tracks, one; earlier is a judged result its main result replaced; a pilot is not judged.
+ */
 export interface OptLayer {
   kind: "gpu" | "cpu";
-  status: "banked" | "pilot";
+  status: "banked" | "earlier" | "pilot";
   what: string;
   receipt: string | null;
   commit?: string;

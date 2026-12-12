@@ -4454,6 +4454,8 @@ interface Fp8Raw {
       base_gib: number;
       head_gib: number;
     }[];
+    /** Set when the branch's main result measured another head: the receipt of the earlier sweep of the canary's head. */
+    receipt?: string;
   };
 }
 
@@ -4510,6 +4512,8 @@ function judgeNote(): FieldNote {
   const meta = i["ft-meta"];
   const nemo = i["ft-nemotron"];
   const top = f.sweep.points.reduce((a, b) => (b.speedup > a.speedup ? b : a));
+  const sweepReceipt = f.sweep.receipt ?? "opt-hf-gpu";
+  const judgeSweep = f.sweep.receipt ? "The judge's earlier sweep" : "The judge's sweep";
   const familyLow = Math.min(...families.map((m) => m.speedup));
   const familyHigh = Math.max(...families.map((m) => m.speedup));
   const familyWins = families.reduce((n, m) => n + m.wins, 0);
@@ -4590,7 +4594,7 @@ function judgeNote(): FieldNote {
           ],
           facts: [
             {
-              label: "Judge's sweep of this row",
+              label: f.sweep.receipt ? "Judge's earlier sweep of this head" : "Judge's sweep of this row",
               value: times(f.sweep.gain),
               note: `${f.sweep.repeats} repeats a side, 0 failed checks. ${top.point}: ${times(top.speedup)}`,
               tone: "accent",
@@ -4657,8 +4661,8 @@ function judgeNote(): FieldNote {
       verdict: `Each gain kept its rule: the same tokens out, the judge's own config with every layer recomputed, and base and fine-tune on the same public prompts. Where a gate failed or a gain stayed within chance, the panel says so.`,
       receipt: CGROUP_ID,
     },
-    scope: `The CPU limits were set on a 12-thread desktop, not on a cloud host, and only the Qwen3 tokenizer ran under them, ${perLimit} pairs a limit. With no limit the gain is ${times(familyLow)} to ${times(familyHigh)}. The FP8 run is one run of ${f.steps} steps. Its first gate, the step ${f.steps} loss within ${pct(f.limit)}, failed at ${pct(f.step15)}, and FP8 was turned on afterwards on the mean loss over all ${f.steps} steps. The judge's sweep at ${times(f.sweep.gain)} is a separate run of the same branch, and this page does not split that gain between FP8 and the branch's other changes. On ${i.dataset} neither prompt-level gain is larger than chance (p = ${chance(meta.p)} and ${chance(nemo.p)}). The models ran in 4-bit on a 24 GB GPU with answers cut at ${whole(meta.max_tokens)} and ${nemo.max_tokens} tokens, and ${i.prompts} prompts are not a published score. The stock Halo rerun of Qwen3 4B was trained and scored in 4-bit on an 8 GB desktop GPU. Served over full-precision weights, the same adapter repaired ${served.tuned} of ${served.n} fresh templates instead of ${fresh.tuned}. One run each, no seeds, but the rerun's 3.`,
-    implication: `The call most programs use to count cores cannot see a container's CPU limit, so a program sized for the host overloads the container. Revision 11 ran ${worst.old_threads} threads where ${worst.quota} could run at once and was switched out ${whole(worst.old_csw)} times a run. Revision 12 reads cpu.max, or cpu.cfs_quota_us on cgroup v1, and was switched out ${worst.new_csw} times: ${times(worst.speedup)} on the same work, and ${times(quota.low)} even where the old engine only doubled the limit. On the H200 the fair comparison keeps the costly setting the judge asked for. Recomputing every layer is why peak memory stayed at ${gib(f.gib)} in both arms, and FP8 bought ${times(f.gain)} inside it. The judge's sweep of the branch passed at ${times(f.sweep.gain)}, with stock and ours at the same peak memory. The public test checks our own task sets: ${meta.model} followed ${pct(share(meta, 0))} of ${i.dataset}'s instructions before training and ${pct(share(meta, 1))} after, in ${shorter}x fewer tokens, and ${nemo.model} went from ${pct(share(nemo, 0))} to ${pct(share(nemo, 1))}. Qwen3 4B, trained with nothing but the stock trainer, repaired ${pct(held.tuned / held.n)} of held-out templates where its base repaired ${pct(held.base / held.n)}.`,
+    scope: `The CPU limits were set on a 12-thread desktop, not on a cloud host, and only the Qwen3 tokenizer ran under them, ${perLimit} pairs a limit. With no limit the gain is ${times(familyLow)} to ${times(familyHigh)}. The FP8 run is one run of ${f.steps} steps. Its first gate, the step ${f.steps} loss within ${pct(f.limit)}, failed at ${pct(f.step15)}, and FP8 was turned on afterwards on the mean loss over all ${f.steps} steps. ${judgeSweep} at ${times(f.sweep.gain)} is a separate run of the same branch, and this page does not split that gain between FP8 and the branch's other changes. On ${i.dataset} neither prompt-level gain is larger than chance (p = ${chance(meta.p)} and ${chance(nemo.p)}). The models ran in 4-bit on a 24 GB GPU with answers cut at ${whole(meta.max_tokens)} and ${nemo.max_tokens} tokens, and ${i.prompts} prompts are not a published score. The stock Halo rerun of Qwen3 4B was trained and scored in 4-bit on an 8 GB desktop GPU. Served over full-precision weights, the same adapter repaired ${served.tuned} of ${served.n} fresh templates instead of ${fresh.tuned}. One run each, no seeds, but the rerun's 3.`,
+    implication: `The call most programs use to count cores cannot see a container's CPU limit, so a program sized for the host overloads the container. Revision 11 ran ${worst.old_threads} threads where ${worst.quota} could run at once and was switched out ${whole(worst.old_csw)} times a run. Revision 12 reads cpu.max, or cpu.cfs_quota_us on cgroup v1, and was switched out ${worst.new_csw} times: ${times(worst.speedup)} on the same work, and ${times(quota.low)} even where the old engine only doubled the limit. On the H200 the fair comparison keeps the costly setting the judge asked for. Recomputing every layer is why peak memory stayed at ${gib(f.gib)} in both arms, and FP8 bought ${times(f.gain)} inside it. ${judgeSweep} of the branch passed at ${times(f.sweep.gain)}, with stock and ours at the same peak memory. The public test checks our own task sets: ${meta.model} followed ${pct(share(meta, 0))} of ${i.dataset}'s instructions before training and ${pct(share(meta, 1))} after, in ${shorter}x fewer tokens, and ${nemo.model} went from ${pct(share(nemo, 0))} to ${pct(share(nemo, 1))}. Qwen3 4B, trained with nothing but the stock trainer, repaired ${pct(held.tuned / held.n)} of held-out templates where its base repaired ${pct(held.base / held.n)}.`,
     caption: `${quota.pairs + familyPairs} paired CPU runs, ${f.steps} FP8 steps and a ${f.sweep.repeats}-repeat sweep on one H200, and ${i.prompts} public prompts`,
     timeline: [
       {
@@ -4703,7 +4707,7 @@ function judgeNote(): FieldNote {
         ],
       },
       {
-        when: `The judge's sweep, stock Halo against the branch, ${f.sweep.repeats} repeats a side`,
+        when: `${judgeSweep}, stock Halo against the branch, ${f.sweep.repeats} repeats a side`,
         what: `${f.sweep.steps} steps a repeat. The thin bar is stock, the thick one the branch, in samples per second.`,
         rows: f.sweep.points.map((p, n) => ({
           label: p.point,
@@ -4711,7 +4715,7 @@ function judgeNote(): FieldNote {
           detail: `${rate(p.base)} to ${rate(p.head)}. Peak memory ${gib(p.base_gib)} and ${gib(p.head_gib)}.`,
           before: p.base / top.head,
           bar: p.head / top.head,
-          ...(n === 0 ? { receipt: "opt-hf-gpu" } : {}),
+          ...(n === 0 ? { receipt: sweepReceipt } : {}),
         })),
       },
       {
