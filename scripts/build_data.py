@@ -3866,6 +3866,26 @@ ENGINE_FAMILIES = {"qwen3": "Qwen3", "gemma4": "Gemma 4", "gpt_oss": "gpt-oss", 
 OPT_HF = judged("opt-hf")
 
 
+def canary_sweep(head):
+    """The judge's sweep of the FP8 canary's head on the judged opt-hf branch, its main result, and the file it was read from
+    when that is not the main result: benchmarks/result.json while the main result measured that head, else the earlier
+    receipt the branch keeps of it."""
+    main = jr(f"{OPT_HF}:benchmarks/result.json")
+    if main["head_commit"] == head:
+        return main, main, None
+    kept = f"benchmarks/earlier_main_result_{head[:12]}.json"
+    if subprocess.run(["git", "-C", str(SUBMISSIONS), "cat-file", "-e", f"{OPT_HF}:{kept}"], capture_output=True).returncode:
+        sys.exit(f"build_data.py: the judged opt-hf branch {OPT_HF} holds no sweep of the FP8 canary's head {head[:12]}: "
+                 f"its main result measured {main['head_commit'][:12]} and it keeps no {kept}")
+    return jr(f"{OPT_HF}:{kept}"), main, kept
+
+
+def main_gain(d):
+    """The gain of a compare.py result: its verdict's, or for a 1-repeat preview, which has none, the one it records."""
+    v = d["verdict"]
+    return v["gain"] if v.get("gain") is not None else v["preview_raw_gain"]
+
+
 def median(values):
     s = sorted(values)
     return (s[(len(s) - 1) // 2] + s[len(s) // 2]) / 2
@@ -3926,7 +3946,8 @@ def judge_rules_receipts():
 
     canary_path = f"{OPT_HF}:artifacts/opt_gpu/qwen3-4b-offline-grpo-1gpu/m10_sm90_fp8_h200_canary_receipt.json"
     config_path = f"{OPT_HF}:scripts/benchmarks/reference/configs/qwen3-4b-offline-grpo-1gpu.yaml"
-    c, sweep = jr(canary_path), jr(f"{OPT_HF}:benchmarks/result.json")
+    c = jr(canary_path)
+    sweep, main, kept = canary_sweep(c["sha"])
     assert digest(canary_path) == digest(canary_path.replace(OPT_HF, "opt-hf-brev-ready")) == digest(T.parent / "modal_reserve_sniper_run" / "m10_sm90_fp8_h200_canary_receipt.json")
     # The judge's config asks for activation recompute on every layer; the sweep records that its kit, configs included, was not modified.
     assert "\ngradient_checkpointing: true\n" in blob(config_path).decode() and sweep["config"] == config_path.split(":", 1)[1] and sweep["kit_modified"] is False and config_path.split(":", 1)[1] in sweep["kit"]
@@ -3957,11 +3978,15 @@ def judge_rules_receipts():
         "patched": f"FP8: {fp8['rate_samples_per_s']:.3f} samples per second, {fp8['peak_mem_allocated_gib']:.4f} GiB peak ({x(gain)}). Step 1 loss identical; mean loss over {c['steps']} steps {pct4(mean)} apart",
         "baseline": f"The same branch at the same commit with FP8 off, same container image, same {c['steps']} batches (one batch digest for both).",
         "check": f"Both arms ran all {c['steps']} steps on the same batches, the FP8 kernels fell back to BF16 0 times and kept 0 bytes of cached FP8 weights, and the speed ratio and loss gaps are worked out again from the recorded rates and losses. "
-                 f"The config on the judged branch sets gradient_checkpointing: true, and the judge's sweep records its kit as unmodified.",
+                 f"The config on the judged branch sets gradient_checkpointing: true, and the judge's {'earlier 3-repeat ' if kept else ''}sweep {'of this head ' if kept else ''}records its kit as unmodified.",
         "caveat": f"One run of {c['steps']} steps. The first gate, the step {c['steps']} loss within {pct(limit, 2)}, failed: the two arms were {pct(step15, 2)} apart, so the run's own first decision was to leave FP8 off. "
-                  f"FP8 was turned on afterwards on the mean loss over all {c['steps']} steps. The judge's sweep of this row is a separate run, and this page does not split its gain between FP8 and the other changes on the branch.",
+                  f"FP8 was turned on afterwards on the mean loss over all {c['steps']} steps. "
+                  + (f"The judge's earlier {sweep['repeats']}-repeat sweep of this row at this head is a separate run, which the branch keeps as {kept}. "
+                     f"The branch's main result is now {main_gain(main):.4f}x at {main['repeats']} repeat{'s' * (main['repeats'] > 1)} per side, measured at another head ({main['head_commit'][:12]}). "
+                     "This page does not split either gain between FP8 and the other changes on the branch." if kept else
+                     "The judge's sweep of this row is a separate run, and this page does not split its gain between FP8 and the other changes on the branch."),
         "command": f"git show {canary_path} | shasum -a 256",
-        "command_note": f"Hashes the result file on the judged branch {OPT_HF}; the page serves the same bytes. A rerun needs one H200. The canary ran at commit {c['sha'][:12]}, the head the judge's sweep measured.",
+        "command_note": f"Hashes the result file on the judged branch {OPT_HF}; the page serves the same bytes. A rerun needs one H200. The canary ran at commit {c['sha'][:12]}, the head the judge's {'earlier 3-repeat ' if kept else ''}sweep measured.",
         "partners": [],
         "raw": {"steps": c["steps"], "point": c["point"], "gain": round(gain, 4), "rates": [round(bf16["rate_samples_per_s"], 3), round(fp8["rate_samples_per_s"], 3)],
                 "gib": round(bf16["peak_mem_allocated_gib"], 4), "cache_bytes": c["micro_probe"]["fp8_cache_bytes"], "fallbacks": c["micro_probe"]["fp8_stats"]["bf16_fallbacks"],
