@@ -37,7 +37,7 @@ export function SiteBar() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center px-5 sm:px-10 md:h-14 md:flex-nowrap md:gap-x-6">
           <Link
             to="/"
-            className="flex h-14 shrink-0 items-center text-[15px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink"
+            className="flex h-14 shrink-0 items-center text-[15px] font-semibold whitespace-nowrap text-ink"
           >
             Field Notes on Halo
           </Link>

@@ -19,7 +19,7 @@ export function TrailerFilm() {
       />
       <figcaption className="p-5 sm:p-6">
         <p className="label-mono">Visual explainer / 76 seconds</p>
-        <h3 id="film-h" className="mt-1.5 text-[17px] font-semibold tracking-[-0.01em] text-ink">
+        <h3 id="film-h" className="mt-1.5 text-[17px] font-semibold text-ink">
           Field Notes on Halo: Results First
         </h3>
         <p id="film-cap" className="mt-2 max-w-[60ch] text-sm leading-relaxed text-quiet">

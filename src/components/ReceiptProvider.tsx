@@ -13,6 +13,7 @@ const wanted = () => {
 export function ReceiptProvider({ children }: { children: ReactNode }) {
   const [id, setId] = useState<string | null>(null);
   const pushed = useRef(false);
+  const trigger = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const sync = () => {
@@ -26,6 +27,8 @@ export function ReceiptProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const open = (next: string) => {
+    if (!wanted() && document.activeElement instanceof HTMLElement)
+      trigger.current = document.activeElement;
     setId(next);
     if (wanted()) {
       window.history.replaceState(window.history.state, "", `#r/${next}`);
@@ -50,7 +53,11 @@ export function ReceiptProvider({ children }: { children: ReactNode }) {
   return (
     <ReceiptContext.Provider value={open}>
       {children}
-      <ReceiptDrawer receipt={id ? (FIXTURES.receipts[id] ?? null) : null} onClose={close} />
+      <ReceiptDrawer
+        receipt={id ? (FIXTURES.receipts[id] ?? null) : null}
+        onClose={close}
+        restoreFocus={() => trigger.current?.focus({ preventScroll: true })}
+      />
     </ReceiptContext.Provider>
   );
 }

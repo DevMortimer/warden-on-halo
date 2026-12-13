@@ -49,14 +49,6 @@ export function NoteLead({ lead }: { lead: Lead }) {
             data-panel={panel.name}
             className={cn("min-w-0 py-5", i > 0 && "border-t border-hairline lg:border-t-0")}
           >
-            <span aria-hidden="true" className="mb-2.5 flex h-1.5 items-center">
-              <span
-                className={cn(
-                  "block w-8 rounded-full",
-                  i === lead.panels.length - 1 ? "h-1.5 bg-cerulean" : "h-0.5 bg-quiet",
-                )}
-              />
-            </span>
             <h3 className="text-sm font-semibold leading-snug text-ink">{panel.name}</h3>
             <p className="mt-0.5 font-mono text-[11px] leading-snug text-quiet">{panel.who}</p>
             <p className="mt-3 text-[15px] font-medium leading-snug text-ink">{panel.finding}</p>

@@ -1,3 +1,4 @@
+import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 
 interface SegProps<T extends string> {
@@ -17,7 +18,8 @@ export function Seg<T extends string>({ label, options, value, onPick, pill }: S
       className={cn("flex flex-wrap", pill ? "gap-2" : "gap-1.5")}
     >
       {options.map((o) => (
-        <button
+        <Button
+          variant="ghost"
           key={o.value}
           type="button"
           data-value={o.value}
@@ -35,7 +37,7 @@ export function Seg<T extends string>({ label, options, value, onPick, pill }: S
           }
         >
           {o.text}
-        </button>
+        </Button>
       ))}
     </div>
   );

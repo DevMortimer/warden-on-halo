@@ -233,13 +233,9 @@ export function ReplayInspector() {
   return (
     <section id="replay" aria-labelledby="replay-h" className="horizon" data-tool="replay">
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-20 sm:px-10 md:pb-28 md:pt-24">
-        <p className="label-mono">
-          REPLAY / {SCOPED.checks.all.toLocaleString("en-US")} RECORDED CHECKS, {INDEXED.length}{" "}
-          RECORDED EPISODES
-        </p>
         <h2
           id="replay-h"
-          className="mt-4 max-w-[30ch] text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-balance text-ink"
+          className="mt-4 max-w-[30ch] text-2xl md:text-4xl font-semibold leading-[1.16] text-balance text-ink"
         >
           The same runs, side by side.
         </h2>
@@ -251,12 +247,11 @@ export function ReplayInspector() {
         <SideBySide onStep={watch} />
 
         <div ref={stepRef} className="mt-16 border-t border-rule pt-12">
-          <h2 className="max-w-[30ch] text-[clamp(1.375rem,2.2vw,1.75rem)] font-semibold leading-[1.2] tracking-[-0.015em] text-balance text-ink">
+          <h2 className="max-w-[30ch] text-xl md:text-2xl font-semibold leading-[1.2] text-balance text-ink">
             One step, with no guard and with one.
           </h2>
           <p className="mt-3 max-w-[56ch] text-[17px] leading-[1.6] text-ink">
-            Pick a case or search the record. Both sides are runs already on file, from notes 021
-            and 022.
+            Recorded episodes from studies 021 and 022.
           </p>
         </div>
 
@@ -272,7 +267,7 @@ export function ReplayInspector() {
           />
           <div>
             <label htmlFor={searchId} className="label-mono block">
-              Or search all {INDEXED.length}
+              Search {INDEXED.length} episodes
             </label>
             <input
               id={searchId}
@@ -318,10 +313,11 @@ export function ReplayInspector() {
         )}
 
         <div data-replay={view.key} className="mt-6 border-t border-rule pt-6">
+          <p role="status" className="sr-only">Selected episode: {view.title}</p>
           <p className="label-mono">
             NOTE {view.note} / {view.id}
           </p>
-          <h3 className="mt-2 text-xl font-semibold leading-snug tracking-[-0.01em] text-ink">
+          <h3 className="mt-2 text-xl font-semibold leading-snug text-ink">
             {view.title}
           </h3>
           {view.task && (

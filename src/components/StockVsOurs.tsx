@@ -89,7 +89,7 @@ function MatchupRow({ row, index, run }: { row: Matchup; index: number; run: num
       className="grid gap-x-14 gap-y-5 py-7 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.25fr)]"
     >
       <div>
-        <h3 className="max-w-[26ch] text-[19px] font-medium leading-[1.3] tracking-[-0.01em] text-balance text-ink">
+        <h3 className="max-w-[26ch] text-[19px] font-medium leading-[1.3] text-balance text-ink">
           {row.title}
         </h3>
         <p className="mt-2 max-w-[44ch] text-sm leading-relaxed text-quiet">{row.note}</p>
@@ -142,15 +142,14 @@ export function StockVsOurs() {
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-20 sm:px-10 md:pb-28 md:pt-24">
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
           <div>
-            <p className="label-mono">STOCK VS OURS / FOUR RECORDED RUNS</p>
             <h2
               id="results-h"
-              className="mt-4 text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-ink"
+              className="mt-4 text-2xl md:text-4xl font-semibold leading-[1.16] text-ink"
             >
-              Watch stock lose.
+              Stock and patched runs.
             </h2>
             <p className="mt-4 max-w-[52ch] text-[17px] leading-[1.6] text-ink">
-              Each run against its stock baseline. Hash any raw result file in your own browser.
+              Four recorded comparisons. Replay timing is illustrative, not to scale.
             </p>
           </div>
           <ActionButton onClick={() => setRun((n) => n + 1)}>Replay comparison</ActionButton>

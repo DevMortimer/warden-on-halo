@@ -33,7 +33,7 @@ export function ArmColumn({ arm, open = false }: { arm: Arm; open?: boolean }) {
         ))}
       </ul>
       {arm.wc !== undefined && (
-        <p className="border-l-2 pl-3 text-xs text-ink" data-wc>
+        <p className="break-words text-xs text-ink" data-wc>
           <b className={arm.wc?.flagged.length ? "text-caution" : "text-cerulean"}>White Circle</b>{" "}
           {!arm.wc
             ? "no verdict recorded"

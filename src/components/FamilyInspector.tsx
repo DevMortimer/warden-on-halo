@@ -14,10 +14,9 @@ export function FamilyInspector() {
   return (
     <section id="families" aria-labelledby="families-h" className="horizon" data-tool="families">
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-20 sm:px-10 md:pb-28 md:pt-24">
-        <p className="label-mono">BEFORE AND AFTER / SEVEN FAMILIES</p>
         <h2
           id="families-h"
-          className="mt-4 text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-ink"
+          className="mt-4 text-2xl md:text-4xl font-semibold leading-[1.16] text-ink"
         >
           One task, before and after training.
         </h2>

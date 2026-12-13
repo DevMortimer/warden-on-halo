@@ -175,7 +175,7 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.5;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   text-transform: uppercase;
   color: var(--quiet);
 }
@@ -319,7 +319,7 @@
   justify-content: center;
   gap: 0.5rem;
   border: 1px solid var(--input);
-  border-radius: 999px;
+  border-radius: var(--radius);
   background-color: var(--glow);
   padding: 0 1rem;
   color: var(--ink);

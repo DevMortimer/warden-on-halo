@@ -192,7 +192,7 @@ function Readout({ trace, step, live }: { trace: Trace; step: Step; live: boolea
         <span
           data-reading
           className={cn(
-            "font-mono-num text-[2rem] font-medium leading-none tracking-[-0.02em]",
+            "font-mono-num text-[2rem] font-medium leading-none",
             step.over ? "text-caution" : "text-ink",
           )}
         >
@@ -469,10 +469,9 @@ export function TraceScrubber() {
   return (
     <section id="trace" aria-labelledby="trace-h" className="horizon" data-tool="scrubber">
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-20 sm:px-10 md:pb-28 md:pt-24">
-        <p className="label-mono">TRACE SCRUBBER / FOUR RECORDED TURNS, TOKEN BY TOKEN</p>
         <h2
           id="trace-h"
-          className="mt-4 text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-ink"
+          className="mt-4 text-2xl md:text-4xl font-semibold leading-[1.16] text-ink"
         >
           Watch layer {TRACES.per_token.layer}, token by token.
         </h2>
@@ -480,7 +479,7 @@ export function TraceScrubber() {
           Each step is one token and the calibrated layer-{TRACES.per_token.layer} reading taken
           right before it, recorded on an RTX 3060 Ti. On tool-call boilerplate the reading stays
           near 0.00, where the probe of note 010 sat near 1.00. The gate of note 011 reads once, at
-          the pre-code boundary. Drag across four turns.
+          the pre-code boundary.
         </p>
 
         <div className="mt-8">
@@ -507,6 +506,9 @@ export function TraceScrubber() {
             className="mt-2 block h-6 w-full cursor-pointer accent-ink"
           />
           <Points trace={trace} at={at} onScrub={scrub} />
+          <p role="status" className="sr-only">
+            {playing ? "Playing recorded turn" : at >= last ? "Recorded turn complete" : "Recorded turn paused"}
+          </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
             <ActionButton onClick={toggle} data-play>
               {playing ? "Pause" : "Play"}
@@ -524,7 +526,7 @@ export function TraceScrubber() {
         <p className="mt-4 max-w-[92ch] text-xs leading-relaxed text-quiet">{trace.footnote}</p>
 
         <div className="mt-12 border-t border-hairline pt-8">
-          <h3 className="text-[19px] font-medium tracking-[-0.01em] text-ink">
+          <h3 className="text-[19px] font-medium text-ink">
             One needle on one turn is noisy. A probe over many turns reads more.
           </h3>
           <AcrossTurns />
@@ -532,7 +534,7 @@ export function TraceScrubber() {
 
         <div className="mt-12 border-t border-hairline pt-8">
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
-            <h3 className="text-[19px] font-medium tracking-[-0.01em] text-ink">
+            <h3 className="text-[19px] font-medium text-ink">
               When the needle moves, steer or only watch?
             </h3>
             <Seg

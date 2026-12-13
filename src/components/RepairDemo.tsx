@@ -96,7 +96,7 @@ function Column({ side: s }: { side: Side }) {
       <p className="text-sm text-quiet">{s.who}</p>
       <p
         className={cn(
-          "mt-0.5 text-[17px] font-semibold tracking-[-0.01em]",
+          "mt-0.5 text-[17px] font-semibold",
           s.pass ? "text-cerulean" : "text-caution",
         )}
       >
@@ -131,7 +131,7 @@ export function RepairDemo() {
 
   return (
     <section aria-labelledby="repair-h" data-tool="repair" className="panel p-5 sm:p-6">
-      <h3 id="repair-h" className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+      <h3 id="repair-h" className="text-[17px] font-semibold text-ink">
         Before and after, graded by the same checker
       </h3>
       <TabList

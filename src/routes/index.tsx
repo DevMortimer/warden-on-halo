@@ -25,6 +25,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: DESCRIPTION },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: OverviewPage,
@@ -60,12 +62,11 @@ function OverviewPage() {
             className="inset-x-0 top-0 h-[46%] opacity-60 [--drift-below:3vh] [--drift:12vh] md:inset-y-0 md:left-auto md:h-auto md:w-[62%] md:opacity-90"
           />
           <div className="rise relative mx-auto max-w-6xl px-5 pb-12 pt-8 sm:px-10 md:pb-14 md:pt-9">
-            <p className="label-mono">Built on whitecircle/halo by Ryan Joshua Z. Gapac</p>
             <h1
               id="hero-h"
-              className="mt-5 max-w-[19ch] text-[clamp(2.125rem,3.9vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.03em] text-balance text-ink"
+              className="mt-5 max-w-[19ch] text-4xl md:text-5xl font-semibold leading-[1.04] text-balance text-ink"
             >
-              All {TRACKS} Halo tracks entered. Every result is one click from its proof.
+              Field Notes on Halo: {TRACKS} tracks, recorded results.
             </h1>
             <p className="mt-5 max-w-[58ch] text-lg leading-[1.55] text-quiet">
               {SKILLS} open AI models each learned one repair skill and now solve more tasks they
@@ -83,13 +84,10 @@ function OverviewPage() {
           <div className="mx-auto max-w-6xl px-5 py-12 sm:px-10 md:py-14">
             <h2
               id="work-h"
-              className="text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-ink"
+              className="text-2xl md:text-4xl font-semibold leading-[1.16] text-ink"
             >
               See it work.
             </h2>
-            <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-quiet">
-              Real recorded tasks, not mock-ups. The same exact checker grades both answers.
-            </p>
             <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
               <RepairDemo />
               <TrailerFilm />

@@ -140,14 +140,14 @@ export function Ledger() {
         value={scope}
         onPick={setScope}
       />
-      <div className="sticky top-14 z-20 -mx-5 flex flex-wrap items-center gap-x-6 gap-y-1.5 border-b border-hairline bg-background px-5 py-3 sm:-mx-10 sm:px-10">
+      <div className="sticky top-[var(--bar)] z-20 -mx-5 flex flex-wrap items-center gap-x-6 gap-y-1.5 border-b border-hairline bg-background px-5 py-3 sm:-mx-10 sm:px-10">
         <label className="block min-w-0 basis-full sm:max-w-md sm:flex-1 sm:basis-auto">
           <span className="sr-only">Search receipts</span>
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search id, figure, claim, file or sha256"
+            placeholder="Search receipts"
             spellCheck={false}
             className="field block w-full px-3 py-2 text-sm placeholder:text-quiet"
           />
@@ -163,7 +163,7 @@ export function Ledger() {
 
       {shown.length === 0 && (
         <p className="text-sm text-quiet">
-          No receipt matches. Try an id such as hast-qwen3, or{" "}
+          No matching receipts.{" "}
           <button
             type="button"
             onClick={() => {

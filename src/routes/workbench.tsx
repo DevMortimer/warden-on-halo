@@ -13,7 +13,6 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { StockVsOurs } from "@/components/StockVsOurs";
 import { TraceScrubber } from "@/components/TraceScrubber";
 import { RECEIPT_COUNT } from "@/data/fixtures";
-import { FAMILIES } from "@/lib/planner";
 
 const TITLE = "Interactive Lab - Field Notes on Halo";
 const DESCRIPTION =
@@ -26,6 +25,8 @@ export const Route = createFileRoute("/workbench")({
       { name: "description", content: DESCRIPTION },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: LabPage,
@@ -65,7 +66,7 @@ function Section({
 }: {
   id: string;
   title: string;
-  lede: ReactNode;
+  lede?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -73,11 +74,11 @@ function Section({
       <div className="mx-auto max-w-6xl px-5 py-14 sm:px-10 md:py-16">
         <h2
           id={`${id}-h`}
-          className="text-[clamp(1.5rem,2.6vw,2rem)] font-semibold leading-tight tracking-[-0.02em] text-ink"
+          className="text-2xl md:text-3xl font-semibold leading-tight text-ink"
         >
           {title}
         </h2>
-        <p className="mt-3 max-w-[68ch] text-[15px] leading-relaxed text-quiet">{lede}</p>
+        {lede && <p className="mt-3 max-w-[68ch] text-[15px] leading-relaxed text-quiet">{lede}</p>}
         <div className="mt-10">{children}</div>
       </div>
     </section>
@@ -121,12 +122,11 @@ function LabPage() {
       <SiteBar />
       <div className="sky pt-[var(--bar)]">
         <div className="mx-auto max-w-6xl px-5 pb-8 pt-10 sm:px-10 md:pt-14">
-          <h1 className="text-[clamp(2rem,3.8vw,3rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-ink">
+          <h1 className="text-3xl md:text-5xl font-semibold leading-[1.06] text-ink">
             Interactive Lab
           </h1>
           <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-quiet">
-            The tools behind the results. Everything runs in your browser from recorded runs.
-            Nothing leaves the page unless you send it.
+            Recorded comparisons and local tools. Endpoint requests are sent only when you choose.
           </p>
           <div className="mt-8" data-tool-tabs>
             <Seg pill label="Lab tool" options={[...TOOLS]} value={tool} onPick={pick} />
@@ -138,8 +138,7 @@ function LabPage() {
         {tool === "explorer" && (
           <Section
             id="explorer"
-            title="Side-by-Side Task Explorer"
-            lede="Pick a recorded task and read the base and trained runs next to each other, with the checker's findings in plain words."
+            title="Task explorer"
           >
             <Playground />
           </Section>
@@ -165,13 +164,10 @@ function LabPage() {
             <div className="horizon">
               <Section
                 id="runs"
-                title="Run Comparison Inspector"
+                title="Run comparison"
                 lede={
                   <>
-                    Read a <code className="font-mono text-[13px]">result.json</code> from Halo's
-                    reference <code className="font-mono text-[13px]">compare.py</code>: rates per
-                    point, the noise band, the loss check, peak VRAM and repeats. Four recorded
-                    results are preloaded, including one that missed a loss check.
+                    Four recorded results, including a failed loss check. Custom files are analyzed locally.
                   </>
                 }
               >
@@ -184,13 +180,10 @@ function LabPage() {
         {tool === "planner" && (
           <Section
             id="planner"
-            title={`${FAMILIES.length}-Family Memory & Recipe Planner`}
+            title="Memory and recipe planner"
             lede={
               <>
-                Pick a model, a card and a sequence length. All {FAMILIES.length} Halo model
-                families are prefilled, so the planner sizes the activations checkpointing keeps and
-                writes a recipe in the shape of the Halo examples. It is a size estimate for
-                activations only, not a promise that a whole run fits.
+                Activation memory estimate only. Weights and compute need additional room.
               </>
             }
           >
@@ -202,7 +195,6 @@ function LabPage() {
           <Section
             id="receipts"
             title="Receipts Ledger"
-            lede={`${RECEIPT_COUNT} receipts. Each names the hardware, the baseline, the accuracy check, the command and the raw JSON it came from, with the SHA-256 of its source file.`}
           >
             <Ledger />
           </Section>

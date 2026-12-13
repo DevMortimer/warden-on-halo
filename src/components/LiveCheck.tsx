@@ -71,6 +71,7 @@ export function LiveCheck({ suite, taskId }: { suite: string; taskId: string }) 
               : "Live Modal Check"}
         </ActionButton>
         <p role="status" className="font-mono text-xs text-quiet">
+          {state.status === "busy" && "Waiting for the live checker"}
           {state.status === "live" && (
             <>
               <b className="font-medium text-cerulean">Live.</b> {state.result.verifier} ran in{" "}
@@ -84,10 +85,7 @@ export function LiveCheck({ suite, taskId }: { suite: string; taskId: string }) 
         </p>
       </div>
       <p className="max-w-3xl text-sm leading-relaxed text-quiet">
-        The server replays this task's broken input and its reference repair through the checker,
-        and grades your answer when you paste one
-        {withWhiteCircle ? ", with a live White Circle verdict on it" : ""}. Only the task id and
-        your answer are sent.
+        Sends the task id and optional answer to Modal{withWhiteCircle ? " and White Circle" : ""}. Recorded verdicts remain available.
       </p>
       {state.status === "live" && (
         <div

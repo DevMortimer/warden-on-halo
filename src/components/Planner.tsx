@@ -73,8 +73,8 @@ export function Planner() {
               value={mode}
               onPick={setMode}
               options={[
-                { value: "sft", text: "SFT" },
-                { value: "grpo", text: "Offline GRPO" },
+                { value: "sft", text: "Supervised training" },
+                { value: "grpo", text: "Offline reward training" },
               ]}
             />
           </div>
@@ -88,14 +88,18 @@ export function Planner() {
                 onChange={(e) => setAdapter(e.target.checked)}
               />
               <span className={family.lora ? "" : "text-quiet"}>
-                LoRA adapter
+                Train an adapter
                 {family.lora ? "" : " (the Halo example for this family trains full weights)"}
               </span>
             </label>
           )}
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
+          <p role="status" className="sr-only">
+            {family.label}, {gpu.label}, {tokens} tokens. Estimated activations: {gib(result.checkpointGib)}.
+            {result.stockFits ? "Within card capacity." : "Exceeds card capacity."}
+          </p>
           <div>
             <h4 className="label-mono text-ink">Memory</h4>
             <p className="mt-1 text-sm text-quiet" data-testid="dims">
@@ -186,7 +190,7 @@ export function Planner() {
           {recipe}
         </pre>
         <div className="flex flex-wrap items-center gap-3">
-          <code className="code-sheet px-2.5 py-1.5 text-xs" data-testid="launch">
+          <code className="code-sheet max-w-full overflow-x-auto px-2.5 py-1.5 text-xs" data-testid="launch">
             {launch}
           </code>
           <CopyButton text={launch} label="Copy command" />

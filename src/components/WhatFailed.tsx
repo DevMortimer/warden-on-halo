@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { CANARY, CANARY_ID, chance, FIELD_NOTES, SCOPED, SCOPED_ID } from "@/data/field-notes";
-import { FIXTURES, RECEIPT_COUNT } from "@/data/fixtures";
+import { FIXTURES } from "@/data/fixtures";
 import { Fig } from "./Fig";
 
 const [EARLIER, , SPELLED] = CANARY.arms;
@@ -26,10 +26,10 @@ function Miss({
 }) {
   return (
     <li data-miss={study} className="panel flex flex-col p-5 sm:p-6">
-      <p className="text-2xl font-semibold leading-none tracking-[-0.02em] [&>.receipt-link]:text-[length:inherit] [&>.receipt-link]:font-semibold [&>.receipt-link]:text-caution">
+      <p className="text-2xl font-semibold leading-none [&>.receipt-link]:text-[length:inherit] [&>.receipt-link]:font-semibold [&>.receipt-link]:text-caution">
         {figure}
       </p>
-      <h3 className="mt-3 text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+      <h3 className="mt-3 text-[17px] font-semibold leading-snug text-ink">
         {title}
       </h3>
       <p className="mt-2 text-sm leading-relaxed text-quiet">{children}</p>
@@ -51,13 +51,10 @@ export function WhatFailed() {
       <div className="mx-auto max-w-6xl px-5 py-12 sm:px-10 md:py-14">
         <h2
           id="failed-h"
-          className="text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-ink"
+          className="text-2xl md:text-4xl font-semibold leading-[1.16] text-ink"
         >
           What failed along the way.
         </h2>
-        <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-quiet">
-          We publish the misses with the same receipts as the wins.
-        </p>
         <ul className="mt-8 grid gap-4 md:grid-cols-3 md:gap-6">
           <Miss
             figure={<Fig id={CANARY_ID} text={`${EARLIER!.leaks} of ${CANARY.thinking}`} />}
@@ -104,9 +101,6 @@ export function WhatFailed() {
             <span className="block text-xl font-semibold">
               {`Explore all ${FIELD_NOTES.length} studies ->`}
             </span>
-            <span className="mt-2 block text-sm leading-relaxed opacity-80">
-              One finding per study, each with its figures, its limits and its receipts.
-            </span>
           </Link>
           <Link
             to="/workbench"
@@ -115,10 +109,6 @@ export function WhatFailed() {
           >
             <span className="block text-xl font-semibold text-ink">
               {"Open the interactive lab ->"}
-            </span>
-            <span className="mt-2 block text-sm leading-relaxed text-quiet">
-              Compare recorded runs, replay a guarded agent, plan memory, and search all{" "}
-              {RECEIPT_COUNT} receipts.
             </span>
           </Link>
         </nav>

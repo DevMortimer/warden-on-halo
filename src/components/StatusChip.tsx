@@ -14,8 +14,8 @@ export function StatusChip({
     <span
       data-status={status}
       className={cn(
-        "whitespace-nowrap rounded-sm border px-1.5 py-1 font-mono text-[10px] uppercase leading-none tracking-[0.06em]",
-        status === "banked" ? "border-ink text-ink" : "border-dashed border-input text-quiet",
+        "text-xs leading-snug",
+        status === "banked" ? "text-ink" : "text-quiet",
       )}
     >
       {label}

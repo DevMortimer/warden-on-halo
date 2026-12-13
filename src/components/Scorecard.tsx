@@ -16,7 +16,7 @@ function Stat({ value, label, detail }: { value: ReactNode; label: string; detai
         <span className="text-ink">{label}</span>
         <span className="mt-1 block">{detail}</span>
       </dt>
-      <dd className="whitespace-nowrap text-[clamp(1.5rem,2vw,1.875rem)] font-semibold leading-none tracking-[-0.02em] text-ink tabular-nums [&_.receipt-link]:text-[length:inherit] [&_.receipt-link]:leading-none [&_.receipt-link]:font-semibold [&_a]:hover:text-cerulean">
+      <dd className="whitespace-nowrap text-2xl sm:text-3xl font-semibold leading-none text-ink tabular-nums [&_.receipt-link]:text-[length:inherit] [&_.receipt-link]:leading-none [&_.receipt-link]:font-semibold [&_a]:hover:text-cerulean">
         {value}
       </dd>
     </div>

@@ -1,33 +1,22 @@
 import { useState } from "react";
-import { Check, ChevronDown, ChevronRight, Copy, X } from "lucide-react";
-import { toast } from "sonner";
+import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { FIXTURES, HW_CHIP, type Receipt } from "@/data/fixtures";
 import { sources } from "@/lib/sha256";
 import { CopyButton } from "./CopyButton";
+import { Button } from "./ui/button";
 import { VerifyButton } from "./Sha256Check";
 
 interface ReceiptDrawerProps {
   receipt: Receipt | null;
   onClose: () => void;
+  restoreFocus: () => void;
 }
 
-export function ReceiptDrawer({ receipt, onClose }: ReceiptDrawerProps) {
-  const [copied, setCopied] = useState(false);
+export function ReceiptDrawer({ receipt, onClose, restoreFocus }: ReceiptDrawerProps) {
   const [jsonOpen, setJsonOpen] = useState(false);
 
-  const handleCopy = async () => {
-    if (!receipt) return;
-    try {
-      await navigator.clipboard.writeText(receipt.command);
-      setCopied(true);
-      toast.success("Reproduce command copied");
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      toast.error("Could not copy command");
-    }
-  };
 
   return (
     <Sheet
@@ -41,28 +30,32 @@ export function ReceiptDrawer({ receipt, onClose }: ReceiptDrawerProps) {
     >
       <SheetContent
         side="right"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          restoreFocus();
+        }}
         className="w-full max-w-md border-l-0 bg-transparent p-0 shadow-none sm:max-w-lg [&>button]:hidden"
       >
         {receipt && (
-          <div className="field-slip relative flex h-full flex-col overflow-hidden">
+          <div className="field-slip relative flex h-full min-w-0 flex-col overflow-hidden">
             <div className="flex items-start justify-between gap-4 border-b border-rule px-6 pb-4 pt-6">
               <div>
-                <p className="label-mono text-[11px]">FIELD NOTES ON HALO / VERIFIED RECEIPT</p>
-                <SheetTitle className="mt-2 font-mono text-base font-medium text-ink">
+                <p className="label-mono text-[11px]">Source receipt</p>
+                <SheetTitle className="mt-2 break-words font-mono text-base font-medium text-ink">
                   {receipt.id}
                 </SheetTitle>
                 <SheetDescription className="mt-1 text-xs text-quiet">
-                  Source file sha256 checked against the recorded run
+                  Recorded source, hardware, checks, and reproduction command.
                 </SheetDescription>
               </div>
-              <button
+              <Button variant="ghost"
                 type="button"
                 onClick={onClose}
                 aria-label="Close receipt"
                 className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-sm border border-rule text-ink transition-colors hover:border-ink pointer-coarse:size-11"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 text-[13px] leading-relaxed">
@@ -93,21 +86,14 @@ export function ReceiptDrawer({ receipt, onClose }: ReceiptDrawerProps) {
 
               <ReceiptRow label="Compared against" value={receipt.baseline} />
               <ReceiptRow label="Accuracy check" value={receipt.check} />
-              {receipt.caveat && <ReceiptRow label="Read this too" value={receipt.caveat} />}
+              {receipt.caveat && <ReceiptRow label="Limitations" value={receipt.caveat} />}
 
               <div className="border-t border-rule pt-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <span className="label-mono text-[11px]">Reproduce command</span>
-                  <button
-                    type="button"
-                    onClick={handleCopy}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-input px-2 py-1 font-mono text-[11px] text-ink transition-colors hover:border-ink"
-                  >
-                    {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                    {copied ? "Copied" : "Copy"}
-                  </button>
+                  <CopyButton text={receipt.command} label="Copy command" />
                 </div>
-                <pre className="mt-2 overflow-x-auto rounded-sm border border-rule bg-alabaster p-3 font-mono text-[11px] text-ink">
+                <pre tabIndex={0} aria-label="Reproduce command" className="mt-2 overflow-x-auto rounded-sm border border-rule bg-alabaster p-3 font-mono text-[11px] text-ink">
                   {receipt.command}
                 </pre>
                 {receipt.command_note && (

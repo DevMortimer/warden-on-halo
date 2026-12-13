@@ -144,9 +144,11 @@ type Pick = { receipt: string; file: string };
 export function ProofVerifier() {
   const [shown, setShown] = useState<{ pick: Pick; check: Check } | null>(null);
   const latest = useRef(0);
+  const [pending, setPending] = useState<string | null>(null);
 
   const verify = async (pick: Pick) => {
     const turn = ++latest.current;
+    setPending(pick.receipt);
     let check: Check;
     try {
       check = { phase: "done", verdict: await verifyArtifact(FIXTURES.artifacts[pick.file]!) };
@@ -154,7 +156,10 @@ export function ProofVerifier() {
       check = { phase: "failed", reason: error instanceof Error ? error.message : String(error) };
     }
     // A slower earlier fetch must not overwrite the result of a later click.
-    if (turn === latest.current) setShown({ pick, check });
+    if (turn === latest.current) {
+      setShown({ pick, check });
+      setPending(null);
+    }
   };
   const random = () => {
     const others = AUDITABLE.filter((a) => a.file !== shown?.pick.file);
@@ -163,13 +168,10 @@ export function ProofVerifier() {
 
   return (
     <section aria-labelledby="verify-h" data-tool="verifier" className="panel p-5 sm:p-6">
-      <h2 id="verify-h" className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+      <h2 id="verify-h" className="text-[17px] font-semibold text-ink">
         Check a result yourself
       </h2>
-      <p className="mt-1 max-w-[52ch] text-sm leading-relaxed text-quiet">
-        Pick one. Your browser downloads the raw result file, hashes it, and compares it with the
-        SHA-256 we recorded.
-      </p>
+      <p className="mt-1 text-sm text-quiet">Source-file integrity check, not independent validation of the findings.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {FLAGSHIP.map((f) => (
           <button
@@ -187,6 +189,7 @@ export function ProofVerifier() {
           Random receipt
         </button>
       </div>
+      <p role="status" className="mt-2 text-xs text-quiet">{pending ? `Checking ${pending}` : ""}</p>
       <div className="mt-2 min-h-28" aria-live="polite">
         {shown ? (
           <>
@@ -202,8 +205,7 @@ export function ProofVerifier() {
           </>
         ) : (
           <p className="pt-3 font-mono text-[11px] leading-relaxed text-quiet">
-            {Object.keys(FIXTURES.artifacts).length} raw result files ship with this page. Nothing
-            is sent anywhere: the hash is computed on your device.
+            {Object.keys(FIXTURES.artifacts).length} source files. Hashes are computed locally.
           </p>
         )}
       </div>

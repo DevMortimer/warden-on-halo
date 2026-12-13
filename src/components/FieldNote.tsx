@@ -93,7 +93,7 @@ export function FieldNote({ note, reader = false }: { note: Note; reader?: boole
       <p className="mt-6 max-w-[65ch] text-[17px] leading-[1.65] text-ink">{note.summary}</p>
       {note.scope && (
         <p data-scope className="mt-4 max-w-[65ch] text-sm leading-relaxed text-ink">
-          <span className="label-mono mr-2 text-ink">Honest scope</span>
+          <span className="label-mono mr-2 text-ink">Limitations</span>
           {note.scope}
         </p>
       )}
@@ -105,7 +105,7 @@ export function FieldNote({ note, reader = false }: { note: Note; reader?: boole
         onClick={() => setOpen((v) => !v)}
         className={cn(FOLD, "mt-8")}
       >
-        {open ? "Close field note" : "Read field note ->"}
+        {open ? "Hide details" : "Study details"}
       </button>
     </>
   );
@@ -150,7 +150,7 @@ export function FieldNote({ note, reader = false }: { note: Note; reader?: boole
           <div className="min-w-0">
             <h2
               id={headId}
-              className="max-w-[30ch] text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-balance text-ink"
+              className="max-w-[30ch] text-2xl md:text-4xl font-semibold leading-[1.16] text-balance text-ink"
             >
               {note.headline}
             </h2>
@@ -178,7 +178,6 @@ export function FieldNote({ note, reader = false }: { note: Note; reader?: boole
         >
           <div>
             <div className="horizon max-w-3xl pt-8">
-              <p className="label-mono">In plain English</p>
               <p className="mt-2 max-w-[65ch] text-[17px] leading-[1.65] text-ink">
                 {note.implication}
               </p>
@@ -196,9 +195,6 @@ export function FieldNote({ note, reader = false }: { note: Note; reader?: boole
               {note.timeline && <Timeline moments={note.timeline} />}
               {note.verify && (
                 <div className="mt-6">
-                  <p className="text-sm text-quiet">
-                    Hash the raw result file behind these figures in your own browser.
-                  </p>
                   <VerifyButton file={bundledSource(note.verify)} named />
                 </div>
               )}
@@ -255,7 +251,7 @@ export function FieldNote({ note, reader = false }: { note: Note; reader?: boole
             </div>
 
             <div className="horizon mt-8 max-w-3xl pt-8">
-              <p className="label-mono">Verified receipts</p>
+              <p className="label-mono">Source receipts</p>
               <ul className="mt-3 space-y-2">
                 {note.receipts.map((id) => (
                   <li key={id}>

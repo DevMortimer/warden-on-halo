@@ -114,7 +114,7 @@ describe("bundled source files", () => {
     serve();
     const note = FIELD_NOTES.find((n) => n.no === "008")!;
     const { container } = render(createElement(FieldNote, { note }));
-    fireEvent.click(screen.getByRole("button", { name: "Read field note ->" }));
+    fireEvent.click(screen.getByRole("button", { name: "Study details" }));
     fireEvent.click(screen.getByRole("button", { name: "Verify SHA-256" }));
     await screen.findByText("Verified", {}, { timeout: 2000 });
     expect(container).toHaveTextContent(
@@ -129,7 +129,7 @@ describe("bundled source files", () => {
     serve();
     const note = FIELD_NOTES.find((n) => n.no === "009")!;
     const { container } = render(createElement(FieldNote, { note }));
-    fireEvent.click(screen.getByRole("button", { name: "Read field note ->" }));
+    fireEvent.click(screen.getByRole("button", { name: "Study details" }));
     fireEvent.click(screen.getByRole("button", { name: "Verify SHA-256" }));
     await screen.findByText("Verified", {}, { timeout: 2000 });
     expect(container).toHaveTextContent(
@@ -144,7 +144,7 @@ describe("bundled source files", () => {
     serve();
     const note = FIELD_NOTES.find((n) => n.no === "010")!;
     const { container } = render(createElement(FieldNote, { note }));
-    fireEvent.click(screen.getByRole("button", { name: "Read field note ->" }));
+    fireEvent.click(screen.getByRole("button", { name: "Study details" }));
     fireEvent.click(screen.getByRole("button", { name: "Verify SHA-256" }));
     await screen.findByText("Verified", {}, { timeout: 2000 });
     expect(container).toHaveTextContent(
@@ -159,7 +159,7 @@ describe("bundled source files", () => {
     serve();
     const note = FIELD_NOTES.find((n) => n.no === "011")!;
     const { container } = render(createElement(FieldNote, { note }));
-    fireEvent.click(screen.getByRole("button", { name: "Read field note ->" }));
+    fireEvent.click(screen.getByRole("button", { name: "Study details" }));
     fireEvent.click(screen.getByRole("button", { name: "Verify SHA-256" }));
     await screen.findByText("Verified", {}, { timeout: 2000 });
     expect(container).toHaveTextContent(
@@ -247,7 +247,7 @@ describe("bundled source files", () => {
       serve();
       const note = FIELD_NOTES.find((n) => n.no === no)!;
       const { container } = render(createElement(FieldNote, { note }));
-      fireEvent.click(screen.getByRole("button", { name: "Read field note ->" }));
+      fireEvent.click(screen.getByRole("button", { name: "Study details" }));
       fireEvent.click(screen.getByRole("button", { name: "Verify SHA-256" }));
       await screen.findByText("Verified", {}, { timeout: 2000 });
       expect(container).toHaveTextContent(`computed${sha256}`);
@@ -350,7 +350,7 @@ describe("bundled source files", () => {
     expect(after(glance, screen.getByText(note.summary))).toBe(true);
     expect(after(glance, scope)).toBe(true);
     expect(container.querySelectorAll("[data-scope]")).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Read field note ->" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Study details" })).toHaveLength(1);
     expect(glance.textContent).not.toMatch(/\bpp\b|[\u2013\u2014]/);
   });
 

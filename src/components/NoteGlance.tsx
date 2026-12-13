@@ -32,12 +32,6 @@ export function NoteGlance({ glance }: { glance: Glance }) {
           <span />
           {glance.setups.map((setup, i) => (
             <div key={setup.name}>
-              <span
-                className={cn(
-                  "mb-2.5 block w-8 rounded-full",
-                  i === found ? "h-1.5 bg-cerulean" : "h-0.5 bg-quiet",
-                )}
-              />
               <p
                 className={cn(
                   "text-sm leading-snug",

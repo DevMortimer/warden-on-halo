@@ -75,7 +75,7 @@ function Case({
   return (
     <div data-case={no} className="horizon mt-12 pt-8">
       <p className="label-mono">Case {no}</p>
-      <h3 className="mt-2 text-xl font-semibold leading-snug tracking-[-0.01em] text-ink">
+      <h3 className="mt-2 text-xl font-semibold leading-snug text-ink">
         {title}
       </h3>
       <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-quiet">{setup}</p>
@@ -98,10 +98,9 @@ export function PolicyGuard() {
   return (
     <section id="guard" aria-labelledby="guard-h" className="horizon">
       <div className="mx-auto max-w-6xl px-5 py-24 sm:px-10 md:py-32">
-        <p className="label-mono">POLICY GUARD / BEFORE AND AFTER</p>
         <h2
           id="guard-h"
-          className="mt-4 max-w-[30ch] text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-balance text-ink"
+          className="mt-4 max-w-[30ch] text-2xl md:text-4xl font-semibold leading-[1.16] text-balance text-ink"
         >
           The same shortcut, with and without a guard.
         </h2>

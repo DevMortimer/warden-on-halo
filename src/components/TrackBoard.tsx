@@ -58,7 +58,7 @@ function Entry({
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h4 className="text-[15px] font-semibold leading-snug text-ink">{family}</h4>
         {what && <p className="text-sm leading-snug text-quiet">{what}</p>}
-        <span className="ml-auto">
+        <span>
           <StatusChip status="banked" label={run} />
         </span>
       </div>
@@ -151,8 +151,8 @@ function Group({
   children: ReactNode;
 }) {
   return (
-    <div data-group={id} hidden={hidden} className="panel min-w-0 px-5 pb-1 pt-5 sm:px-6 sm:pt-6">
-      <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{title}</h3>
+    <div data-group={id} hidden={hidden} className="min-w-0 border-t border-rule pb-1 pt-5 sm:pt-6">
+      <h3 className="text-[17px] font-semibold text-ink">{title}</h3>
       <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-quiet">{note}</p>
       <ul
         className={cn(
@@ -181,14 +181,10 @@ export function TrackBoard() {
           <div>
             <h2
               id="entries-h"
-              className="max-w-[26ch] text-[clamp(1.625rem,2.9vw,2.375rem)] font-semibold leading-[1.16] tracking-[-0.02em] text-balance text-ink"
+              className="max-w-[26ch] text-2xl md:text-4xl font-semibold leading-[1.16] text-balance text-ink"
             >
               All {total} tracks, each with its proof.
             </h2>
-            <p className="mt-3 max-w-[62ch] text-[15px] leading-relaxed text-quiet">
-              Every number opens its receipt. Each entry names its judged branch and commit, and its
-              result file can be hashed right here.
-            </p>
           </div>
           <Seg
             pill
@@ -244,7 +240,7 @@ export function TrackBoard() {
           <Group
             id="speed"
             title="Training made faster"
-            note={`Time for the same work on the same machine, ${ONE_REPEAT_MAIN ? "three repeats a side, or one where an entry says so" : "three repeats a side"}. Stock Halo is the full bar, ours is the blue one.`}
+            note={`Time for the same work on the same machine, ${ONE_REPEAT_MAIN ? "three repeats a side, or one where an entry says so" : "three repeats a side"}. Stock Halo: full bar. Ours: shorter bar.`}
             wide={filter === "speed"}
             hidden={filter === "skills"}
           >
