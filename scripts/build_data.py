@@ -801,7 +801,6 @@ def bench_receipt(track, model, branch, path, sub):
     preview = v.get("preview", False)
     earlier = bool(EARLIER_RESULT.fullmatch(path))
     main_preview = path == MAIN_RESULT and preview
-    assert not (earlier and preview), ref
     assert d["points_complete"], ref
     assert gpus in (None, 1, 8) and (not gpus or d["gpu_name"] == "NVIDIA H200"), ref
     both = [p for p in pts if p["base_fits"] and p["head_fits"]]
@@ -840,11 +839,11 @@ def bench_receipt(track, model, branch, path, sub):
         "id": f"{track}-{kind}" + "-preview" * (preview and not main_preview) + "-earlier" * earlier,
         "source": source(ref),
         "also": [source(sub["ref"])],
-        "group": "opt-judged" if main_preview else "opt-preview" if preview else "opt-earlier" if earlier else "opt-judged",
+        "group": "opt-judged" if main_preview else "opt-earlier" if earlier else "opt-preview" if preview else "opt-judged",
         "figure": f"{gain:.4f}×" if gain < 10 else f"{gain:.2f}×",
         "claim": (f"faster {what} for {model} on {where}, the main result of the judged branch at {ONE_REPEAT}" if main_preview
-                  else f"faster {what} for {model} on {where} at 1 repeat per side (a pilot, not a judged result)" if preview
                   else f"faster {what} for {model} on {where}: the earlier {d['repeats']}-repeat measurement of an older head of the judged branch ({d['head_commit'][:12]}), not its main result" if earlier
+                  else f"faster {what} for {model} on {where} at 1 repeat per side (a pilot, not a judged result)" if preview
                   else f"faster {what} for {model} on {where}, an official result of the judged branch"),
         "plain": ("The judged main result, measured at one repeat per side as the organizers' Dec 11 ruling allows on speed tracks. " * main_preview
                   + f"compare.py preview of the {d['row']} reference row: stock Halo against the submitted branch on the same machine, "
@@ -877,11 +876,11 @@ def bench_receipt(track, model, branch, path, sub):
         f" ({len(quiet)} of {len(both)} points inside the noise band)" if quiet else "")
     if main_preview:
         return receipt, {"kind": kind, "status": "banked", "what": f"{what} on {where} at {ONE_REPEAT}{aside}", "receipt": receipt["id"]}
-    if preview:
-        return receipt, {"kind": kind, "status": "pilot", "what": f"{what} on {where} at 1 repeat per side, no verdict", "receipt": receipt["id"]}
     if earlier:
         return receipt, {"kind": kind, "status": "earlier", "receipt": receipt["id"],
                          "what": f"the earlier {d['repeats']}-repeat measurement of an older head ({d['head_commit'][:12]}), {what} on {where}, not the main result"}
+    if preview:
+        return receipt, {"kind": kind, "status": "pilot", "what": f"{what} on {where} at 1 repeat per side, no verdict", "receipt": receipt["id"]}
     return receipt, {"kind": kind, "status": "banked", "what": f"{what} on {where}{aside}", "receipt": receipt["id"]}
 
 
