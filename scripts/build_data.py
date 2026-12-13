@@ -62,7 +62,7 @@ except (OSError, ValueError, KeyError) as e:
     sys.exit(f"build_data.py: cannot read the judged branch of each track from {JUDGED_TABLE}: {e!r}")
 UPSTREAM_RECEIPTS = 182
 # The day the data was last rebuilt from the sources.
-GENERATED = "2026-12-10"
+GENERATED = "2026-12-13"
 # Upstream wrote the first two before the held-out runs finished; each says no trained result exists.
 # The other three are the first training round of ft-mistral; its branch now submits the fourth.
 SUPERSEDED = ("np-val", "cp-base", "sg-held-reward", "sg-fresh-pass", "sg-gsm8k")
@@ -799,7 +799,11 @@ OPT = [
     ("opt-hf", "Qwen3 4B", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
     ("opt-gemma", "Gemma 4 26B", ("benchmarks/result.json",)),
     ("opt-mistral", "Mistral Small 4", ("benchmarks/result.json",)),
-    ("opt-meta", "Muse Glimmer 30B", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
+    ("opt-meta", "Muse Glimmer 30B", (
+        "benchmarks/result.json",
+        "benchmarks/hastega_cpu_result.json",
+        "artifacts/opt_gpu/muse-glimmer-30b-offline-grpo-fsdp2/brev_h200x8_1repeat/result.json",
+    )),
     ("opt-nemotron", "Nemotron 3.5 Lightning 30B", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
     ("opt-gpt-oss", "gpt-oss 20B", ("benchmarks/result.json",)),
     ("opt-inkling", "Inkling 2 Mini", ("benchmarks/result.json", "benchmarks/hastega_cpu_result.json")),
@@ -874,7 +878,8 @@ def bench_receipt(track, model, branch, path, sub):
         "plain": ("The judged main result, measured at one repeat per side as the organizers' Dec 11 ruling allows on speed tracks. " * main_preview
                   + f"compare.py preview of the {d['row']} reference row: stock Halo against the submitted branch on the same machine, "
                   f"1 launch per side after a discarded warm-up. compare.py gives no verdict and no gain at 1 repeat per side. "
-                  f"The figure is the geometric mean of the {len(both)} point speedups, each the ratio of two launches." if preview else
+                  + (f"The figure is the geometric mean of the {len(both)} point speedups, each the ratio of two launches." if len(both) > 1
+                     else "The figure is the ratio of the two launches on its one point.") if preview else
                   f"Official compare.py sweep of the {d['row']} reference row: stock Halo against the submitted branch on the same machine, "
                   f"{d['repeats']} interleaved repeats per side after a discarded warm-up. "
                   + (f"The gain is the geometric mean over the {len(both)} points both sides fit." if len(both) > 1 else "The row has one point.")),

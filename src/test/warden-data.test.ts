@@ -267,6 +267,45 @@ describe("bundled receipts", () => {
     expect(FIXTURES.opt_tracks[0]?.layers[0]?.receipt).toBe("opt-hf-gpu");
   });
 
+  it("includes opt-meta's banked 1-repeat 8x H200 FSDP2 GPU preview beside its 16-CPU main row", () => {
+    const metaTrack = FIXTURES.opt_tracks.find((t) => t.track === "opt-meta");
+    expect(metaTrack?.layers[0]?.status).toBe("banked");
+    expect(metaTrack?.layers[0]?.receipt).toBe("opt-meta-cpu");
+    const gpuLayer = metaTrack?.layers.find(
+      (l) => l.kind === "gpu" && l.receipt === "opt-meta-gpu-preview",
+    );
+    expect(gpuLayer).toBeDefined();
+    expect(gpuLayer?.status).toBe("pilot");
+    expect(gpuLayer?.what).toContain("8 H200s");
+    expect(gpuLayer?.what).toContain("1 repeat per side");
+
+    const rec = FIXTURES.receipts["opt-meta-gpu-preview"];
+    expect(rec).toBeDefined();
+    expect(rec?.group).toBe("opt-preview");
+    expect(rec?.hw).toBe("h200x8");
+    expect(rec?.figure).toBe("1.2573×");
+    expect(rec?.source.file).toBe(
+      "opt-meta-brev-ready:artifacts/opt_gpu/muse-glimmer-30b-offline-grpo-fsdp2/brev_h200x8_1repeat/result.json",
+    );
+    expect(rec?.source.sha256).toHaveLength(64);
+    expect(bundledSource("opt-meta-gpu-preview")).toBeDefined();
+    expect(rec?.claim).toContain("1 repeat per side");
+    expect(rec?.claim).toContain("pilot");
+
+    const raw = rec!.raw as OptBenchRaw & {
+      points: { base_peak_allocated_gib?: number; head_peak_allocated_gib?: number }[];
+    };
+    expect(raw.row).toBe("muse-glimmer-30b-offline-grpo-fsdp2");
+    expect(raw.repeats).toBe(1);
+    expect(raw.head_commit).toMatch(/^e0959560715f/);
+    expect(raw.verdict.preview).toBe(true);
+    expect(raw.verdict.pass).toBe(false);
+    expect(raw.verdict.gain).toBeNull();
+    expect(raw.verdict.preview_raw_gain).toBeCloseTo(1.2573, 4);
+    expect(raw.points[0]?.base_peak_allocated_gib).toBeCloseTo(94.8, 1);
+    expect(raw.points[0]?.head_peak_allocated_gib).toBeCloseTo(91.8, 1);
+  });
+
   it("shows a figure for a pilot only when a receipt backs it", () => {
     for (const t of FIXTURES.opt_tracks) {
       expect(t.layers[0]?.status).toBe("banked");
@@ -1340,7 +1379,7 @@ describe("stale showcase data", () => {
   const STALE = new RegExp(["2\\.08", "29", "|2026-12", "-03"].join(""));
 
   it("dates the data to its last rebuild and keeps no superseded figure in it or its builder", () => {
-    expect(FIXTURES.generated).toBe("2026-12-10");
+    expect(FIXTURES.generated).toBe("2026-12-13");
     for (const file of ["src/data/fixtures.json", "scripts/build_data.py"])
       expect(readFileSync(file, "utf8"), file).not.toMatch(STALE);
   });
