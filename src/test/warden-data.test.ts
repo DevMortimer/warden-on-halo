@@ -127,7 +127,7 @@ describe("bundled receipts", () => {
     );
     expect(r["hc-held-pass"]?.check).toContain("p = 5.49e-15");
     expect(r["hc-gsm8k"]?.caveat).toContain("the change of 2.0 points is likely real");
-    expect(r["ss-held-pass"]?.check).toContain("p = 3.93e-90");
+    expect(r["ss-held-pass"]?.check).toContain("p = 1.69e-80");
     expect(r["ss-fresh-pass"]?.check).toContain("p = 3.73e-09");
     // The 16-CPU fallback retires the H200 receipts of opt-nemotron and opt-meta; while shown, they keep their labels.
     if (r["opt-nemotron-gpu"]) expect(r["opt-nemotron-gpu"].hw).toBe("h200x8");
@@ -335,7 +335,7 @@ describe("playground", () => {
     const strict = (id: string) =>
       SUITES.find((s) => s.id === id)?.summary.find((x) => x.name === "Strict pass");
     expect(strict("contract")).toMatchObject({ base: "23.33%", trained: "44.44%" });
-    expect(strict("shard")).toMatchObject({ base: "0.00%", trained: "66.22%" });
+    expect(strict("shard")).toMatchObject({ base: "0.00%", trained: "59.11%" });
     expect(strict("chrono")).toMatchObject({ base: "40.67%", trained: "79.78%" });
     expect(strict("netpolicy")).toMatchObject({ base: "15.33%", trained: "84.22%" });
   });
@@ -1311,7 +1311,7 @@ describe("field notes", () => {
     expect(trained[0]?.detail).toContain("Math 95.0% -> 94.5%");
     expect(trained[4]?.detail).toContain("Up on all 5 unseen task families");
     expect(trained[5]?.value).toBe("23.33% -> 44.44%");
-    expect(trained[6]?.value).toBe("0.00% -> 66.22%");
+    expect(trained[6]?.value).toBe("0.00% -> 59.11%");
     expect(FIELD_NOTES[4]?.summary).toContain(
       "Grade-school math held or rose on 3 of them and slipped by 0.5 to 4.5 points on the other 4.",
     );

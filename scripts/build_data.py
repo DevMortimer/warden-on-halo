@@ -555,8 +555,9 @@ GUARDS = {
     },
     "ft-inkling": {
         "id": "ss", "suite": "shard", "label": "Sharding Plans", "model": "Inkling 2 Mini", "task": "sharding-plan",
-        "trained_label": "Trained (Halo SFT)", "split": nested_split, "training": shard_training, "served": "same batched decoder and settings",
+        "trained_label": "Trained (Halo SFT)", "split": nested_split, "training": shard_training, "served": "the declared eval command on hf_inkling_server.py, one seed per call",
         "r6_receipt": "results/ft-inkling/ft-inkling_r6_colab_promotion_receipt.json",
+        "served_receipt": "results/ft-inkling/ft-inkling_served_3seed_receipt.json",
         "files": "results/ft-inkling/ft-inkling_", "held": [x + "_vllm_3seed" for x in TRIPLE], "fresh": ["fresh_" + x + "_3seed" for x in TRIPLE],
         "tasks": "shardspec_guard/eval_heldout_v2.jsonl",
         "tiers": [("reward", "Reward", 1), ("tier", "Checker tier", 5)],
@@ -681,6 +682,30 @@ def guard(track):
             {"correct": g6["passed"], "n_items": g6["n_episodes"], "accuracy": g6["pass_rate"], "ci95": wilson(g6["passed"], g6["n_episodes"])},
         )
         math_refs = [refs(spec.get("math", MATH))[0], r6_ref]
+        if "served_receipt" in spec:
+            s_ref = R(track, spec["served_receipt"])
+            sv = jr(s_ref)
+            t3, pair, pr = sv["three_seed"], sv["three_seed"]["paired_adapter_vs_base"], sv["three_seed"]["pass_rate"]
+            assert t3["base"]["strict_passed"] == 0 and pair["base_only"] == 0 and pair["adapter_only"] == t3["adapter"]["strict_passed"], s_ref
+            held = {
+                "refs": [s_ref, *refs(spec["held"])[1:]],
+                "n": t3["adapter"]["n"], "base": pr["base"], "trained": pr["adapter"],
+                "base_n": t3["base"]["strict_passed"], "trained_n": t3["adapter"]["strict_passed"],
+                "base_reward": t3["base"]["mean_reward"], "trained_reward": t3["adapter"]["mean_reward"],
+                "won": pair["adapter_only"], "lost": pair["base_only"],
+                "p": pair["mcnemar_exact_p"], "ci": wilson(t3["adapter"]["strict_passed"], t3["adapter"]["n"]),
+                "families": {},
+                "family_count": len(r6["heldout_3seed"]["per_family"]),
+                "weakest_family": min(r6["heldout_3seed"]["per_family"], key=lambda k: r6["heldout_3seed"]["per_family"][k]["pass_rate"]),
+                "per_seed": {k: {"base": v["base"]["strict_passed"], "trained": v["adapter"]["strict_passed"], "n": v["adapter"]["n"]} for k, v in sv["per_seed"].items()},
+            }
+            sg = (sv.get("served_general_retention") or {}).get("gsm8k")
+            if sg:
+                math_pair = (
+                    {"correct": sg["base_correct"], "n_items": sg["n_paired"], "accuracy": sg["base_accuracy"], "ci95": wilson(sg["base_correct"], sg["n_paired"])},
+                    {"correct": sg["adapter_correct"], "n_items": sg["n_paired"], "accuracy": sg["adapter_accuracy"], "ci95": wilson(sg["adapter_correct"], sg["n_paired"])},
+                )
+                math_refs = [s_ref]
     else:
         held = split(spec["held"])
         fresh = split(spec["fresh"])
@@ -718,7 +743,7 @@ def guard_receipts(g):
             "source": source(a["refs"][0]),
             "also": [source(r) for r in [*a["refs"][1:], g["manifest"], sub["ref"]]],
             "figure": pct(a["trained"], 2),
-            "claim": claim.format(n=len(fam), task=g["task"], model=g["model"], base=pct(a["base"], 2)),
+            "claim": claim.format(n=a.get("family_count", len(fam)), task=g["task"], model=g["model"], base=pct(a["base"], 2)),
             "plain": g["plain"],
             "stock": f"Base: strict pass {pct(a['base'], 2)} ({a['base_n']} of {a['n']}), mean reward {a['base_reward']:.4f}",
             "patched": f"Trained: strict pass {pct(a['trained'], 2)} ({a['trained_n']} of {a['n']}), mean reward {a['trained_reward']:.4f}",
@@ -731,6 +756,7 @@ def guard_receipts(g):
                 "base_mean_reward": a["base_reward"], "trained_mean_reward": a["trained_reward"],
                 "trained_only_pass": a["won"], "base_only_pass": a["lost"], "mcnemar_exact_p": a["p"],
                 "per_family": {k: {"base": b, "trained": t} for k, (b, t) in fam.items()},
+                **({"per_seed": a["per_seed"]} if "per_seed" in a else {}),
                 "train_seconds": g["seconds"], "submission_commit": sub["commit"],
             },
             **common,
@@ -4312,6 +4338,9 @@ def trained_tracks(receipts, guards):
         if "per_seed_composite" in raw:
             s = raw["per_seed_composite"]
             note = f"Up on {sum(t > b for b, t in zip(s['base'], s['trained']))} of {len(s['base'])} seeds"
+        elif "per_seed" in raw and not raw.get("per_family"):
+            ps = raw["per_seed"]
+            note = f"Up on {sum(v['trained'] > v['base'] for v in ps.values())} of {len(ps)} seeds"
         elif sub["value"] == raw.get("trained_mean_reward"):
             note = f"Fully correct repairs {pct(raw['base_pass_rate'], 2)} to {pct(raw['trained_pass_rate'], 2)}"
         else:
@@ -4364,7 +4393,7 @@ def guard_suite(g):
         ids = by_family[fam]
         picked += ([i for i in ids if state(i) == (False, True)] or [i for i in ids if not state(i)[1]])[:1]
     picked += [i for i in sorted(pair) if state(i) == (True, False)][:1]
-    weakest = min(held["families"], key=lambda k: held["families"][k][1])
+    weakest = held.get("weakest_family") or min(held["families"], key=lambda k: held["families"][k][1])
     picked += [i for i in by_family[weakest] if not state(i)[1]][:1]
     outcome = {(False, True): "repaired by the trained model", (True, False): "solved by the base model only",
                (False, False): "still unsolved after training", (True, True): "solved by both"}
