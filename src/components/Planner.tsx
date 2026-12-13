@@ -79,7 +79,7 @@ export function Planner() {
             />
           </div>
           {mode === "sft" && (
-            <label className="flex items-center gap-2 text-sm text-ink">
+            <label className="flex min-h-6 items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"
                 className="accent-cerulean"
@@ -190,7 +190,7 @@ export function Planner() {
           {recipe}
         </pre>
         <div className="flex flex-wrap items-center gap-3">
-          <code className="code-sheet max-w-full overflow-x-auto px-2.5 py-1.5 text-xs" data-testid="launch">
+          <code tabIndex={0} role="region" aria-label="Launch command" className="code-sheet max-w-full overflow-x-auto px-2.5 py-1.5 text-xs" data-testid="launch">
             {launch}
           </code>
           <CopyButton text={launch} label="Copy command" />

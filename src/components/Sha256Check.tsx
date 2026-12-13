@@ -37,13 +37,13 @@ function CheckResult({
   if (check.phase === "idle") return null;
   if (check.phase === "running")
     return (
-      <p role="status" className="mt-2 font-mono text-[11px] text-quiet">
+      <p role="status" className="mt-2 font-mono text-xs text-quiet">
         Hashing
       </p>
     );
   if (check.phase === "failed")
     return (
-      <p role="status" className="mt-2 font-mono text-[11px] text-caution">
+      <p role="status" className="mt-2 font-mono text-xs text-caution">
         Not checked: {check.reason}
       </p>
     );
@@ -53,12 +53,12 @@ function CheckResult({
     <div
       role="status"
       data-sha256-verdict={ok ? "verified" : "mismatch"}
-      className="mt-2 space-y-1.5 font-mono text-[11px] leading-snug"
+      className="mt-2 space-y-1.5 font-mono text-xs leading-snug"
     >
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-quiet">
         <span
           className={cn(
-            "rounded-sm border px-1.5 py-0.5 text-[10px] uppercase leading-none tracking-[0.06em]",
+            "rounded-sm border px-1.5 py-0.5 text-xs uppercase leading-none tracking-[0.06em]",
             ok ? "border-ink bg-ink text-glow" : "border-caution text-caution",
           )}
         >
@@ -110,7 +110,7 @@ export function VerifyButton({
           type="button"
           onClick={() => run(artifact)}
           disabled={check.phase === "running"}
-          className="hit mt-1.5 cursor-pointer rounded-sm border border-input px-2 py-1 font-mono text-[11px] text-ink transition-colors hover:border-ink disabled:cursor-progress pointer-coarse:min-h-11 pointer-coarse:px-3"
+          className="hit mt-1.5 cursor-pointer rounded-sm border border-input px-2 py-1 font-mono text-xs text-ink transition-colors hover:border-ink disabled:cursor-progress pointer-coarse:min-h-11 pointer-coarse:px-3"
         >
           {label}
         </button>
@@ -168,7 +168,7 @@ export function ProofVerifier() {
 
   return (
     <section aria-labelledby="verify-h" data-tool="verifier" className="panel p-5 sm:p-6">
-      <h2 id="verify-h" className="text-[17px] font-semibold text-ink">
+      <h2 id="verify-h" className="text-[1.0625rem] font-semibold text-ink">
         Check a result yourself
       </h2>
       <p className="mt-1 text-sm text-quiet">Source-file integrity check, not independent validation of the findings.</p>
@@ -199,12 +199,12 @@ export function ProofVerifier() {
               check={shown.check}
               named
             />
-            <p className="mt-2 font-mono text-[11px] text-quiet">
+            <p className="mt-2 font-mono text-xs text-quiet">
               receipt <Fig id={shown.pick.receipt} text={shown.pick.receipt} small />
             </p>
           </>
         ) : (
-          <p className="pt-3 font-mono text-[11px] leading-relaxed text-quiet">
+          <p className="pt-3 font-mono text-xs leading-relaxed text-quiet">
             {Object.keys(FIXTURES.artifacts).length} source files. Hashes are computed locally.
           </p>
         )}

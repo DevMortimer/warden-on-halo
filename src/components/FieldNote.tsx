@@ -21,14 +21,14 @@ function Row({ row }: { row: NoteRow }) {
   return (
     <li className="grid gap-x-8 gap-y-2 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div>
-        <p className="text-[15px] leading-snug text-ink">{row.label}</p>
+        <p className="text-[0.9375rem] leading-snug text-ink">{row.label}</p>
         {row.detail && <p className="mt-1 text-sm leading-relaxed text-quiet">{row.detail}</p>}
       </div>
       <div className="space-y-2">
         {row.receipt ? (
-          <Fig id={row.receipt} text={row.value} className="text-[15px]" />
+          <Fig id={row.receipt} text={row.value} className="text-[0.9375rem]" />
         ) : (
-          <p className="font-mono-num text-[15px] font-medium text-ink">{row.value}</p>
+          <p className="font-mono-num text-[0.9375rem] font-medium text-ink">{row.value}</p>
         )}
         {row.before !== undefined && <Bar share={row.before} tone="muted" />}
         {row.bar !== undefined && <Bar share={row.bar} tone={row.tone ?? "accent"} />}
@@ -41,12 +41,12 @@ function Row({ row }: { row: NoteRow }) {
 /** Moments in the order they happen, each with its own measured rows. */
 function Timeline({ moments }: { moments: NoteMoment[] }) {
   return (
-    <ol className="ml-1 mt-6 border-l border-rule" data-timeline>
+    <ol className="ms-1 mt-6 border-s border-rule" data-timeline>
       {moments.map((m) => (
-        <li key={m.when} className="relative pb-6 pl-6 last:pb-0">
+        <li key={m.when} className="relative pb-6 ps-6 last:pb-0">
           <span
             aria-hidden="true"
-            className="absolute -left-[4.5px] top-1.5 size-2 rounded-full bg-ink"
+            className="absolute -start-[4.5px] top-1.5 size-2 rounded-full bg-ink"
           />
           <p className="label-mono text-ink">{m.when}</p>
           <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-quiet">{m.what}</p>
@@ -90,10 +90,10 @@ export function FieldNote({ note, reader = false }: { note: Note; reader?: boole
 
   const words = (
     <>
-      <p className="mt-6 max-w-[65ch] text-[17px] leading-[1.65] text-ink">{note.summary}</p>
+      <p className="mt-6 max-w-[65ch] text-[1.0625rem] leading-[1.65] text-ink">{note.summary}</p>
       {note.scope && (
         <p data-scope className="mt-4 max-w-[65ch] text-sm leading-relaxed text-ink">
-          <span className="label-mono mr-2 text-ink">Limitations</span>
+          <span className="label-mono me-2 text-ink">Limitations</span>
           {note.scope}
         </p>
       )}
@@ -178,7 +178,7 @@ export function FieldNote({ note, reader = false }: { note: Note; reader?: boole
         >
           <div>
             <div className="horizon max-w-3xl pt-8">
-              <p className="mt-2 max-w-[65ch] text-[17px] leading-[1.65] text-ink">
+              <p className="mt-2 max-w-[65ch] text-[1.0625rem] leading-[1.65] text-ink">
                 {note.implication}
               </p>
             </div>
@@ -199,12 +199,12 @@ export function FieldNote({ note, reader = false }: { note: Note; reader?: boole
                 </div>
               )}
               {note.table && (
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full min-w-[36rem] text-left text-sm">
+                <div tabIndex={0} role="region" aria-label="Study table" className="mt-4 overflow-x-auto">
+                  <table className="w-full min-w-[36rem] text-start text-sm">
                     <thead>
                       <tr className="border-b border-hairline">
                         {note.table.columns.map((c) => (
-                          <th key={c} scope="col" className="label-mono py-2 pr-6 font-normal">
+                          <th key={c} scope="col" className="label-mono py-2 pe-6 font-normal">
                             {c}
                           </th>
                         ))}
@@ -221,14 +221,14 @@ export function FieldNote({ note, reader = false }: { note: Note; reader?: boole
                         >
                           {r.cells.map((cell, i) =>
                             i === 0 ? (
-                              <th key={i} scope="row" className="py-3 pr-6 font-[inherit] text-ink">
+                              <th key={i} scope="row" className="py-3 pe-6 font-[inherit] text-ink">
                                 {cell}
                               </th>
                             ) : (
                               <td
                                 key={i}
                                 className={cn(
-                                  "py-3 pr-6",
+                                  "py-3 pe-6",
                                   i < 3 ? "font-mono-num whitespace-nowrap text-ink" : "text-quiet",
                                   r.strong && i === 2 && "text-cerulean",
                                 )}

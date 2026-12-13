@@ -23,7 +23,7 @@ export function NoteGlance({ glance }: { glance: Glance }) {
         {glance.caption}
       </p>
       {/* A phone has no column heads, so who each setup is reads here; on a wide page a screen reader hears it once. */}
-      <p className="mt-2 font-mono text-[11px] leading-relaxed text-quiet sm:sr-only">
+      <p className="mt-2 font-mono text-xs leading-relaxed text-quiet sm:sr-only">
         {glance.setups.map((setup) => `${setup.name}: ${setup.who}.`).join(" ")}
       </p>
 
@@ -40,7 +40,7 @@ export function NoteGlance({ glance }: { glance: Glance }) {
               >
                 {setup.name}
               </p>
-              <p className="mt-0.5 font-mono text-[11px] leading-snug text-quiet">{setup.who}</p>
+              <p className="mt-0.5 font-mono text-xs leading-snug text-quiet">{setup.who}</p>
             </div>
           ))}
         </div>
@@ -50,7 +50,7 @@ export function NoteGlance({ glance }: { glance: Glance }) {
             key={row.label}
             className={cn("grid gap-x-8 gap-y-3 border-t border-hairline py-4", GRID)}
           >
-            <h3 className="text-[15px] font-medium leading-snug text-ink">{row.label}</h3>
+            <h3 className="text-[0.9375rem] font-medium leading-snug text-ink">{row.label}</h3>
             {row.cells.map((cell, i) => (
               <div
                 key={glance.setups[i]!.name}
@@ -58,7 +58,7 @@ export function NoteGlance({ glance }: { glance: Glance }) {
               >
                 <p
                   className={cn(
-                    "pt-1 text-[13px] leading-snug sm:sr-only",
+                    "pt-1 text-[0.8125rem] leading-snug sm:sr-only",
                     i === found ? "font-semibold text-ink" : "text-quiet",
                   )}
                 >
@@ -67,14 +67,14 @@ export function NoteGlance({ glance }: { glance: Glance }) {
                 <div>
                   <p
                     className={cn(
-                      "font-mono-num text-[22px] font-medium leading-tight",
+                      "font-mono-num text-[1.375rem] font-medium leading-tight",
                       VALUE[cell.tone ?? "muted"],
                     )}
                   >
                     {cell.value}
                   </p>
                   {cell.note && (
-                    <p className="mt-1 text-[13px] leading-snug text-quiet">{cell.note}</p>
+                    <p className="mt-1 text-[0.8125rem] leading-snug text-quiet">{cell.note}</p>
                   )}
                 </div>
               </div>
@@ -83,7 +83,7 @@ export function NoteGlance({ glance }: { glance: Glance }) {
         ))}
 
         <div className="border-t border-rule pt-4">
-          <p className="max-w-[65ch] text-[15px] leading-relaxed text-ink">{glance.verdict}</p>
+          <p className="max-w-[65ch] text-[0.9375rem] leading-relaxed text-ink">{glance.verdict}</p>
           <p className="mt-3">
             <Fig
               id={glance.receipt}

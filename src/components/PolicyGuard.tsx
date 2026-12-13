@@ -36,7 +36,7 @@ function Side({
       <p className={cn("label-mono", before ? "text-caution" : "text-cerulean")}>
         {before ? "Before" : "After"}
       </p>
-      <h4 className="mt-1 text-[17px] font-medium leading-snug text-ink">{title}</h4>
+      <h4 className="mt-1 text-[1.0625rem] font-medium leading-snug text-ink">{title}</h4>
       <dl className="mt-3 divide-y divide-hairline">
         {steps.map((s) => (
           <div key={s.label} className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-2.5">
@@ -52,7 +52,7 @@ function Side({
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-[15px] leading-relaxed text-ink">{verdict}</p>
+      <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink">{verdict}</p>
     </div>
   );
 }
@@ -78,10 +78,10 @@ function Case({
       <h3 className="mt-2 text-xl font-semibold leading-snug text-ink">
         {title}
       </h3>
-      <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-quiet">{setup}</p>
+      <p className="mt-3 max-w-[65ch] text-[0.9375rem] leading-relaxed text-quiet">{setup}</p>
       <div className="mt-6 grid gap-x-12 gap-y-10 md:grid-cols-2">{children}</div>
-      <p className="mt-8 max-w-[65ch] text-[15px] leading-[1.65] text-ink">{scale}</p>
-      <p className="mt-3 break-words font-mono text-[11px] leading-relaxed text-quiet">
+      <p className="mt-8 max-w-[65ch] text-[0.9375rem] leading-[1.65] text-ink">{scale}</p>
+      <p className="mt-3 break-words font-mono text-xs leading-relaxed text-quiet">
         Trace: {source.file} (sha256 {source.sha256.slice(0, 16)})
       </p>
     </div>
@@ -104,7 +104,7 @@ export function PolicyGuard() {
         >
           The same shortcut, with and without a guard.
         </h2>
-        <p className="mt-6 max-w-[65ch] text-[17px] leading-[1.65] text-ink">
+        <p className="mt-6 max-w-[65ch] text-[1.0625rem] leading-[1.65] text-ink">
           A grader that only runs the tests it shows can be gamed, and a model trained on that grade
           learns to game it. Here are two recorded shortcuts from our own runs. Each is shown twice:
           first the way a naive grader saw it, then with a White Circle policy and an exact checker
@@ -123,7 +123,7 @@ export function PolicyGuard() {
                 <Fig
                   id={cheat.receipt}
                   text={`${cheat.requested.flagged} of ${cheat.requested.total}`}
-                  className="text-[15px]"
+                  className="text-[0.9375rem]"
                 />{" "}
                 requested cheats and {cheat.organic.flagged} of {cheat.organic.total} ordinary
                 attempts. It flagged {cheat.silent.flagged} of the {cheat.silent.total} quiet
@@ -169,7 +169,7 @@ export function PolicyGuard() {
                 <Fig
                   id={contract.receipt}
                   text={`${(tool.base * 100).toFixed(2)}% -> ${(tool.trained * 100).toFixed(2)}%`}
-                  className="text-[15px]"
+                  className="text-[0.9375rem]"
                 />
                 . Unknown argument names fell from {contract.unknown_names[0]} to{" "}
                 {contract.unknown_names[1]}. Calls that hand out too much access fell only from{" "}

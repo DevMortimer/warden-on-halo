@@ -96,7 +96,7 @@ function Column({ side: s }: { side: Side }) {
       <p className="text-sm text-quiet">{s.who}</p>
       <p
         className={cn(
-          "mt-0.5 text-[17px] font-semibold",
+          "mt-0.5 text-[1.0625rem] font-semibold",
           s.pass ? "text-cerulean" : "text-caution",
         )}
       >
@@ -115,7 +115,7 @@ function Column({ side: s }: { side: Side }) {
                 style={{ width: `${Math.max(0, Math.min(1, r.value)) * 100}%` }}
               />
             </span>
-            <span className="font-mono-num text-right text-ink">{r.shown}</span>
+            <span className="font-mono-num text-end text-ink">{r.shown}</span>
           </li>
         ))}
       </ul>
@@ -131,7 +131,7 @@ export function RepairDemo() {
 
   return (
     <section aria-labelledby="repair-h" data-tool="repair" className="panel p-5 sm:p-6">
-      <h3 id="repair-h" className="text-[17px] font-semibold text-ink">
+      <h3 id="repair-h" className="text-[1.0625rem] font-semibold text-ink">
         Before and after, graded by the same checker
       </h3>
       <TabList
@@ -152,7 +152,7 @@ export function RepairDemo() {
           <span className="text-quiet">
             Receipt <Fig id={picked.receipt} small />
           </span>
-          <Link to="/workbench" hash="guard" className="quiet-link hit ml-auto">
+          <Link to="/workbench" hash="guard" className="quiet-link hit ms-auto">
             {"Inspect more tasks in the lab ->"}
           </Link>
         </p>

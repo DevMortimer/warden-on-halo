@@ -9,7 +9,7 @@ const SEARCHES = (FIXTURES.receipts["orthogonal-retention"]!.raw as { search: { 
 export function SiteFooter({ full = false }: { full?: boolean }) {
   return (
     <footer className="horizon">
-      <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-8 px-5 py-14 text-[13px] leading-relaxed text-quiet sm:px-10 md:grid-cols-2">
+      <div className="mx-auto grid max-w-6xl gap-x-16 gap-y-8 px-5 py-14 text-[0.8125rem] leading-relaxed text-quiet sm:px-10 md:grid-cols-2">
         <p>
           <Link to="/" className="text-ink">
             Field Notes on Halo

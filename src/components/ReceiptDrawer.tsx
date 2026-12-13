@@ -40,7 +40,7 @@ export function ReceiptDrawer({ receipt, onClose, restoreFocus }: ReceiptDrawerP
           <div className="field-slip relative flex h-full min-w-0 flex-col overflow-hidden">
             <div className="flex items-start justify-between gap-4 border-b border-rule px-6 pb-4 pt-6">
               <div>
-                <p className="label-mono text-[11px]">Source receipt</p>
+                <p className="label-mono">Source receipt</p>
                 <SheetTitle className="mt-2 break-words font-mono text-base font-medium text-ink">
                   {receipt.id}
                 </SheetTitle>
@@ -58,9 +58,9 @@ export function ReceiptDrawer({ receipt, onClose, restoreFocus }: ReceiptDrawerP
               </Button>
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5 text-[13px] leading-relaxed">
+            <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 py-5 text-[0.8125rem] leading-relaxed">
               <div className="border-b border-rule pb-4">
-                <div className="label-mono text-[11px]">Figure</div>
+                <div className="label-mono">Figure</div>
                 <div className="mt-1 font-mono-num text-2xl font-medium text-ink">
                   {receipt.figure}
                 </div>
@@ -75,11 +75,11 @@ export function ReceiptDrawer({ receipt, onClose, restoreFocus }: ReceiptDrawerP
 
               <div className="grid grid-cols-1 gap-4 border-y border-rule py-4 sm:grid-cols-2">
                 <div>
-                  <div className="label-mono text-[11px]">Reference</div>
+                  <div className="label-mono">Reference</div>
                   <div className="mt-0.5 text-ink">{receipt.stock}</div>
                 </div>
                 <div>
-                  <div className="label-mono text-[11px]">Measured</div>
+                  <div className="label-mono">Measured</div>
                   <div className="mt-0.5 font-medium text-ink">{receipt.patched}</div>
                 </div>
               </div>
@@ -90,10 +90,10 @@ export function ReceiptDrawer({ receipt, onClose, restoreFocus }: ReceiptDrawerP
 
               <div className="border-t border-rule pt-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <span className="label-mono text-[11px]">Reproduce command</span>
+                  <span className="label-mono">Reproduce command</span>
                   <CopyButton text={receipt.command} label="Copy command" />
                 </div>
-                <pre tabIndex={0} aria-label="Reproduce command" className="mt-2 overflow-x-auto rounded-sm border border-rule bg-alabaster p-3 font-mono text-[11px] text-ink">
+                <pre tabIndex={0} aria-label="Reproduce command" className="mt-2 overflow-x-auto rounded-sm border border-rule bg-alabaster p-3 font-mono text-xs text-ink">
                   {receipt.command}
                 </pre>
                 {receipt.command_note && (
@@ -103,7 +103,7 @@ export function ReceiptDrawer({ receipt, onClose, restoreFocus }: ReceiptDrawerP
 
               {receipt.partners.length > 0 && (
                 <div className="border-t border-rule pt-4">
-                  <div className="label-mono text-[11px]">Partner roles</div>
+                  <div className="label-mono">Partner roles</div>
                   <ul className="mt-1 space-y-1 text-ink">
                     {receipt.partners.map((p) => (
                       <li key={p.name}>
@@ -115,11 +115,11 @@ export function ReceiptDrawer({ receipt, onClose, restoreFocus }: ReceiptDrawerP
               )}
 
               <div className="border-t border-rule pt-4">
-                <div className="label-mono text-[11px]">Source file and SHA-256</div>
+                <div className="label-mono">Source file and SHA-256</div>
                 {sources(receipt).map((src) => (
                   <div key={src.file} className="mt-2">
                     <div className="break-all font-mono text-xs text-ink">{src.file}</div>
-                    <div className="break-all font-mono text-[11px] text-quiet" data-sha256>
+                    <div className="break-all font-mono text-xs text-quiet" data-sha256>
                       sha256 {src.sha256}
                       {src.sha256.length < 64 ? " (first 16 hex digits)" : ""}
                     </div>
@@ -129,7 +129,7 @@ export function ReceiptDrawer({ receipt, onClose, restoreFocus }: ReceiptDrawerP
               </div>
 
               <Collapsible open={jsonOpen} onOpenChange={setJsonOpen}>
-                <CollapsibleTrigger className="label-mono flex w-full cursor-pointer items-center justify-between border-t border-rule pt-4 text-left text-[11px] text-ink">
+                <CollapsibleTrigger className="label-mono flex w-full cursor-pointer items-center justify-between border-t border-rule pt-4 text-start text-xs text-ink">
                   <span>Raw JSON</span>
                   {jsonOpen ? (
                     <ChevronDown className="h-3.5 w-3.5" />
@@ -138,7 +138,7 @@ export function ReceiptDrawer({ receipt, onClose, restoreFocus }: ReceiptDrawerP
                   )}
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <pre className="mt-2 overflow-x-auto rounded-sm border border-rule bg-alabaster p-3 font-mono text-[11px] leading-snug text-ink">
+                  <pre tabIndex={0} role="region" aria-label="Raw JSON" className="mt-2 overflow-x-auto rounded-sm border border-rule bg-alabaster p-3 font-mono text-xs leading-snug text-ink">
                     {JSON.stringify(receipt.raw, null, 1)}
                   </pre>
                 </CollapsibleContent>
@@ -146,7 +146,7 @@ export function ReceiptDrawer({ receipt, onClose, restoreFocus }: ReceiptDrawerP
             </div>
 
             <div className="flex items-center justify-between gap-4 border-t border-rule px-6 py-3">
-              <span className="label-mono text-[11px]">END OF RECEIPT</span>
+              <span className="label-mono">END OF RECEIPT</span>
               <CopyButton
                 label="Copy link"
                 text={`${window.location.origin}${window.location.pathname}#r/${receipt.id}`}
@@ -162,7 +162,7 @@ export function ReceiptDrawer({ receipt, onClose, restoreFocus }: ReceiptDrawerP
 function ReceiptRow({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="label-mono text-[11px]">{label}</div>
+      <div className="label-mono">{label}</div>
       <div className="mt-0.5 text-ink">{value}</div>
     </div>
   );

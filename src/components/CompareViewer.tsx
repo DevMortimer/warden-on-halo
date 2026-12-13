@@ -68,7 +68,7 @@ export function CompareViewer() {
           }}
           spellCheck={false}
           aria-label="result.json"
-          className="field mt-2 block h-48 w-full p-3 font-mono text-[11px]"
+          className="field mt-2 block h-48 w-full p-3 font-mono text-xs"
         />
       </details>
 
@@ -126,9 +126,9 @@ export function CompareViewer() {
             </div>
           </dl>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[46rem] text-left text-xs">
-              <caption className="label-mono pb-3 text-left">
+          <div tabIndex={0} role="region" aria-label="Rates per point" className="overflow-x-auto">
+            <table className="w-full min-w-[46rem] text-start text-xs">
+              <caption className="label-mono pb-3 text-start">
                 Rates in {summary.unit} per second, per point
               </caption>
               <thead className="text-quiet">
@@ -145,7 +145,7 @@ export function CompareViewer() {
                     "CPU seconds",
                     "Checks",
                   ].map((h) => (
-                    <th key={h} scope="col" className="py-2 pr-4 font-normal">
+                    <th key={h} scope="col" className="py-2 pe-4 font-normal">
                       {h}
                     </th>
                   ))}
@@ -156,17 +156,17 @@ export function CompareViewer() {
                   <tr key={p.label} className="border-b border-hairline align-top">
                     <th
                       scope="row"
-                      className="py-2.5 pr-4 text-left font-sans font-normal text-ink"
+                      className="py-2.5 pe-4 text-start font-sans font-normal text-ink"
                     >
                       {p.label}
                       {p.headOnly && (
                         <span className="block text-quiet">fits on measured only</span>
                       )}
                     </th>
-                    <td className="py-2.5 pr-4 text-quiet">{num(p.baseRate, 0)}</td>
-                    <td className="py-2.5 pr-4 font-medium text-ink">{num(p.headRate, 0)}</td>
-                    <td className="py-2.5 pr-4">{p.ratio === null ? "-" : `${num(p.ratio)}x`}</td>
-                    <td className="py-2.5 pr-4">
+                    <td className="py-2.5 pe-4 text-quiet">{num(p.baseRate, 0)}</td>
+                    <td className="py-2.5 pe-4 font-medium text-ink">{num(p.headRate, 0)}</td>
+                    <td className="py-2.5 pe-4">{p.ratio === null ? "-" : `${num(p.ratio)}x`}</td>
+                    <td className="py-2.5 pe-4">
                       {p.judged === null ? "-" : `${num(p.judged)}x`}
                       {p.judged !== null && (
                         <span className="block text-quiet">
@@ -174,23 +174,23 @@ export function CompareViewer() {
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 pr-4">
+                    <td className="py-2.5 pe-4">
                       {p.noisePct === null ? "-" : `${num(p.noisePct, 1)}%`}
                     </td>
-                    <td className="py-2.5 pr-4">
+                    <td className="py-2.5 pe-4">
                       <Badge ok={p.lossBand} yes="inside" no="outside" />
                     </td>
-                    <td className="py-2.5 pr-4">
+                    <td className="py-2.5 pe-4">
                       {p.vramDeltaGib === null
                         ? "-"
                         : `${p.vramDeltaGib > 0 ? "+" : ""}${num(p.vramDeltaGib)} GiB`}
                     </td>
-                    <td className="py-2.5 pr-4">
+                    <td className="py-2.5 pe-4">
                       {p.cpuSecondsBase === null || p.cpuSecondsHead === null
                         ? "-"
                         : `${num(p.cpuSecondsBase, 0)} to ${num(p.cpuSecondsHead, 0)}`}
                     </td>
-                    <td className={cn("py-2.5 pr-4", p.failedChecks.length && "text-caution")}>
+                    <td className={cn("py-2.5 pe-4", p.failedChecks.length && "text-caution")}>
                       {p.failedChecks.length ? p.failedChecks.join(", ") : "pass"}
                       {!p.repeatsOk && (
                         <span className="block text-caution">under {MIN_REPEATS} repeats</span>

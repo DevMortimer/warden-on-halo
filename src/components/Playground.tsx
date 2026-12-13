@@ -26,13 +26,13 @@ export function Playground() {
       />
 
       <div className="space-y-5">
-        <p className="max-w-[70ch] text-[15px] leading-relaxed text-ink">{suite.blurb}</p>
+        <p className="max-w-[70ch] text-[0.9375rem] leading-relaxed text-ink">{suite.blurb}</p>
         {suite.summary.length > 0 && (
           <dl className="flex flex-wrap gap-x-10 gap-y-3">
             {suite.summary.map((s) => (
               <div key={s.name}>
                 <dt className="label-mono">{s.name}</dt>
-                <dd className="font-mono-num text-[15px]">
+                <dd className="font-mono-num text-[0.9375rem]">
                   {s.base && <span className="text-quiet">{s.base}</span>}
                   {s.base && s.trained && <span className="mx-1.5 text-quiet">to</span>}
                   {s.trained && <span className="font-medium text-ink">{s.trained}</span>}
@@ -65,7 +65,7 @@ export function Playground() {
 
         <details className="text-xs">
           <summary className="cursor-pointer py-1 text-quiet">Task prompt</summary>
-          <pre className="code-sheet mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words p-3 text-[11px]">
+          <pre tabIndex={0} role="region" aria-label="Task prompt" className="code-sheet mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words p-3 text-xs">
             {task.prompt}
           </pre>
         </details>

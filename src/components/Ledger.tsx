@@ -172,9 +172,8 @@ export function Ledger() {
             }}
             className="quiet-link cursor-pointer"
           >
-            show all {RECEIPT_COUNT}
+            Show all {RECEIPT_COUNT} receipts
           </button>
-          .
         </p>
       )}
 
@@ -192,10 +191,10 @@ export function Ledger() {
                 {rows.map((r) => (
                   <li
                     key={r.id}
-                    className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 py-2.5 text-[13px]"
+                    className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 py-2.5 text-[0.8125rem]"
                   >
                     <Fig id={r.id} small />
-                    <span className="leading-relaxed text-ink">
+                    <span className="min-w-0 break-words leading-relaxed text-ink">
                       {r.claim} <HwChip hw={r.hw} />
                     </span>
                   </li>

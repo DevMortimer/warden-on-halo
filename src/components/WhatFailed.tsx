@@ -29,7 +29,7 @@ function Miss({
       <p className="text-2xl font-semibold leading-none [&>.receipt-link]:text-[length:inherit] [&>.receipt-link]:font-semibold [&>.receipt-link]:text-caution">
         {figure}
       </p>
-      <h3 className="mt-3 text-[17px] font-semibold leading-snug text-ink">
+      <h3 className="mt-3 text-[1.0625rem] font-semibold leading-snug text-ink">
         {title}
       </h3>
       <p className="mt-2 text-sm leading-relaxed text-quiet">{children}</p>

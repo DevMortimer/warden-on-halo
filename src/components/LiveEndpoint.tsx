@@ -106,14 +106,14 @@ export function LiveEndpoint({ messages }: { messages: Message[] | undefined }) 
 
   return (
     <details className="horizon pt-6">
-      <summary className="cursor-pointer text-[15px] font-medium text-ink">Your endpoint</summary>
+      <summary className="cursor-pointer text-[0.9375rem] font-medium text-ink">Your endpoint</summary>
       <div className="mt-4 max-w-3xl space-y-4 text-sm">
         <p className="leading-relaxed text-quiet">
           Sends the selected task directly to your OpenAI-compatible endpoint. The key stays in this tab. Replies are not graded.
         </p>
         <details>
           <summary className="cursor-pointer text-sm text-ink">Request preview</summary>
-          <pre className="code-sheet mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words p-3 text-xs">{JSON.stringify(messages ?? [], null, 2)}</pre>
+          <pre tabIndex={0} role="region" aria-label="Request preview" className="code-sheet mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words p-3 text-xs">{JSON.stringify(messages ?? [], null, 2)}</pre>
         </details>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block space-y-1.5">

@@ -31,7 +31,7 @@ function Track({ lane, ours, delay }: { lane: Lane; ours: boolean; delay: number
         style={{ width: `${lane.share * 100}%` }}
       />
       {lane.stop && (
-        <span className="race-mark relative ml-1 whitespace-nowrap border-l border-caution pl-2 font-mono text-[10px] uppercase leading-4 tracking-[0.06em] text-caution">
+        <span className="race-mark relative ms-1 whitespace-nowrap border-s border-caution ps-2 font-mono text-xs uppercase leading-4 tracking-[0.06em] text-caution">
           {lane.stop}
         </span>
       )}
@@ -55,7 +55,7 @@ function LaneRow({
   return (
     <div data-lane={ours ? "ours" : "stock"}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <span className="label-mono text-[11px]">{lane.name}</span>
+        <span className="label-mono">{lane.name}</span>
         {children}
       </div>
       {/* A new key remounts the track alone, so a replay restarts its bars and keeps a row's verdict. */}
@@ -69,7 +69,7 @@ function Asides({ label, items }: { label: string | undefined; items: Aside[] })
   if (items.length === 0) return null;
   return (
     <>
-      {label && <p className="label-mono mt-4 text-[11px]">{label}</p>}
+      {label && <p className="label-mono mt-4">{label}</p>}
       <ul className={cn("space-y-1", label ? "mt-1.5" : "mt-2")} aria-label={label}>
         {items.map((a) => (
           <li key={a.receipt}>
@@ -89,7 +89,7 @@ function MatchupRow({ row, index, run }: { row: Matchup; index: number; run: num
       className="grid gap-x-14 gap-y-5 py-7 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.25fr)]"
     >
       <div>
-        <h3 className="max-w-[26ch] text-[19px] font-medium leading-[1.3] text-balance text-ink">
+        <h3 className="max-w-[26ch] text-[1.1875rem] font-medium leading-[1.3] text-balance text-ink">
           {row.title}
         </h3>
         <p className="mt-2 max-w-[44ch] text-sm leading-relaxed text-quiet">{row.note}</p>
@@ -107,10 +107,10 @@ function MatchupRow({ row, index, run }: { row: Matchup; index: number; run: num
             <span className="font-mono-num text-sm text-quiet">{row.stock.value}</span>
           </LaneRow>
           <LaneRow lane={row.ours} ours run={run} delay={delay}>
-            <Fig id={row.receipt} text={row.ours.value} className="text-[17px] sm:text-lg" />
+            <Fig id={row.receipt} text={row.ours.value} className="text-[1.0625rem] sm:text-lg" />
           </LaneRow>
         </div>
-        <p className="mt-3 font-mono text-[11px] leading-snug text-quiet">{row.scale}</p>
+        <p className="mt-3 font-mono text-xs leading-snug text-quiet">{row.scale}</p>
         <VerifyButton file={bundledSource(row.receipt)} named />
       </div>
     </li>
@@ -148,7 +148,7 @@ export function StockVsOurs() {
             >
               Stock and patched runs.
             </h2>
-            <p className="mt-4 max-w-[52ch] text-[17px] leading-[1.6] text-ink">
+            <p className="mt-4 max-w-[52ch] text-[1.0625rem] leading-[1.6] text-ink">
               Four recorded comparisons. Replay timing is illustrative, not to scale.
             </p>
           </div>

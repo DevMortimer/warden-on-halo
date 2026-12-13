@@ -14,7 +14,7 @@ const COUNT = FIELD_NOTES.length;
 const TITLE = `${COUNT} Studies & Proofs - Field Notes on Halo`;
 const DESCRIPTION = `${COUNT} measured findings on AI memory, training speed, and honesty under pressure. One study at a time, each with its figures, its limits and its receipts.`;
 const STEP =
-  "panel flex min-h-11 min-w-0 flex-1 flex-col justify-center px-4 py-3 text-left transition-colors hover:border-ink";
+  "panel flex min-h-11 min-w-0 flex-1 flex-col justify-center px-4 py-3 text-start transition-colors hover:border-ink";
 
 export const Route = createFileRoute("/notes")({
   validateSearch: (search: { note?: unknown; all?: unknown }): { note?: string; all?: boolean } => {
@@ -67,6 +67,22 @@ function StudiesPage() {
       study?.focus({ preventScroll: true });
     });
   };
+
+  const empty = (
+    <p className="text-sm leading-relaxed text-quiet">
+      No studies match this search.{" "}
+      <button
+        type="button"
+        onClick={() => {
+          setQuery("");
+          setTopic("all");
+        }}
+        className="quiet-link cursor-pointer"
+      >
+        Clear search
+      </button>
+    </p>
+  );
 
   return (
     <div className="min-h-screen">
@@ -123,7 +139,7 @@ function StudiesPage() {
 
         {all ? (
           <div data-view="all" className="-mx-5 sm:-mx-10">
-            {found.length === 0 && <p className="px-5 py-6 text-sm text-quiet sm:px-10">No matching studies.</p>}
+            {found.length === 0 && <div className="px-5 py-6 sm:px-10">{empty}</div>}
             {found.map((n) => (
               <FieldNote key={n.no} note={n} />
             ))}
@@ -138,11 +154,7 @@ function StudiesPage() {
               data-study-list
               className="max-h-72 overflow-y-auto overscroll-contain border-b border-hairline lg:sticky lg:top-[calc(var(--bar)+1.5rem)] lg:max-h-[calc(100vh-var(--bar)-3rem)] lg:self-start lg:border-b-0"
             >
-              {found.length === 0 && (
-                <p className="py-4 text-sm leading-relaxed text-quiet">
-                  No matching studies.
-                </p>
-              )}
+              {found.length === 0 && <div className="py-4">{empty}</div>}
               <ol>
                 {found.map((n) => (
                   <li key={n.no} className="border-t border-hairline first:border-t-0">
@@ -152,12 +164,12 @@ function StudiesPage() {
                       data-study={n.no}
                       aria-current={n.no === no ? "true" : undefined}
                       onClick={() => open(n.no)}
-                      className="group h-auto whitespace-normal grid min-h-11 w-full cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)] gap-x-2 border-l-2 border-transparent py-3 pl-3 pr-2 text-left transition-colors hover:bg-mist aria-[current=true]:border-cerulean aria-[current=true]:bg-mist"
+                      className="group h-auto whitespace-normal grid min-h-11 w-full cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)] gap-x-2 border-s-2 border-transparent py-3 ps-3 pe-2 text-start transition-colors hover:bg-mist aria-[current=true]:border-cerulean aria-[current=true]:bg-mist"
                     >
                       <span className="font-mono-num text-xs leading-[1.5] text-quiet">{n.no}</span>
                       <span>
                         <span className="label-mono block text-ink">{n.tag}</span>
-                        <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-quiet">
+                        <span className="mt-0.5 line-clamp-2 text-[0.8125rem] leading-snug text-quiet">
                           {n.headline}
                         </span>
                       </span>
@@ -181,7 +193,7 @@ function StudiesPage() {
                       type="button"
                       data-step={way}
                       onClick={() => open(to.no)}
-                      className={cn(STEP, "h-auto whitespace-normal cursor-pointer", way === "next" && "sm:text-right")}
+                      className={cn(STEP, "h-auto whitespace-normal cursor-pointer", way === "next" && "sm:text-end")}
                     >
                       <span className="font-mono text-xs text-quiet">{text}</span>
                       <span className="mt-1 truncate text-sm font-medium text-ink">

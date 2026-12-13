@@ -56,7 +56,7 @@ function Entry({
   return (
     <li data-track={track} className="min-w-0 py-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h4 className="text-[15px] font-semibold leading-snug text-ink">{family}</h4>
+        <h4 className="text-[0.9375rem] font-semibold leading-snug text-ink">{family}</h4>
         {what && <p className="text-sm leading-snug text-quiet">{what}</p>}
         <span>
           <StatusChip status="banked" label={run} />
@@ -67,7 +67,7 @@ function Entry({
         file={bundledSource(receipt)}
         named
         aside={
-          <span className="mt-1.5 font-mono text-[11px] text-quiet">
+          <span className="mt-1.5 font-mono text-xs text-quiet">
             {track} at {commit}
           </span>
         }
@@ -81,7 +81,7 @@ function Faster({ layer }: { layer: OptLayer }) {
   const times = Number.parseFloat(FIXTURES.receipts[layer.receipt!]!.figure);
   return (
     <div className="mt-3">
-      <p className="flex items-baseline justify-between gap-x-4 text-[13px] leading-snug">
+      <p className="flex items-baseline justify-between gap-x-4 text-[0.8125rem] leading-snug">
         <span className="min-w-0 text-quiet">{upper(layer.what)}</span>
         <Fig
           id={layer.receipt!}
@@ -100,16 +100,16 @@ function Faster({ layer }: { layer: OptLayer }) {
 function Newer({ layers }: { layers: OptLayer[] }) {
   if (!layers.length) return null;
   return (
-    <details className="mt-3 text-[13px] leading-relaxed text-quiet">
+    <details className="mt-3 text-[0.8125rem] leading-relaxed text-quiet">
       <summary className="hit cursor-pointer text-ink">
         {layers.length} newer {layers.length === 1 ? "result" : "results"}, not judged yet
       </summary>
       <ul className="mt-2 space-y-2">
         {layers.map((layer) => (
           <li key={`${layer.kind}-${layer.what}`} data-status={layer.status}>
-            {layer.receipt && <Fig id={layer.receipt} small className="mr-2" />}
+            {layer.receipt && <Fig id={layer.receipt} small className="me-2" />}
             {KIND[layer.kind]}: {layer.what}
-            {layer.commit && <span className="font-mono text-[11px]"> ({layer.commit})</span>}
+            {layer.commit && <span className="font-mono text-xs"> ({layer.commit})</span>}
           </li>
         ))}
       </ul>
@@ -125,9 +125,9 @@ function Earlier({ layers }: { layers: OptLayer[] }) {
         <p
           key={layer.receipt}
           data-status={layer.status}
-          className="mt-3 text-[13px] leading-relaxed text-quiet"
+          className="mt-3 text-[0.8125rem] leading-relaxed text-quiet"
         >
-          {layer.receipt && <Fig id={layer.receipt} small className="mr-2" />}
+          {layer.receipt && <Fig id={layer.receipt} small className="me-2" />}
           {KIND[layer.kind]}: {upper(layer.what)}
         </p>
       ))}
@@ -152,7 +152,7 @@ function Group({
 }) {
   return (
     <div data-group={id} hidden={hidden} className="min-w-0 border-t border-rule pb-1 pt-5 sm:pt-6">
-      <h3 className="text-[17px] font-semibold text-ink">{title}</h3>
+      <h3 className="text-[1.0625rem] font-semibold text-ink">{title}</h3>
       <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-quiet">{note}</p>
       <ul
         className={cn(
@@ -220,17 +220,17 @@ export function TrackBoard() {
                 <div className="mt-3 grid grid-cols-[3rem_minmax(0,1fr)_3.5rem] items-center gap-x-3 gap-y-1.5 text-xs">
                   <span className="text-quiet">Before</span>
                   <Meter share={t.base} />
-                  <span className="font-mono-num text-right text-quiet">{pct(t.base)}</span>
+                  <span className="font-mono-num text-end text-quiet">{pct(t.base)}</span>
                   <span className="text-ink">After</span>
                   <Meter share={t.trained} ours />
                   <Fig
                     id={t.receipt}
                     text={pct(t.trained)}
                     small
-                    className="text-right font-medium"
+                    className="text-end font-medium"
                   />
                 </div>
-                <p className="mt-2.5 text-[13px] leading-relaxed text-quiet">
+                <p className="mt-2.5 text-[0.8125rem] leading-relaxed text-quiet">
                   +{((t.trained - t.base) * 100).toFixed(1)} points on {t.metric}. {t.note}.
                 </p>
               </Entry>

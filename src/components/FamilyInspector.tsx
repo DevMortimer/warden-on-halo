@@ -31,7 +31,7 @@ export function FamilyInspector() {
         />
 
         <div role="tabpanel" aria-label={picked.family} data-family-panel={picked.track}>
-          <p className="mt-6 max-w-[70ch] text-[15px] leading-relaxed text-ink">
+          <p className="mt-6 max-w-[70ch] text-[0.9375rem] leading-relaxed text-ink">
             Trained for {picked.skill}. Recorded task: {picked.task.title}.
           </p>
           <div className="mt-8 grid gap-x-14 gap-y-10 md:grid-cols-2">

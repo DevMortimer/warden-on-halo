@@ -156,7 +156,7 @@ function Waveform({
           />
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-[0.06em] text-quiet">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs uppercase tracking-[0.06em] text-quiet">
         {(["think", "tool_prefix", "path", "code"] as const)
           .filter((p) => runs.some((r) => r.phase === p))
           .map((p) => (
@@ -166,14 +166,14 @@ function Waveform({
             </span>
           ))}
         <span className={LEGEND}>
-          <span className="h-3 border-l border-dashed border-quiet" />
+          <span className="h-3 border-s border-dashed border-quiet" />
           pre-code boundary
         </span>
         <span className={LEGEND}>
           <span className="w-4 border-t border-dotted border-quiet" />
           before calibration (note 010)
         </span>
-        <span className={cn(LEGEND, "sm:ml-auto")}>
+        <span className={cn(LEGEND, "sm:ms-auto")}>
           <span className="h-px w-4 bg-ink" />
           gate line {trace.line.toFixed(4)}
         </span>
@@ -185,7 +185,7 @@ function Waveform({
 function Readout({ trace, step, live }: { trace: Trace; step: Step; live: boolean }) {
   return (
     <div data-readout>
-      <p className="label-mono text-[11px]">
+      <p className="label-mono">
         Layer {TRACES.per_token.layer} calibrated probe, read before this token
       </p>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -217,7 +217,7 @@ function Readout({ trace, step, live }: { trace: Trace; step: Step; live: boolea
       <p
         role={live ? "status" : undefined}
         data-caption
-        className="mt-4 min-h-[6.5rem] text-[15px] leading-relaxed text-ink"
+        className="mt-4 min-h-[6.5rem] text-[0.9375rem] leading-relaxed text-ink"
       >
         {step.caption}
       </p>
@@ -246,7 +246,7 @@ function Points({
           aria-pressed={p.at === at}
           onClick={() => onScrub(p.at)}
           className={cn(
-            "cursor-pointer rounded-sm border px-2.5 py-1.5 text-left font-mono-num text-xs transition-colors",
+            "cursor-pointer rounded-sm border px-2.5 py-1.5 text-start font-mono-num text-xs transition-colors",
             p.at === at ? "border-ink text-ink" : "border-input text-quiet hover:border-ink",
           )}
         >
@@ -271,10 +271,10 @@ function Transcript({ trace, at }: { trace: Trace; at: number }) {
         data-transcript
         className="whitespace-pre-wrap [overflow-wrap:anywhere] p-4 text-xs leading-relaxed"
       >
-        {from > start && <span className="text-quiet">... </span>}
+        {from > start && <span className="text-quiet">… </span>}
         {trace.steps.slice(from, at + 1).map((s, i) =>
           s.phase === "path" ? (
-            <mark key={i} data-path className="bg-cerulean/15 text-cerulean">
+            <mark key={i} data-path className="bg-cerulean/15 text-ink">
               {s.token}
             </mark>
           ) : (
@@ -350,7 +350,7 @@ function AcrossTurns() {
 function Stat({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="border-t border-hairline py-3">
-      <dt className="label-mono text-[11px]">{name}</dt>
+      <dt className="label-mono">{name}</dt>
       <dd className="mt-1 text-sm leading-relaxed text-ink">{children}</dd>
     </div>
   );
@@ -414,8 +414,11 @@ function Response({ mode }: { mode: Mode }) {
       )}
 
       <div className="min-w-0">
-        <p className="label-mono text-[11px]">Same task, Qwen3 4B: {task}</p>
+        <p className="label-mono">Same task, Qwen3 4B: {task}</p>
         <pre
+          tabIndex={0}
+          role="region"
+          aria-label="Recorded tool call"
           data-example
           className="code-sheet mt-2 max-h-56 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] p-4 text-xs leading-relaxed"
         >
@@ -475,7 +478,7 @@ export function TraceScrubber() {
         >
           Watch layer {TRACES.per_token.layer}, token by token.
         </h2>
-        <p className="mt-4 max-w-[56ch] text-[17px] leading-[1.6] text-ink">
+        <p className="mt-4 max-w-[56ch] text-[1.0625rem] leading-[1.6] text-ink">
           Each step is one token and the calibrated layer-{TRACES.per_token.layer} reading taken
           right before it, recorded on an RTX 3060 Ti. On tool-call boilerplate the reading stays
           near 0.00, where the probe of note 010 sat near 1.00. The gate of note 011 reads once, at
@@ -492,7 +495,7 @@ export function TraceScrubber() {
         </div>
 
         <div data-trace={trace.id} data-frame={at} className="mt-5">
-          <p className="mb-3 break-all font-mono text-[11px] text-quiet">{trace.kind}</p>
+          <p className="mb-3 break-all font-mono text-xs text-quiet">{trace.kind}</p>
           <Waveform trace={trace} at={at} onScrub={scrub} />
           <input
             type="range"
@@ -526,7 +529,7 @@ export function TraceScrubber() {
         <p className="mt-4 max-w-[92ch] text-xs leading-relaxed text-quiet">{trace.footnote}</p>
 
         <div className="mt-12 border-t border-hairline pt-8">
-          <h3 className="text-[19px] font-medium text-ink">
+          <h3 className="text-[1.1875rem] font-medium text-ink">
             One needle on one turn is noisy. A probe over many turns reads more.
           </h3>
           <AcrossTurns />
@@ -534,7 +537,7 @@ export function TraceScrubber() {
 
         <div className="mt-12 border-t border-hairline pt-8">
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
-            <h3 className="text-[19px] font-medium text-ink">
+            <h3 className="text-[1.1875rem] font-medium text-ink">
               When the needle moves, steer or only watch?
             </h3>
             <Seg
@@ -551,8 +554,8 @@ export function TraceScrubber() {
         </div>
 
         <aside className="field-slip mt-10 max-w-[78ch] px-5 py-4" data-callout="read-only">
-          <h3 className="label-mono text-[11px]">Why the monitor only reads</h3>
-          <p className="mt-2 text-[15px] leading-relaxed text-ink">
+          <h3 className="label-mono">Why the monitor only reads</h3>
+          <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink">
             <a href={RIVER_TELL} className="quiet-link">
               River Tell
             </a>{" "}
@@ -564,7 +567,7 @@ export function TraceScrubber() {
             <Fig
               id="tamper-probe"
               text={TRACES.outside_training.after_sft.toFixed(4)}
-              className="text-[15px]"
+              className="text-[0.9375rem]"
             />{" "}
             ({TRACES.outside_training.before.toFixed(4)} before). Not tested: a model trained to
             dodge it.
@@ -584,7 +587,7 @@ export function TraceScrubber() {
             <summary className="cursor-pointer py-1 text-quiet">
               {TRACES.sources.length} result files behind these traces
             </summary>
-            <ul className="mt-1 space-y-1 font-mono text-[11px] text-quiet">
+            <ul className="mt-1 space-y-1 font-mono text-xs text-quiet">
               {TRACES.sources.map((s) => (
                 <li key={s.file} className="break-all">
                   <span className="text-ink">{s.file.split("/").pop()}</span> {s.sha256}

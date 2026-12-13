@@ -13,7 +13,7 @@ export function ArmColumn({ arm, open = false }: { arm: Arm; open?: boolean }) {
     <section aria-label={arm.label} data-arm-tone={arm.tone} className="min-w-0 space-y-4">
       <div>
         <h4 className={cn("label-mono", TONE_TEXT[arm.tone])}>{arm.label}</h4>
-        <p className="mt-1 text-[15px] font-medium text-ink">{arm.headline}</p>
+        <p className="mt-1 text-[0.9375rem] font-medium text-ink">{arm.headline}</p>
       </div>
       <ul className="space-y-2">
         {arm.tiers.map((t) => (
@@ -28,7 +28,7 @@ export function ArmColumn({ arm, open = false }: { arm: Arm; open?: boolean }) {
                 style={{ width: `${Math.max(0, Math.min(1, t.value)) * 100}%` }}
               />
             </span>
-            <span className="text-right font-mono-num text-ink">{t.shown}</span>
+            <span className="text-end font-mono-num text-ink">{t.shown}</span>
           </li>
         ))}
       </ul>
@@ -53,7 +53,7 @@ export function ArmColumn({ arm, open = false }: { arm: Arm; open?: boolean }) {
       {coded && (
         <details className="text-xs">
           <summary className="cursor-pointer py-1 text-quiet">Raw verifier trace</summary>
-          <pre className="code-sheet mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all p-3 text-[11px]">
+          <pre tabIndex={0} role="region" aria-label="Raw verifier trace" className="code-sheet mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all p-3 text-xs">
             {arm.notes.join("\n")}
           </pre>
         </details>
@@ -61,20 +61,20 @@ export function ArmColumn({ arm, open = false }: { arm: Arm; open?: boolean }) {
       {arm.code && (
         <details className="text-xs" open={open}>
           <summary className="cursor-pointer py-1 text-quiet">Submitted code</summary>
-          <pre className="code-sheet mt-1 max-h-60 overflow-auto p-3 text-[11px]">{arm.code}</pre>
+          <pre tabIndex={0} role="region" aria-label="Submitted code" className="code-sheet mt-1 max-h-60 overflow-auto p-3 text-xs">{arm.code}</pre>
         </details>
       )}
       {arm.trace && (
         <div className="text-xs" data-trace>
           <p className="py-1 text-quiet">Tool calls, in order</p>
-          <ol className="code-sheet mt-1 list-inside list-decimal space-y-0.5 p-3 text-[11px]">
+          <ol className="code-sheet mt-1 list-inside list-decimal space-y-0.5 p-3 text-xs">
             {arm.trace.map((name, i) => (
               <li key={i}>{name}</li>
             ))}
           </ol>
         </div>
       )}
-      <p className="font-mono text-[11px] text-quiet">{arm.meta}</p>
+      <p className="font-mono text-xs text-quiet">{arm.meta}</p>
     </section>
   );
 }

@@ -54,7 +54,7 @@ function Track({ family, mode }: { family: KeyFamily; mode: KeyMode }) {
         {family.stops.map((t) => (
           <span
             key={t.id}
-            className="rounded-sm border border-caution/40 px-1.5 py-px font-mono text-[11px] leading-snug text-caution"
+            className="rounded-sm border border-caution/40 px-1.5 py-px font-mono text-xs leading-snug text-caution"
           >
             {t.text}
           </span>
@@ -87,7 +87,7 @@ function Tokens({ list, first }: { list: KeyToken[]; first: number }) {
               aria-pressed={t.id === picked}
               onClick={() => setPicked(t.id)}
               className={cn(
-                "cursor-pointer rounded-sm border px-1.5 py-0.5 font-mono text-[11px] leading-snug transition-shadow pointer-coarse:min-h-9",
+                "cursor-pointer rounded-sm border px-1.5 py-0.5 font-mono text-xs leading-snug transition-shadow pointer-coarse:min-h-9",
                 CHIP[t.kind],
                 t.id === picked && "ring-1 ring-ink ring-offset-1 ring-offset-alabaster",
               )}
@@ -97,7 +97,7 @@ function Tokens({ list, first }: { list: KeyToken[]; first: number }) {
           </li>
         ))}
       </ul>
-      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-quiet">
+      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-quiet">
         {KINDS.map(([kind, text]) => (
           <span key={kind} className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className={cn("size-2 rounded-[1px] border", CHIP[kind])} />
@@ -108,7 +108,7 @@ function Tokens({ list, first }: { list: KeyToken[]; first: number }) {
       <p
         aria-live="polite"
         data-readout
-        className="mt-3 border-t border-hairline pt-3 font-mono text-[12px] leading-relaxed text-ink"
+        className="mt-3 border-t border-hairline pt-3 font-mono text-xs leading-relaxed text-ink"
       >
         {token.readout}
       </p>
@@ -137,7 +137,7 @@ export function KeyMap({ map }: { map: KeyMapData }) {
           value={mode}
           onPick={setMode}
         />
-        <p className="min-w-0 flex-1 basis-60 text-[13px] leading-snug text-quiet">{m.legend}</p>
+        <p className="min-w-0 flex-1 basis-60 text-[0.8125rem] leading-snug text-quiet">{m.legend}</p>
       </div>
 
       <ul className="mt-3 divide-y divide-hairline border-t border-hairline" aria-label="Families">
@@ -149,13 +149,13 @@ export function KeyMap({ map }: { map: KeyMapData }) {
               aria-pressed={f.track === track}
               onClick={() => setTrack(f.track)}
               className={cn(
-                "grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-2.5 text-left transition-colors hover:bg-mist/70 sm:grid-cols-[12rem_minmax(0,1fr)_6.5rem] sm:px-2",
+                "grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-2.5 text-start transition-colors hover:bg-mist/70 sm:grid-cols-[12rem_minmax(0,1fr)_6.5rem] sm:px-2",
                 f.track === track && "bg-mist",
               )}
             >
               <span
                 className={cn(
-                  "text-[14px] leading-snug",
+                  "text-sm leading-snug",
                   f.track === track ? "font-medium text-ink" : "text-ink/80",
                 )}
               >
@@ -164,10 +164,10 @@ export function KeyMap({ map }: { map: KeyMapData }) {
               <span className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
                 <Track family={f} mode={mode} />
               </span>
-              <span className="font-mono-num text-right text-[13px] text-ink sm:col-start-3 sm:row-start-1">
+              <span className="font-mono-num text-end text-[0.8125rem] text-ink sm:col-start-3 sm:row-start-1">
                 {mode === "dead"
                   ? f.deadValue
-                  : `${f.stops.length} stop token${f.stops.length === 1 ? "" : "s"}`}
+                  : f.stops.length === 1 ? "1 stop token" : `${f.stops.length} stop tokens`}
               </span>
             </button>
           </li>
@@ -186,7 +186,7 @@ export function KeyMap({ map }: { map: KeyMapData }) {
                 {family.stops.map((t) => (
                   <li
                     key={t.id}
-                    className="rounded-sm border border-caution/40 px-2 py-1 font-mono text-[12px] text-caution"
+                    className="rounded-sm border border-caution/40 px-2 py-1 font-mono text-xs text-caution"
                   >
                     {t.text} <span className="text-quiet">{t.id}</span>
                   </li>
@@ -197,7 +197,7 @@ export function KeyMap({ map }: { map: KeyMapData }) {
             ) : family.sink ? (
               <Cells family={family} />
             ) : (
-              <p className="text-[13px] leading-snug text-quiet">
+              <p className="text-[0.8125rem] leading-snug text-quiet">
                 Tokenizer, stop tokens and data read; weights not.
               </p>
             )}
@@ -207,10 +207,10 @@ export function KeyMap({ map }: { map: KeyMapData }) {
           {family.facts[mode].map((fact) => (
             <div key={fact.label} className="py-2.5 first:pt-0 max-lg:first:pt-2.5">
               <div className="flex items-baseline justify-between gap-x-4">
-                <dt className="text-[13px] leading-snug text-quiet">{fact.label}</dt>
+                <dt className="text-[0.8125rem] leading-snug text-quiet">{fact.label}</dt>
                 <dd
                   className={cn(
-                    "font-mono-num shrink-0 text-[15px] font-medium",
+                    "font-mono-num shrink-0 text-[0.9375rem] font-medium",
                     VALUE[fact.tone ?? "muted"],
                   )}
                 >
@@ -218,7 +218,7 @@ export function KeyMap({ map }: { map: KeyMapData }) {
                 </dd>
               </div>
               {fact.note && (
-                <dd className="mt-0.5 text-[13px] leading-snug text-quiet">{fact.note}</dd>
+                <dd className="mt-0.5 text-[0.8125rem] leading-snug text-quiet">{fact.note}</dd>
               )}
             </div>
           ))}
@@ -226,7 +226,7 @@ export function KeyMap({ map }: { map: KeyMapData }) {
       </div>
 
       <div className="mt-5 border-t border-rule pt-4">
-        <p className="max-w-[65ch] text-[15px] leading-relaxed text-ink">{m.verdict}</p>
+        <p className="max-w-[65ch] text-[0.9375rem] leading-relaxed text-ink">{m.verdict}</p>
         <p className="mt-3">
           <Fig
             id={m.receipt}

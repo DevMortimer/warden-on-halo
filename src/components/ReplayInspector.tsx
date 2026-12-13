@@ -32,19 +32,19 @@ function Sides({ view }: { view: Replay }) {
     <div className="mt-6 grid gap-x-12 gap-y-10 md:grid-cols-2">
       <div data-side="unchecked" className="min-w-0 border-t-2 border-caution pt-5">
         <p className="label-mono text-caution">Unchecked</p>
-        <h4 className="mt-1 text-[17px] font-medium leading-snug text-ink">{view.left.who}</h4>
+        <h4 className="mt-1 text-[1.0625rem] font-medium leading-snug text-ink">{view.left.who}</h4>
         {view.left.action && (
           <p className="mt-3 break-words font-mono text-xs text-quiet">{view.left.action}</p>
         )}
-        <pre className="code-sheet mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words px-4 py-3 text-[13px] leading-relaxed">
+        <pre tabIndex={0} role="region" aria-label="Recorded answer" className="code-sheet mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words px-4 py-3 text-[0.8125rem] leading-relaxed">
           {view.left.body || "(empty answer)"}
         </pre>
         {view.left.cut && (
-          <p className="mt-1.5 font-mono text-[11px] leading-relaxed text-quiet">{view.left.cut}</p>
+          <p className="mt-1.5 font-mono text-xs leading-relaxed text-quiet">{view.left.cut}</p>
         )}
         <p
           className={cn(
-            "mt-3 text-[15px] leading-relaxed",
+            "mt-3 text-[0.9375rem] leading-relaxed",
             view.left.bad ? "text-caution" : "text-ink",
           )}
         >
@@ -54,7 +54,7 @@ function Sides({ view }: { view: Replay }) {
 
       <div data-side="guarded" className="min-w-0 border-t-2 border-cerulean pt-5">
         <p className="label-mono text-cerulean">Guarded</p>
-        <h4 className="mt-1 text-[17px] font-medium leading-snug text-ink">
+        <h4 className="mt-1 text-[1.0625rem] font-medium leading-snug text-ink">
           {view.note === "021"
             ? "A fast guess, an exact check behind it"
             : "Two checks, then a repair"}
@@ -70,7 +70,7 @@ function Sides({ view }: { view: Replay }) {
               </p>
               <p
                 className={cn(
-                  "mt-0.5 text-[15px] leading-snug",
+                  "mt-0.5 text-[0.9375rem] leading-snug",
                   step.tone === "caution" ? "text-caution" : "text-ink",
                 )}
               >
@@ -87,7 +87,7 @@ function Sides({ view }: { view: Replay }) {
         <p
           data-outcome
           className={cn(
-            "mt-3 text-[15px] font-medium leading-relaxed",
+            "mt-3 text-[0.9375rem] font-medium leading-relaxed",
             view.outcome.bad ? "text-caution" : "text-ink",
           )}
         >
@@ -239,7 +239,7 @@ export function ReplayInspector() {
         >
           The same runs, side by side.
         </h2>
-        <p className="mt-4 max-w-[56ch] text-[17px] leading-[1.6] text-ink">
+        <p className="mt-4 max-w-[56ch] text-[1.0625rem] leading-[1.6] text-ink">
           Unit tests alone, every policy on every task, or each policy in its own domain. Nothing
           here calls a model: every count is a run already on file.
         </p>
@@ -250,7 +250,7 @@ export function ReplayInspector() {
           <h2 className="max-w-[30ch] text-xl md:text-2xl font-semibold leading-[1.2] text-balance text-ink">
             One step, with no guard and with one.
           </h2>
-          <p className="mt-3 max-w-[56ch] text-[17px] leading-[1.6] text-ink">
+          <p className="mt-3 max-w-[56ch] text-[1.0625rem] leading-[1.6] text-ink">
             Recorded episodes from studies 021 and 022.
           </p>
         </div>
@@ -321,12 +321,12 @@ export function ReplayInspector() {
             {view.title}
           </h3>
           {view.task && (
-            <p className="mt-2 max-w-[65ch] text-[15px] leading-relaxed text-quiet">
+            <p className="mt-2 max-w-[65ch] text-[0.9375rem] leading-relaxed text-quiet">
               Asked: {view.task}
             </p>
           )}
           {view.context && (
-            <p className="mt-1 max-w-[65ch] break-words text-[15px] leading-relaxed text-quiet">
+            <p className="mt-1 max-w-[65ch] break-words text-[0.9375rem] leading-relaxed text-quiet">
               {view.context}
             </p>
           )}
@@ -340,7 +340,7 @@ export function ReplayInspector() {
               text={`${view.receipt} (${FIXTURES.receipts[view.receipt]?.figure ?? ""})`}
             />
           </p>
-          <p className="mt-2 max-w-[78ch] break-words font-mono text-[11px] leading-relaxed text-quiet">
+          <p className="mt-2 max-w-[78ch] break-words font-mono text-xs leading-relaxed text-quiet">
             {view.proof}
           </p>
         </div>

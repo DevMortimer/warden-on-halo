@@ -17,8 +17,8 @@ function Strip({ strip }: { strip: DepthStrip }) {
   return (
     <li className="py-1.5">
       <p className="flex items-baseline justify-between gap-x-4">
-        <span className="text-[13px] leading-snug text-ink">{strip.name}</span>
-        <span className="font-mono-num text-[13px] text-ink">{strip.value}</span>
+        <span className="text-[0.8125rem] leading-snug text-ink">{strip.name}</span>
+        <span className="font-mono-num text-[0.8125rem] text-ink">{strip.value}</span>
       </p>
       <span className="mt-1 flex h-2.5 gap-px" aria-hidden="true" data-strip={strip.name}>
         {strip.cells.map((cell, i) => (
@@ -50,8 +50,8 @@ export function NoteLead({ lead }: { lead: Lead }) {
             className={cn("min-w-0 py-5", i > 0 && "border-t border-hairline lg:border-t-0")}
           >
             <h3 className="text-sm font-semibold leading-snug text-ink">{panel.name}</h3>
-            <p className="mt-0.5 font-mono text-[11px] leading-snug text-quiet">{panel.who}</p>
-            <p className="mt-3 text-[15px] font-medium leading-snug text-ink">{panel.finding}</p>
+            <p className="mt-0.5 font-mono text-xs leading-snug text-quiet">{panel.who}</p>
+            <p className="mt-3 text-[0.9375rem] font-medium leading-snug text-ink">{panel.finding}</p>
 
             {panel.strips && (
               <>
@@ -60,7 +60,7 @@ export function NoteLead({ lead }: { lead: Lead }) {
                     <Strip key={strip.name} strip={strip} />
                   ))}
                 </ul>
-                <p className="mt-2 text-[13px] leading-snug text-quiet">{panel.legend}</p>
+                <p className="mt-2 text-[0.8125rem] leading-snug text-quiet">{panel.legend}</p>
               </>
             )}
 
@@ -69,10 +69,10 @@ export function NoteLead({ lead }: { lead: Lead }) {
                 {panel.bars.map((bar) => (
                   <li key={bar.label}>
                     <p className="flex items-baseline justify-between gap-x-4">
-                      <span className="text-[13px] leading-snug text-ink">{bar.label}</span>
+                      <span className="text-[0.8125rem] leading-snug text-ink">{bar.label}</span>
                       <span
                         className={cn(
-                          "font-mono-num shrink-0 text-[13px]",
+                          "font-mono-num shrink-0 text-[0.8125rem]",
                           VALUE[bar.tone ?? "muted"],
                         )}
                       >
@@ -91,10 +91,10 @@ export function NoteLead({ lead }: { lead: Lead }) {
               {panel.facts.map((fact) => (
                 <div key={fact.label} className="py-2.5">
                   <div className="flex items-baseline justify-between gap-x-4">
-                    <dt className="text-[13px] leading-snug text-quiet">{fact.label}</dt>
+                    <dt className="text-[0.8125rem] leading-snug text-quiet">{fact.label}</dt>
                     <dd
                       className={cn(
-                        "font-mono-num shrink-0 text-[15px] font-medium",
+                        "font-mono-num shrink-0 text-[0.9375rem] font-medium",
                         VALUE[fact.tone ?? "muted"],
                       )}
                     >
@@ -102,7 +102,7 @@ export function NoteLead({ lead }: { lead: Lead }) {
                     </dd>
                   </div>
                   {fact.note && (
-                    <dd className="mt-0.5 text-[13px] leading-snug text-quiet">{fact.note}</dd>
+                    <dd className="mt-0.5 text-[0.8125rem] leading-snug text-quiet">{fact.note}</dd>
                   )}
                 </div>
               ))}
@@ -112,7 +112,7 @@ export function NoteLead({ lead }: { lead: Lead }) {
       </div>
 
       <div className="border-t border-rule pt-4">
-        <p className="max-w-[65ch] text-[15px] leading-relaxed text-ink">{lead.verdict}</p>
+        <p className="max-w-[65ch] text-[0.9375rem] leading-relaxed text-ink">{lead.verdict}</p>
         <p className="mt-3">
           <Fig
             id={lead.receipt}

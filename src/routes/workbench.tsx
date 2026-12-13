@@ -78,7 +78,7 @@ function Section({
         >
           {title}
         </h2>
-        {lede && <p className="mt-3 max-w-[68ch] text-[15px] leading-relaxed text-quiet">{lede}</p>}
+        {lede && <p className="mt-3 max-w-[68ch] text-[0.9375rem] leading-relaxed text-quiet">{lede}</p>}
         <div className="mt-10">{children}</div>
       </div>
     </section>
@@ -125,7 +125,7 @@ function LabPage() {
           <h1 className="text-3xl md:text-5xl font-semibold leading-[1.06] text-ink">
             Interactive Lab
           </h1>
-          <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-quiet">
+          <p className="mt-4 max-w-[60ch] text-[1.0625rem] leading-[1.6] text-quiet">
             Recorded comparisons and local tools. Endpoint requests are sent only when you choose.
           </p>
           <div className="mt-8" data-tool-tabs>
@@ -194,7 +194,7 @@ function LabPage() {
         {tool === "receipts" && (
           <Section
             id="receipts"
-            title="Receipts Ledger"
+            title="Receipts ledger"
           >
             <Ledger />
           </Section>

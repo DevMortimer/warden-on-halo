@@ -12,11 +12,11 @@ const x = (id: string) => `${Number.parseFloat(FIXTURES.receipts[id]!.figure).to
 function Stat({ value, label, detail }: { value: ReactNode; label: string; detail: ReactNode }) {
   return (
     <div className="panel flex min-w-0 flex-col-reverse justify-end p-4 sm:p-5">
-      <dt className="mt-2.5 text-[13px] leading-snug text-quiet">
+      <dt className="mt-2.5 text-[0.8125rem] leading-snug text-quiet">
         <span className="text-ink">{label}</span>
         <span className="mt-1 block">{detail}</span>
       </dt>
-      <dd className="whitespace-nowrap text-2xl sm:text-3xl font-semibold leading-none text-ink tabular-nums [&_.receipt-link]:text-[length:inherit] [&_.receipt-link]:leading-none [&_.receipt-link]:font-semibold [&_a]:hover:text-cerulean">
+      <dd className="text-2xl sm:text-3xl font-semibold leading-none text-ink tabular-nums [&_.receipt-link]:text-[length:inherit] [&_.receipt-link]:leading-none [&_.receipt-link]:font-semibold [&_a]:hover:text-cerulean">
         {value}
       </dd>
     </div>
@@ -29,7 +29,7 @@ export function Scorecard() {
     <dl className="grid h-full grid-cols-2 gap-3 sm:gap-4 lg:gap-6" data-tool="scorecard">
       <Stat
         value={
-          <a href="#entries" className="hit font-mono">
+          <a href="#entries" className="hit whitespace-nowrap font-mono">
             {SKILLS.length + SPEED.length} / {SKILLS.length + SPEED.length}
           </a>
         }
@@ -55,7 +55,7 @@ export function Scorecard() {
       />
       <Stat
         value={
-          <Link to="/workbench" hash="receipts" className="hit font-mono">
+          <Link to="/workbench" hash="receipts" className="hit whitespace-nowrap font-mono">
             {RECEIPT_COUNT}
           </Link>
         }

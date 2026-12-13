@@ -29,7 +29,7 @@ export function Seg<T extends string>({ label, options, value, onPick, pill }: S
             pill
               ? "pill"
               : cn(
-                  "cursor-pointer rounded-sm border px-2.5 py-1.5 font-mono-num text-xs transition-colors pointer-coarse:min-h-11",
+                  "cursor-pointer border px-2.5 py-1.5 font-mono-num text-xs pointer-coarse:min-h-11",
                   o.value === value
                     ? "border-ink bg-ink text-glow"
                     : "border-input text-quiet hover:border-ink hover:text-ink",
