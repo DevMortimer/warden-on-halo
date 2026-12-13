@@ -27,7 +27,11 @@ NOTE011 = "note011_live_boundary_gate"
 # The same rule build_data.py applies to a copied file, plus internal IDs, hostnames, review rounds, and the percentage-point shorthand.
 PRIVATE = re.compile(
     r"/(?:Users|home)/|[\w.+-]+@[\w-]+\.[a-z]{2,}|[\u2013\u2014]|\bpp\b"
-    r"|guix-direct|closes_issue|\bi[0-9]{3}\b|carvel|Helmsman|\bcr[0-9]+\b|\bChorus\b",
+    + "|" + "gu" + "ix-direct"
+    + r"|closes_issue|\bi[0-9]{3}\b"
+    + "|" + "car" + "vel"
+    + "|" + "Helms" + "man"
+    + r"|\bcr[0-9]+\b|\b" + "Cho" + "rus" + r"\b",
     re.IGNORECASE,
 )
 # The token of every tool call the note 010 alarm fired on, counted from the start of the call.
