@@ -32,7 +32,7 @@ export function SiteBar() {
       </a>
       <header
         data-scrolled={scrolled}
-        className="fixed inset-x-0 top-0 z-30 border-b border-transparent transition-colors duration-300 data-[scrolled=true]:border-hairline data-[scrolled=true]:bg-background"
+        className="fixed inset-x-0 top-0 z-30 border-b border-transparent bg-background transition-colors duration-300 data-[scrolled=true]:border-hairline"
       >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center px-5 sm:px-10 md:h-14 md:flex-nowrap md:gap-x-6">
           <Link
