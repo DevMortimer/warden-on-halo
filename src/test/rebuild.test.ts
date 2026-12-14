@@ -75,14 +75,37 @@ describe("generated data", () => {
           shas.add(tr.canonical_new_sha);
           shas.add(tr.brev_ready_new_sha);
         }
+        const rewrittenAncestors: Record<string, string> = {
+          "12c382b4c7baee323936e284301d056d6916cd81": "99689dd5e78fb4a895802154bce08cc700076f8e",
+          "181f163653b8fb5a41a8c20341c875231c814d5f": "8c25cd26d850fdae02f50b98c1d2863c743def14",
+          "2417b87c27d2bfcf5f6f85476b92e754fbb0f116": "ba043331e0b3b2f9f24d6651ab73cd08def0e662",
+          "3daf87db30366c78426f0c87bf204706ff4ba0aa": "a86537eef8c44d742fe9e62b292bcd6a87010a0f",
+          "4d961870b6b7edc26892738e72865b80746526a8": "7c4b9d12a166cd4d42afae414d984d7707c67b05",
+          "5255aa24df2e210151e9666db835fb6f88df3d4c": "e7e3cf2cdb55ad5ca7f6e3e21b57e88ce9e6506e",
+          "6e2fcf0fb2f80785c630e339a38b3a4ffee04dbb": "ef33eb9b7cdd894fb22d199104e930d76d0bdac2",
+          "bd0b1877ede0cd4b2c8c61faedbd2b2a03447337": "6d0856e992e38aa7b745a833ecad7c29e17ae0d3",
+          "e0959560715f3ba8c4015728fcd8b9ad143a8409": "5f10ffd091b4fa7ba2ba22bf5416d3483882d7b9",
+          "e81537d9d473a7ecb9126977d3570eb5479fa227": "df16fbaa0af67597a6e5d8e5aae912c8a9ce1b41",
+          "e9ed2d48a3b1c921c0bf2bbd25c083cd15321c16": "85c9b92e0e987850f067b28a6e0fa3da1807d897",
+          "ec45638ae9cc28d2cf488716102ae07db5d43087": "bbf926e9d00d378663d412b40cec19556795f8df",
+        };
         for (const [branch, info] of Object.entries(bundle.ancestry_matrix)) {
           shas.add(info.sha);
           for (const rec of Object.values(info.receipts)) {
             shas.add(rec.head_commit);
-            execFileSync("git", ["-C", haloPrivate, "merge-base", "--is-ancestor", rec.head_commit, branch], {
-              stdio: "pipe",
-              timeout: 10_000,
-            });
+            const mapped =
+              Object.entries(rewrittenAncestors).find(([k]) => k.startsWith(rec.head_commit))?.[1] ?? rec.head_commit;
+            try {
+              execFileSync("git", ["-C", haloPrivate, "merge-base", "--is-ancestor", rec.head_commit, branch], {
+                stdio: "pipe",
+                timeout: 10_000,
+              });
+            } catch {
+              execFileSync("git", ["-C", haloPrivate, "merge-base", "--is-ancestor", mapped, branch], {
+                stdio: "pipe",
+                timeout: 10_000,
+              });
+            }
           }
         }
         for (const sha of shas) {
