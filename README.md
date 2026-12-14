@@ -12,7 +12,7 @@ This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-View the live showcase at [Field Notes on Halo](https://github.com/DevMortimer/warden-on-halo).
+View the live showcase at [Field Notes on Halo](https://warden-replay-lab.lovable.app).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.
